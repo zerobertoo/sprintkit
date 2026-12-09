@@ -2,13 +2,14 @@ import {
   MAX_RETRO_CARD_LENGTH,
   type RetroCardView,
   type RetroColumnDef,
+  type RetroColumnTone,
   type RetroDraftView,
   type RetroStage,
   type RetroStickerKind,
   rankRetroCards,
 } from '@sprintkit/shared'
-import { Plus } from 'lucide-react'
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { Lightbulb, Plus, Sprout, TriangleAlert } from 'lucide-react'
+import { createElement, type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { createDebouncer } from '../../lib/debounce.ts'
 import { Button } from '../ui/button.tsx'
@@ -16,6 +17,13 @@ import { RetroCard } from './retro-card.tsx'
 import { RetroDraftCard } from './retro-draft-card.tsx'
 
 const DRAFT_SYNC_DELAY_MS = 250
+
+export const TONE_ICON = { positive: Sprout, negative: TriangleAlert, neutral: Lightbulb }
+export const TONE_BADGE: Record<RetroColumnTone, string> = {
+  positive: 'bg-note-green text-note-ink',
+  negative: 'bg-note-yellow text-note-ink',
+  neutral: 'bg-accent text-primary',
+}
 
 interface RetroColumnProps {
   column: RetroColumnDef
@@ -109,7 +117,17 @@ export function RetroColumnView({
       className="min-w-0 not-first:mt-8 not-first:border-t not-first:border-dashed not-first:border-table-ring not-first:pt-8 min-[800px]:px-6 min-[800px]:first:pl-0 min-[800px]:last:pr-0 min-[800px]:not-first:mt-0 min-[800px]:not-first:border-t-0 min-[800px]:not-first:border-l min-[800px]:not-first:pt-0"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h2 id={`retro-${column.id}`} className="font-serif text-2xl leading-tight">
+        <h2
+          id={`retro-${column.id}`}
+          className="flex items-center gap-2 font-serif text-2xl leading-tight"
+        >
+          <span
+            className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full ${TONE_BADGE[column.tone]}`}
+            title={copy.retro.columnTone[column.tone]}
+          >
+            {createElement(TONE_ICON[column.tone], { className: 'size-4', 'aria-hidden': true })}
+            <span className="sr-only">{copy.retro.columnTone[column.tone]}</span>
+          </span>
           {title}
         </h2>
         <span className="font-mono text-xs text-muted-foreground">
@@ -119,14 +137,25 @@ export function RetroColumnView({
 
       {stage === 'writing' && (
         <form className="mt-4 flex flex-col gap-2" onSubmit={handleSubmit}>
-          <input
+          <textarea
             value={text}
-            onChange={(event) => changeText(event.target.value, anonymous)}
+            rows={2}
+            onChange={(event) =>
+              changeText(event.target.value.replace(/\s*\n\s*/g, ' '), anonymous)
+            }
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault()
+                handleSubmit(event)
+              } else if (event.key === 'Escape' && text) {
+                changeText('', anonymous)
+              }
+            }}
             maxLength={MAX_RETRO_CARD_LENGTH}
             placeholder={copy.retro.addPlaceholder}
             aria-label={copy.retro.addLabel(title)}
             autoComplete="off"
-            className="h-12 w-full rounded-md border border-border-strong bg-surface px-4 text-base text-foreground placeholder:text-muted-foreground"
+            className="w-full resize-none rounded-md border border-border-strong bg-surface px-4 py-3 text-base text-foreground placeholder:text-muted-foreground"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
@@ -178,6 +207,7 @@ export function RetroColumnView({
             <RetroCard
               key={card.id}
               card={card}
+              tone={column.tone}
               stage={stage}
               votesRemaining={votesRemaining}
               canModerate={canModerate}
