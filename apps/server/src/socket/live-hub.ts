@@ -46,6 +46,14 @@ export class LiveHub {
     this.dirtyRooms.add(roomId)
   }
 
+  /** A stage that freezes the board must not leave a half-finished drag standing on other screens. */
+  clearDrags(roomId: string): void {
+    const live = this.rooms.get(roomId)
+    if (!live || live.drags.size === 0) return
+    live.drags.clear()
+    this.dirtyRooms.add(roomId)
+  }
+
   setDrag(roomId: string, item: RetroLiveItem, point: CanvasPoint, now: number): void {
     this.room(roomId).drags.set(retroLiveItemKey(item), { item, ...point, seenAt: now })
     this.dirtyRooms.add(roomId)

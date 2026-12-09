@@ -843,7 +843,7 @@ describe('removing a participant from a retrospective', () => {
     }
   })
 
-  it('takes their named cards and votes with them', () => {
+  it('takes their named cards with them but keeps their votes, so the counts do not reveal who voted', () => {
     let room = withCard(buildRetro(), 'p2', 'c1')
     room = withCard(room, 'p1', 'c2')
     room = inStage(room, 'voting')
@@ -851,7 +851,16 @@ describe('removing a participant from a retrospective', () => {
 
     const removed = expectOk(removeParticipant(room, 'p1', 'p2'))
     expect(removed.kind === 'retro' && removed.cards.map(({ id }) => id)).toEqual(['c2'])
-    expect(removed.kind === 'retro' && removed.votes.p2).toBeUndefined()
+    expect(removed.kind === 'retro' && removed.votes.p2).toEqual(['c2'])
+  })
+
+  it('drops a vote only when its card is gone', () => {
+    let room = withCard(buildRetro(), 'p2', 'c1')
+    room = inStage(room, 'voting')
+    room = expectOk(voteRetroCard(room, 'p1', 'c1', true)) as RetroRoom
+
+    const removed = expectOk(removeParticipant(room, 'p1', 'p2'))
+    expect(removed.kind === 'retro' && removed.votes.p1).toEqual([])
   })
 })
 
