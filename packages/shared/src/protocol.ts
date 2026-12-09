@@ -1,5 +1,4 @@
 import type { RetroThrownEvent } from './retro-extras.ts'
-import type { RetroLiveFrame } from './retro-live.ts'
 import type {
   AddRetroActionItemPayload,
   AddRetroCardPayload,
@@ -9,28 +8,17 @@ import type {
   CreateRoomPayload,
   DeleteRetroActionItemPayload,
   DeleteRetroCardPayload,
-  DissolveRetroGroupPayload,
   EditRetroCardPayload,
   ExtendTimerPayload,
-  GroupRetroCardPayload,
   JoinRoomPayload,
   LockRoomPayload,
-  MoveRetroCardPayload,
   MoveRetroColumnPayload,
-  MoveRetroGroupPayload,
   RemoveParticipantPayload,
   RemoveRetroColumnPayload,
   RenameRetroColumnPayload,
-  RenameRetroGroupPayload,
-  ResizeRetroCardPayload,
-  RetroCursorPayload,
-  RetroDragEndPayload,
-  RetroDragPayload,
   RetroThrowPayload,
-  SetRetroArrangeModePayload,
   SetRetroCardVisibilityPayload,
   SetRetroColumnTonePayload,
-  SetRetroCursorsEnabledPayload,
   SetRetroSongPayload,
   SetRetroSongPlaybackPayload,
   SetRetroStagePayload,
@@ -100,19 +88,6 @@ export interface ClientToServerEvents {
   'retro:column:move': (payload: MoveRetroColumnPayload, ack: (result: Ack) => void) => void
   'retro:column:remove': (payload: RemoveRetroColumnPayload, ack: (result: Ack) => void) => void
   'retro:stage:set': (payload: SetRetroStagePayload, ack: (result: Ack) => void) => void
-  'retro:card:move': (payload: MoveRetroCardPayload, ack: (result: Ack) => void) => void
-  'retro:card:resize': (payload: ResizeRetroCardPayload, ack: (result: Ack) => void) => void
-  'retro:card:group': (payload: GroupRetroCardPayload, ack: (result: Ack) => void) => void
-  'retro:group:rename': (payload: RenameRetroGroupPayload, ack: (result: Ack) => void) => void
-  'retro:group:move': (payload: MoveRetroGroupPayload, ack: (result: Ack) => void) => void
-  'retro:group:dissolve': (payload: DissolveRetroGroupPayload, ack: (result: Ack) => void) => void
-  'retro:arrange:set': (payload: SetRetroArrangeModePayload, ack: (result: Ack) => void) => void
-  'retro:cursors:set': (payload: SetRetroCursorsEnabledPayload, ack: (result: Ack) => void) => void
-  // Live, fire and forget: no ack, so a dropped one costs nothing and never queues up.
-  'retro:cursor': (payload: RetroCursorPayload) => void
-  'retro:cursor:leave': () => void
-  'retro:drag': (payload: RetroDragPayload) => void
-  'retro:drag:end': (payload: RetroDragEndPayload) => void
   'retro:action:add': (payload: AddRetroActionItemPayload, ack: (result: Ack) => void) => void
   'retro:action:update': (payload: UpdateRetroActionItemPayload, ack: (result: Ack) => void) => void
   'retro:action:delete': (payload: DeleteRetroActionItemPayload, ack: (result: Ack) => void) => void
@@ -126,8 +101,6 @@ export interface ServerToClientEvents {
   'room:state': (view: RoomView) => void
   // Ephemeral: never part of the room state, so nobody who joins later receives it.
   'retro:thrown': (event: RetroThrownEvent) => void
-  // Volatile and batched: a lost frame is replaced by the next one, and nothing is replayed to late joiners.
-  'retro:live': (frame: RetroLiveFrame) => void
   // Sent to a participant the facilitator removed; the server then closes that connection.
   'room:removed': () => void
 }

@@ -3,7 +3,6 @@ import type { ClientToServerEvents, ServerToClientEvents } from '@sprintkit/shar
 import type { FastifyBaseLogger } from 'fastify'
 import type { Server, Socket } from 'socket.io'
 import type { KeyedMutex } from './keyed-mutex.ts'
-import type { LiveHub } from './live-hub.ts'
 import type { RateLimiter } from './rate-limiter.ts'
 import type { TimerScheduler } from './timer-scheduler.ts'
 
@@ -30,7 +29,6 @@ export interface SocketDependencies {
   store: RoomStore
   mutex: KeyedMutex
   timers: TimerScheduler
-  live: LiveHub
   logger: FastifyBaseLogger
   now: () => number
   newRoomId: () => string
@@ -48,8 +46,6 @@ export interface ServerLimits {
   eventLimiter: RateLimiter
   // Live draft updates only, per socket, so typing never spends the budget of sending the card.
   draftLimiter: RateLimiter
-  // Cursor and drag frames, keyed by room and participant so reconnecting or opening tabs does not refill it.
-  liveLimiter: RateLimiter
   // Thrown objects. The two per-person ones are keyed by room and participant, not socket, so reconnecting does not refill them.
   throwCooldownLimiter: RateLimiter
   throwMinuteLimiter: RateLimiter

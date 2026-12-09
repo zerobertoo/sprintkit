@@ -17,11 +17,6 @@ describe('RETRO_STAGE_RULES', () => {
     expect(voting).toEqual(['voting'])
   })
 
-  it('freezes the board while people vote or read the summary', () => {
-    expect(RETRO_STAGE_RULES.voting.canArrangeBoard).toBe(false)
-    expect(RETRO_STAGE_RULES.summary.canArrangeBoard).toBe(false)
-  })
-
   it('never shows votes, a summary or action items while writing', () => {
     const rules = RETRO_STAGE_RULES.writing
     expect(rules.showsVotes || rules.showsSummary || rules.showsActionItems).toBe(false)

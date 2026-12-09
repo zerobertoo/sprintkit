@@ -11,22 +11,18 @@ import {
   MAX_RETRO_DRAFT_UPDATES_PER_TEN_SECONDS,
   MAX_RETRO_THROWS_PER_PERSON_PER_MINUTE,
   MAX_RETRO_THROWS_PER_ROOM_PER_MINUTE,
-  RETRO_LIVE_EVENTS_PER_SECOND,
-  RETRO_LIVE_TICK_MS,
   RETRO_THROW_COOLDOWN_MS,
 } from '@sprintkit/shared'
 import Fastify, { type FastifyReply } from 'fastify'
 import { Server } from 'socket.io'
 import {
   KeyedMutex,
-  LiveHub,
   newParticipantId,
   newRoomId,
   newToken,
   type PokerServer,
   RateLimiter,
   registerSocketHandlers,
-  runLiveTick,
   runMaintenance,
   type SocketDependencies,
   TimerScheduler,
@@ -40,8 +36,6 @@ export interface AppOptions {
   now?: () => number
   // Zero disables the timer; tests call runMaintenance directly.
   maintenanceIntervalMs?: number
-  // How often cursor and drag frames go out; zero turns the loop off.
-  liveTickMs?: number
   logger?: boolean
   // Built frontend to serve. Omitted in development, where Vite serves the web app.
   webRoot?: string
@@ -91,7 +85,6 @@ export function buildApp(options: AppOptions = {}) {
     store: options.store ?? new InMemoryRoomStore(),
     mutex: new KeyedMutex(),
     timers: new TimerScheduler(),
-    live: new LiveHub(),
     logger: app.log,
     now,
     newRoomId,
@@ -114,7 +107,6 @@ export function buildApp(options: AppOptions = {}) {
         10_000,
         now,
       ),
-      liveLimiter: new RateLimiter(RETRO_LIVE_EVENTS_PER_SECOND, 1_000, now),
       throwCooldownLimiter: new RateLimiter(1, RETRO_THROW_COOLDOWN_MS, now),
       throwMinuteLimiter: new RateLimiter(
         options.personThrowsPerMinute ?? MAX_RETRO_THROWS_PER_PERSON_PER_MINUTE,
@@ -221,20 +213,8 @@ export function buildApp(options: AppOptions = {}) {
       : undefined
   timer?.unref()
 
-  const liveTickMs = options.liveTickMs ?? RETRO_LIVE_TICK_MS
-  const liveTimer =
-    liveTickMs > 0
-      ? setInterval(() => {
-          runLiveTick(dependencies).catch((error: unknown) => {
-            app.log.error({ err: error }, 'Live tick failed')
-          })
-        }, liveTickMs)
-      : undefined
-  liveTimer?.unref()
-
   app.addHook('onClose', async () => {
     clearInterval(timer)
-    clearInterval(liveTimer)
     dependencies.timers.cancelAll()
     await io.close()
     teamStore.close()

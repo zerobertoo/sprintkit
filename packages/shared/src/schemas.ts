@@ -8,18 +8,12 @@ import {
   MAX_RETRO_CARD_LENGTH,
   MAX_RETRO_COLUMN_TITLE_LENGTH,
   MAX_RETRO_COLUMNS,
-  MAX_RETRO_GROUP_TITLE_LENGTH,
   MAX_TIMER_SECONDS,
   MIN_CUSTOM_CARDS,
   MIN_RETRO_COLUMNS,
   MIN_TIMER_SECONDS,
 } from './limits.ts'
-import {
-  isValidRetroThrowPath,
-  RETRO_ARRANGE_MODES,
-  RETRO_STICKER_KINDS,
-  RETRO_THROW_KINDS,
-} from './retro-extras.ts'
+import { isValidRetroThrowPath, RETRO_STICKER_KINDS, RETRO_THROW_KINDS } from './retro-extras.ts'
 import { MAX_SONG_POSITION_MS, MAX_SONG_TEXT_LENGTH, MAX_SONG_URL_LENGTH } from './song.ts'
 import { RETRO_COLUMN_TONES, RETRO_STAGES, ROOM_KINDS } from './views.ts'
 
@@ -198,64 +192,6 @@ export const setRetroSongPayloadSchema = z.object({
   artist: z.string().trim().max(MAX_SONG_TEXT_LENGTH).optional(),
 })
 
-export const moveRetroCardPayloadSchema = z.strictObject({
-  cardId: retroCardIdSchema,
-  x: z.number().finite(),
-  y: z.number().finite(),
-})
-
-export const resizeRetroCardPayloadSchema = z.strictObject({
-  cardId: retroCardIdSchema,
-  width: z.number().finite(),
-  height: z.number().finite(),
-})
-
-export const groupRetroCardPayloadSchema = z.strictObject({
-  cardId: retroCardIdSchema,
-  target: z.discriminatedUnion('kind', [
-    z.strictObject({ kind: z.literal('card'), cardId: retroCardIdSchema }),
-    z.strictObject({ kind: z.literal('group'), groupId: retroCardIdSchema }),
-    z.strictObject({ kind: z.literal('none'), x: z.number().finite(), y: z.number().finite() }),
-  ]),
-})
-
-export const renameRetroGroupPayloadSchema = z.strictObject({
-  groupId: retroCardIdSchema,
-  title: z.string().max(MAX_RETRO_GROUP_TITLE_LENGTH + 20),
-})
-
-export const moveRetroGroupPayloadSchema = z.strictObject({
-  groupId: retroCardIdSchema,
-  x: z.number().finite(),
-  y: z.number().finite(),
-})
-
-export const dissolveRetroGroupPayloadSchema = z.strictObject({ groupId: retroCardIdSchema })
-
-export const setRetroArrangeModePayloadSchema = z.strictObject({
-  mode: z.enum(RETRO_ARRANGE_MODES),
-})
-
-export const setRetroCursorsEnabledPayloadSchema = z.strictObject({ enabled: z.boolean() })
-
-const retroLiveItemSchema = z.union([
-  z.strictObject({ card: retroCardIdSchema }),
-  z.strictObject({ group: retroCardIdSchema }),
-])
-
-export const retroCursorPayloadSchema = z.strictObject({
-  x: z.number().finite(),
-  y: z.number().finite(),
-})
-
-export const retroDragPayloadSchema = z.strictObject({
-  item: retroLiveItemSchema,
-  x: z.number().finite(),
-  y: z.number().finite(),
-})
-
-export const retroDragEndPayloadSchema = z.strictObject({ item: retroLiveItemSchema })
-
 const retroActionTextSchema = z.string().max(MAX_RETRO_ACTION_TEXT_LENGTH + 20)
 
 export const addRetroActionItemPayloadSchema = z.strictObject({
@@ -282,17 +218,6 @@ export const setRetroSongPlaybackPayloadSchema = z.object({
 export type AddRetroActionItemPayload = z.infer<typeof addRetroActionItemPayloadSchema>
 export type UpdateRetroActionItemPayload = z.infer<typeof updateRetroActionItemPayloadSchema>
 export type DeleteRetroActionItemPayload = z.infer<typeof deleteRetroActionItemPayloadSchema>
-export type MoveRetroCardPayload = z.infer<typeof moveRetroCardPayloadSchema>
-export type ResizeRetroCardPayload = z.infer<typeof resizeRetroCardPayloadSchema>
-export type GroupRetroCardPayload = z.infer<typeof groupRetroCardPayloadSchema>
-export type RenameRetroGroupPayload = z.infer<typeof renameRetroGroupPayloadSchema>
-export type MoveRetroGroupPayload = z.infer<typeof moveRetroGroupPayloadSchema>
-export type DissolveRetroGroupPayload = z.infer<typeof dissolveRetroGroupPayloadSchema>
-export type SetRetroArrangeModePayload = z.infer<typeof setRetroArrangeModePayloadSchema>
-export type SetRetroCursorsEnabledPayload = z.infer<typeof setRetroCursorsEnabledPayloadSchema>
-export type RetroCursorPayload = z.infer<typeof retroCursorPayloadSchema>
-export type RetroDragPayload = z.infer<typeof retroDragPayloadSchema>
-export type RetroDragEndPayload = z.infer<typeof retroDragEndPayloadSchema>
 export type SetRetroSongPlaybackPayload = z.infer<typeof setRetroSongPlaybackPayloadSchema>
 export type SetRetroSongPayload = z.infer<typeof setRetroSongPayloadSchema>
 export type AddRetroCardPayload = z.infer<typeof addRetroCardPayloadSchema>
