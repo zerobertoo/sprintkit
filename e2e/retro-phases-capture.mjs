@@ -22,6 +22,7 @@ const LOCALES = [
     join: 'Join room',
     add: 'Add a card',
     timer: 'Timer',
+    timerLabel: 'Round timer',
     cards: ['Fast reviews', 'Flaky deploys', 'Clear goals', 'Slow pipeline'],
     next: ['Start voting', 'View the summary', 'Start the discussion'],
   },
@@ -33,6 +34,7 @@ const LOCALES = [
     join: 'Entrar na sala',
     add: 'Adicionar um cartão',
     timer: 'Cronômetro',
+    timerLabel: 'Cronômetro da rodada',
     cards: ['Revisões rápidas', 'Deploys instáveis', 'Metas claras', 'Pipeline lento'],
     next: ['Começar a votar', 'Ver o resumo', 'Começar a conversa'],
   },
@@ -48,7 +50,7 @@ async function shoot(page, prefix) {
 
 const browser = await chromium.launch()
 try {
-  for (const { locale, name, create, go, join, add, timer, cards, next } of LOCALES) {
+  for (const { locale, name, create, go, join, add, timer, timerLabel, cards, next } of LOCALES) {
     for (const scheme of ['light', 'dark']) {
       const ana = await (await browser.newContext({ locale, colorScheme: scheme })).newPage()
       await ana.setViewportSize({ width: 1440, height: 900 })
@@ -89,7 +91,7 @@ try {
 
       await ana.getByRole('button', { name: timer, exact: true }).click()
       await shoot(ana, `${prefix}-2-timer-menu`)
-      await ana.getByRole('group').last().getByRole('button').first().click()
+      await ana.getByRole('group', { name: timerLabel }).getByRole('button').first().click()
       await ana.waitForTimeout(600)
       await shoot(ana, `${prefix}-2-timer-running`)
       await shoot(bia, `${prefix}-2-timer-running-guest`)

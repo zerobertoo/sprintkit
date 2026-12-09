@@ -40,7 +40,7 @@ export function RetroPhaseHeader({
         <div className="flex flex-wrap items-center gap-3 min-[800px]:gap-4">
           <span
             className="flex items-center gap-1.5 font-mono text-xs whitespace-nowrap text-muted-foreground"
-            aria-live="polite"
+            aria-live={rules.canVote ? 'polite' : 'off'}
           >
             {rules.canVote ? (
               copy.retro.votesLeft(votesRemaining)

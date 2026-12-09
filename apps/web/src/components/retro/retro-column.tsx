@@ -91,6 +91,14 @@ export function RetroColumnView({
     [syncDraft, onDraftClear, column.id],
   )
 
+  // The server drops drafts when authoring ends, so the local text must go too or it would come back on return.
+  useEffect(() => {
+    if (rules.canAuthorCards) return
+    syncDraft.cancel()
+    setText('')
+    setComposing(false)
+  }, [rules.canAuthorCards, syncDraft])
+
   function changeText(nextText: string, nextAnonymous: boolean) {
     setText(nextText)
     if (nextText.trim().length === 0) {
