@@ -297,7 +297,7 @@ describe('disconnecting from a retrospective', () => {
       facilitatorName: 'Ana',
       facilitatorId: 'p1',
       facilitatorToken: 't1',
-      columns: [{ id: 'good', title: 'Went well' }],
+      columns: [{ id: 'good', title: 'Went well', tone: 'positive' }],
       now: 1000,
     })
     const joined = addParticipant(base, 'Bia', 'p2', 1100)
@@ -323,7 +323,7 @@ describe('pruneAbsentParticipants and retro drafts', () => {
       facilitatorName: 'Ana',
       facilitatorId: 'p1',
       facilitatorToken: 't1',
-      columns: [{ id: 'good', title: 'Went well' }],
+      columns: [{ id: 'good', title: 'Went well', tone: 'positive' }],
       now: 1000,
     })
     const joined = addParticipant(base, 'Bia', 'p2', 1100)

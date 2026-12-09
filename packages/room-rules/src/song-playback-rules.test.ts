@@ -13,7 +13,7 @@ function buildRetroWithSong(url = YOUTUBE): RetroRoom {
     facilitatorName: 'Ana',
     facilitatorId: 'p1',
     facilitatorToken: 't1',
-    columns: [{ id: 'good', title: 'Went well' }],
+    columns: [{ id: 'good', title: 'Went well', tone: 'positive' }],
     now: 1000,
   })
   const withBia = addParticipant(room, 'Bia', 'p2', 1100) as RetroRoom

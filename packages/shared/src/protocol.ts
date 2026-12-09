@@ -18,7 +18,6 @@ import type {
   MoveRetroCardPayload,
   MoveRetroColumnPayload,
   MoveRetroGroupPayload,
-  PickRetroCardPayload,
   RemoveParticipantPayload,
   RemoveRetroColumnPayload,
   RenameRetroColumnPayload,
@@ -30,6 +29,7 @@ import type {
   RetroThrowPayload,
   SetRetroArrangeModePayload,
   SetRetroCardVisibilityPayload,
+  SetRetroColumnTonePayload,
   SetRetroCursorsEnabledPayload,
   SetRetroSongPayload,
   SetRetroSongPlaybackPayload,
@@ -40,6 +40,7 @@ import type {
   TransferFacilitatorPayload,
   UpdateRetroActionItemPayload,
   UpdateRetroDraftPayload,
+  VoteRetroCardPayload,
 } from './schemas.ts'
 import type { RoomView } from './views.ts'
 
@@ -115,7 +116,8 @@ export interface ClientToServerEvents {
   'retro:action:add': (payload: AddRetroActionItemPayload, ack: (result: Ack) => void) => void
   'retro:action:update': (payload: UpdateRetroActionItemPayload, ack: (result: Ack) => void) => void
   'retro:action:delete': (payload: DeleteRetroActionItemPayload, ack: (result: Ack) => void) => void
-  'retro:pick': (payload: PickRetroCardPayload, ack: (result: Ack) => void) => void
+  'retro:vote': (payload: VoteRetroCardPayload, ack: (result: Ack) => void) => void
+  'retro:column:tone': (payload: SetRetroColumnTonePayload, ack: (result: Ack) => void) => void
   'retro:song:set': (payload: SetRetroSongPayload, ack: (result: Ack) => void) => void
   'retro:song:playback': (payload: SetRetroSongPlaybackPayload, ack: (result: Ack) => void) => void
 }

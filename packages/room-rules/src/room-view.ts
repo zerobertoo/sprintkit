@@ -64,11 +64,11 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
 
 // authorId is never copied: an anonymous card carries no trace of who wrote it, only the viewer's own "mine" flag.
 function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroRoomView {
-  const pickCounts = new Map<string, number>()
-  for (const picked of Object.values(room.picks)) {
-    for (const cardId of picked) pickCounts.set(cardId, (pickCounts.get(cardId) ?? 0) + 1)
+  const voteCounts = new Map<string, number>()
+  for (const voted of Object.values(room.votes)) {
+    for (const cardId of voted) voteCounts.set(cardId, (voteCounts.get(cardId) ?? 0) + 1)
   }
-  const viewerPicks = new Set(room.picks[viewerId] ?? [])
+  const viewerVotes = new Set(room.votes[viewerId] ?? [])
 
   const cards = [...room.cards]
     .sort(
@@ -80,8 +80,8 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
       text: card.text,
       authorName: card.authorName,
       mine: card.authorId === viewerId,
-      pickCount: pickCounts.get(card.id) ?? 0,
-      picked: viewerPicks.has(card.id),
+      voteCount: voteCounts.get(card.id) ?? 0,
+      voted: viewerVotes.has(card.id),
       x: card.x,
       y: card.y,
       width: card.width,

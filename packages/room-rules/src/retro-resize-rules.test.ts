@@ -24,8 +24,8 @@ function buildRoomWithCard(): RetroRoom {
     facilitatorId: 'p1',
     facilitatorToken: 't1',
     columns: [
-      { id: 'good', title: 'Went well' },
-      { id: 'improve', title: 'Could improve' },
+      { id: 'good', title: 'Went well', tone: 'positive' },
+      { id: 'improve', title: 'Could improve', tone: 'negative' },
     ],
     now: 1000,
   })

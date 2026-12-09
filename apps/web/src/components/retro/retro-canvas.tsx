@@ -11,6 +11,7 @@ import {
   type RetroColumnDef,
   type RetroGroupView,
   type RetroLiveItem,
+  type RetroStage,
   type RetroStickerKind,
 } from '@sprintkit/shared'
 import { GripVertical, MoveDiagonal2 } from 'lucide-react'
@@ -42,7 +43,8 @@ interface RetroCanvasProps {
   columns: RetroColumnDef[]
   cards: RetroCardView[]
   groups: RetroGroupView[]
-  stage: 'writing' | 'discussing'
+  stage: RetroStage
+  votesRemaining: number
   canArrange: boolean
   canModerate: boolean
   onMove: (cardId: string, x: number, y: number) => void
@@ -53,7 +55,7 @@ interface RetroCanvasProps {
   onDissolveGroup: (groupId: string) => void
   onEdit: (cardId: string, text: string) => void
   onDelete: (cardId: string) => void
-  onPick: (cardId: string, picked: boolean) => void
+  onVote: (cardId: string, voted: boolean) => void
   onSetVisibility: (cardId: string, anonymous: boolean) => void
   onSetSticker: (cardId: string, kind: RetroStickerKind, on: boolean) => void
 }
@@ -93,6 +95,7 @@ export function RetroCanvas({
   cards,
   groups,
   stage,
+  votesRemaining,
   canArrange,
   canModerate,
   onMove,
@@ -103,7 +106,7 @@ export function RetroCanvas({
   onDissolveGroup,
   onEdit,
   onDelete,
-  onPick,
+  onVote,
   onSetVisibility,
   onSetSticker,
 }: RetroCanvasProps) {
@@ -584,10 +587,11 @@ export function RetroCanvas({
                 card={card}
                 columnIndex={columns.findIndex((column) => column.id === card.column)}
                 stage={stage}
+                votesRemaining={votesRemaining}
                 canModerate={canModerate}
                 onEdit={onEdit}
                 onDelete={onDelete}
-                onPick={onPick}
+                onVote={onVote}
                 onSetVisibility={onSetVisibility}
                 onSetSticker={onSetSticker}
               />

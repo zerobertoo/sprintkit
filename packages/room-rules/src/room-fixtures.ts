@@ -1,4 +1,5 @@
-import { DECK_CARDS, type PresetDeck } from '@sprintkit/shared'
+import { DECK_CARDS, type PresetDeck, RETRO_STAGES, type RetroStage } from '@sprintkit/shared'
+import { setRetroStage } from './retro-rules.ts'
 import { createRoom, joinRoom } from './room-rules.ts'
 import type { PokerRoom, Room, RuleResult } from './types.ts'
 
@@ -17,6 +18,22 @@ export function buildRoom(deck: PresetDeck = 'fibonacci', now = 1000): PokerRoom
     facilitatorToken: 't1',
     now,
   })
+}
+
+// Walks forward one stage at a time, like the facilitator does, because jumping stages is refused.
+export function walkToRetroStage(
+  room: Room,
+  facilitatorId: string,
+  target: RetroStage,
+): RuleResult<Room> {
+  let current = room
+  const steps = RETRO_STAGES.slice(1, RETRO_STAGES.indexOf(target) + 1)
+  for (const stage of steps) {
+    const result = setRetroStage(current, facilitatorId, stage)
+    if (!result.ok) return result
+    current = result.value
+  }
+  return { ok: true, value: current }
 }
 
 export function addParticipant<Kind extends Room>(

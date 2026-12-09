@@ -20,7 +20,6 @@ import {
   moveRetroCard,
   moveRetroColumn,
   moveRetroGroup,
-  pickRetroCard,
   type RetroRoom,
   type Room,
   type RuleResult,
@@ -35,6 +34,7 @@ import {
   revealRound,
   setRetroArrangeMode,
   setRetroCardVisibility,
+  setRetroColumnTone,
   setRetroCursorsEnabled,
   setRetroGroupMembership,
   setRetroSong,
@@ -48,6 +48,7 @@ import {
   transferFacilitator,
   updateRetroActionItem,
   updateRetroDraft,
+  voteRetroCard,
 } from '@sprintkit/room-rules'
 import {
   type Ack,
@@ -75,7 +76,7 @@ import {
   moveRetroCardPayloadSchema,
   moveRetroColumnPayloadSchema,
   moveRetroGroupPayloadSchema,
-  pickRetroCardPayloadSchema,
+  type RetroColumnTone,
   type RetroThrowPayload,
   removeParticipantPayloadSchema,
   removeRetroColumnPayloadSchema,
@@ -89,6 +90,7 @@ import {
   type Session,
   setRetroArrangeModePayloadSchema,
   setRetroCardVisibilityPayloadSchema,
+  setRetroColumnTonePayloadSchema,
   setRetroCursorsEnabledPayloadSchema,
   setRetroSongPayloadSchema,
   setRetroSongPlaybackPayloadSchema,
@@ -99,6 +101,7 @@ import {
   transferFacilitatorPayloadSchema,
   updateRetroActionItemPayloadSchema,
   updateRetroDraftPayloadSchema,
+  voteRetroCardPayloadSchema,
 } from '@sprintkit/shared'
 import { broadcastRoomState } from './broadcast.ts'
 import type { PokerSocket, SocketDependencies } from './types.ts'
@@ -106,7 +109,10 @@ import type { PokerSocket, SocketDependencies } from './types.ts'
 const fail = (error: ErrorCode) => ({ ok: false, error }) as const
 
 // Only for clients that send no titles (tests, old clients); the web app always sends its own, translated.
-const DEFAULT_RETRO_COLUMN_TITLES = ['Went well', 'Could improve']
+const DEFAULT_RETRO_COLUMNS: { title: string; tone: RetroColumnTone }[] = [
+  { title: 'Went well', tone: 'positive' },
+  { title: 'Could improve', tone: 'negative' },
+]
 
 // Hashing first gives both sides the same length, which timingSafeEqual requires.
 function isAccessCodeValid(expected: string, received: string | undefined): boolean {
@@ -194,9 +200,10 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
       payload.kind === 'retro'
         ? createRetroRoom({
             ...identity,
-            columns: (payload.columns ?? DEFAULT_RETRO_COLUMN_TITLES).map((title) => ({
+            columns: (payload.columns ?? DEFAULT_RETRO_COLUMNS).map(({ title, tone }) => ({
               id: dependencies.newParticipantId(),
               title,
+              tone,
             })),
           })
         : createRoom({
@@ -616,6 +623,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
             addRetroColumn(room, participantId, {
               columnId: dependencies.newParticipantId(),
               title: parsed.data.title,
+              tone: parsed.data.tone,
             }),
           )
         }),
@@ -641,6 +649,18 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail('INVALID_PAYLOAD')
           return applyRule(socket, (room, participantId) =>
             moveRetroColumn(room, participantId, parsed.data.columnId, parsed.data.toIndex),
+          )
+        }),
+      ),
+    )
+    socket.on('retro:column:tone', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setRetroColumnTonePayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            setRetroColumnTone(room, participantId, parsed.data.columnId, parsed.data.tone),
           )
         }),
       ),
@@ -827,14 +847,14 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         }),
       ),
     )
-    socket.on('retro:pick', (payload, ack) =>
+    socket.on('retro:vote', (payload, ack) =>
       respond(
         ack,
         throttled(async () => {
-          const parsed = pickRetroCardPayloadSchema.safeParse(payload)
+          const parsed = voteRetroCardPayloadSchema.safeParse(payload)
           if (!parsed.success) return fail('INVALID_PAYLOAD')
           return applyRule(socket, (room, participantId) =>
-            pickRetroCard(room, participantId, parsed.data.cardId, parsed.data.picked),
+            voteRetroCard(room, participantId, parsed.data.cardId, parsed.data.voted),
           )
         }),
       ),

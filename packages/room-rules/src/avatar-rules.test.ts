@@ -17,7 +17,7 @@ describe('avatar seed', () => {
       facilitatorName: 'Ana',
       facilitatorId: 'p1',
       facilitatorToken: 't1',
-      columns: [{ id: 'c1', title: 'Went well' }],
+      columns: [{ id: 'c1', title: 'Went well', tone: 'neutral' }],
       now: 1000,
     })
     expect(room.participants.p1?.avatarSeed).toBe('p1')

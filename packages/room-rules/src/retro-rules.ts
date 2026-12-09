@@ -20,10 +20,13 @@ import {
   MIN_RETRO_COLUMNS,
   parseSongUrl,
   RETRO_ARRANGE_MODES,
+  RETRO_COLUMN_TONES,
   RETRO_STAGES,
   RETRO_STICKER_KINDS,
+  RETRO_VOTE_LIMIT,
   type RetroArrangeMode,
   type RetroColumnDef,
+  type RetroColumnTone,
   type RetroStage,
   type RetroStickerKind,
   youtubeVideoIdOf,
@@ -98,7 +101,7 @@ export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
     arrangeMode: 'everyone',
     cursorsEnabled: false,
     song: null,
-    picks: {},
+    votes: {},
   }
 }
 
@@ -289,20 +292,25 @@ function checkColumnEditor(room: Room, participantId: string) {
 export function addRetroColumn(
   room: Room,
   participantId: string,
-  input: { columnId: string; title: string },
+  input: { columnId: string; title: string; tone?: RetroColumnTone },
 ): RuleResult<Room> {
   const refused = checkColumnEditor(room, participantId)
   if (refused) return refused
   if (room.kind !== 'retro') return failure('WRONG_MODE')
 
   const title = input.title.trim()
-  if (!isValidColumnTitle(title) || room.columns.some(({ id }) => id === input.columnId)) {
+  const tone = input.tone ?? 'neutral'
+  if (
+    !isValidColumnTitle(title) ||
+    !RETRO_COLUMN_TONES.includes(tone) ||
+    room.columns.some(({ id }) => id === input.columnId)
+  ) {
     return failure('INVALID_PAYLOAD')
   }
   if (room.columns.length >= MAX_RETRO_COLUMNS) return failure('ROOM_FULL')
   return {
     ok: true,
-    value: { ...room, columns: [...room.columns, { id: input.columnId, title }] },
+    value: { ...room, columns: [...room.columns, { id: input.columnId, title, tone }] },
   }
 }
 
@@ -353,7 +361,7 @@ export function moveRetroColumn(
   }
 }
 
-// The cards in the column and the picks on them go with it; the last column cannot be removed.
+// The cards in the column and the votes on them go with it; the last column cannot be removed.
 export function removeRetroColumn(
   room: Room,
   participantId: string,
@@ -369,10 +377,10 @@ export function removeRetroColumn(
   const removedCardIds = new Set(
     room.cards.filter((card) => card.column === columnId).map(({ id }) => id),
   )
-  const picks = Object.fromEntries(
-    Object.entries(room.picks).map(([id, list]) => [
+  const votes = Object.fromEntries(
+    Object.entries(room.votes).map(([id, list]) => [
       id,
-      list.filter((picked) => !removedCardIds.has(picked)),
+      list.filter((voted) => !removedCardIds.has(voted)),
     ]),
   )
   const drafts = Object.fromEntries(
@@ -389,7 +397,7 @@ export function removeRetroColumn(
       cards: relaidCards(remainingCards, room.columns, remainingColumns),
       groups: room.groups.filter(({ id }) => remainingGroupIds.has(id)),
       drafts,
-      picks,
+      votes,
     }),
   }
 }
@@ -594,7 +602,7 @@ export function resolveRetroThrow(
   return { ok: true, value: { authorName: named ? thrower.name : null } }
 }
 
-// The facilitator can also delete any card, as moderation; the picks on it go away with it.
+// The facilitator can also delete any card, as moderation; the votes on it go away with it.
 export function deleteRetroCard(
   room: Room,
   participantId: string,
@@ -607,18 +615,15 @@ export function deleteRetroCard(
     return failure('FORBIDDEN')
   }
 
-  const picks = Object.fromEntries(
-    Object.entries(room.picks).map(([id, list]) => [
-      id,
-      list.filter((picked) => picked !== cardId),
-    ]),
+  const votes = Object.fromEntries(
+    Object.entries(room.votes).map(([id, list]) => [id, list.filter((voted) => voted !== cardId)]),
   )
   return {
     ok: true,
     value: withGroupsTidied({
       ...room,
       cards: room.cards.filter(({ id }) => id !== cardId),
-      picks,
+      votes,
     }),
   }
 }
@@ -631,8 +636,11 @@ export function setRetroStage(
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
   if (!RETRO_STAGES.includes(stage)) return failure('INVALID_PAYLOAD')
-  // Nobody is writing any more once the discussion starts, so what was half typed is dropped.
-  return { ok: true, value: { ...room, stage, drafts: stage === 'discussing' ? {} : room.drafts } }
+  if (stage === room.stage) return { ok: true, value: room }
+  const distance = Math.abs(RETRO_STAGES.indexOf(stage) - RETRO_STAGES.indexOf(room.stage))
+  if (distance !== 1) return failure('INVALID_PHASE')
+  // Nobody is writing once the meeting leaves the writing stage, so what was half typed is dropped.
+  return { ok: true, value: { ...room, stage, drafts: stage === 'writing' ? room.drafts : {} } }
 }
 
 // Any participant can set the song (the chosen person pastes it); the facilitator can clear or replace it.
@@ -685,8 +693,10 @@ export function setRetroSongPlayback(
 }
 
 // Arranging reveals nothing: the rule looks at the room's mode and the facilitator role, never at who wrote the card.
+// While people vote or read the summary the canvas holds still, so what they judge is what they see.
 function mayArrange(room: RetroRoom, participantId: string): boolean {
   if (!room.participants[participantId]) return false
+  if (room.stage === 'voting' || room.stage === 'summary') return false
   return room.arrangeMode === 'everyone' || participantId === room.facilitatorId
 }
 
@@ -852,23 +862,45 @@ export function deleteRetroActionItem(
   }
 }
 
-// One pick per column: choosing another card in the same column replaces the previous one.
-export function pickRetroCard(
+// At most RETRO_VOTE_LIMIT votes per person and one per card; retracting always works while voting is open.
+export function voteRetroCard(
   room: Room,
   participantId: string,
   cardId: string,
-  picked: boolean,
+  voted: boolean,
 ): RuleResult<Room> {
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   if (!room.participants[participantId]) return failure('FORBIDDEN')
-  if (room.stage !== 'discussing') return failure('INVALID_PHASE')
-  const card = room.cards.find(({ id }) => id === cardId)
-  if (!card) return failure('INVALID_PAYLOAD')
+  if (room.stage !== 'voting') return failure('INVALID_PHASE')
+  if (!room.cards.some(({ id }) => id === cardId)) return failure('INVALID_PAYLOAD')
 
-  const columnOf = new Map(room.cards.map((existing) => [existing.id, existing.column]))
-  const current = room.picks[participantId] ?? []
-  const next = picked
-    ? [...current.filter((id) => columnOf.get(id) !== card.column), cardId]
-    : current.filter((id) => id !== cardId)
-  return { ok: true, value: { ...room, picks: { ...room.picks, [participantId]: next } } }
+  const current = room.votes[participantId] ?? []
+  if (voted === current.includes(cardId)) return { ok: true, value: room }
+  if (voted && current.length >= RETRO_VOTE_LIMIT) return failure('ROOM_FULL')
+  const next = voted ? [...current, cardId] : current.filter((id) => id !== cardId)
+  return { ok: true, value: { ...room, votes: { ...room.votes, [participantId]: next } } }
+}
+
+// Tone is only a label for the summary, so it follows the same rule as the other column edits.
+export function setRetroColumnTone(
+  room: Room,
+  participantId: string,
+  columnId: string,
+  tone: RetroColumnTone,
+): RuleResult<Room> {
+  const refused = checkColumnEditor(room, participantId)
+  if (refused) return refused
+  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!RETRO_COLUMN_TONES.includes(tone) || !room.columns.some(({ id }) => id === columnId)) {
+    return failure('INVALID_PAYLOAD')
+  }
+  return {
+    ok: true,
+    value: {
+      ...room,
+      columns: room.columns.map((column) =>
+        column.id === columnId ? { ...column, tone } : column,
+      ),
+    },
+  }
 }

@@ -1,7 +1,9 @@
 import type {
   Ack,
   ClientToServerEvents,
+  RetroColumnTone,
   RetroRoomView,
+  RetroStage,
   ServerToClientEvents,
   Session,
 } from '@sprintkit/shared'
@@ -33,7 +35,11 @@ class RetroClient {
   }
 
   async createRetro(name: string, columns?: string[]) {
-    const result = await this.socket.emitWithAck('room:create', { name, kind: 'retro', columns })
+    const result = await this.socket.emitWithAck('room:create', {
+      name,
+      kind: 'retro',
+      columns: columns?.map((title) => ({ title, tone: 'neutral' as const })),
+    })
     if (result.ok) this.session = result.data
     return result
   }
@@ -94,12 +100,16 @@ class RetroClient {
     return this.socket.emitWithAck('retro:column:remove', { columnId })
   }
 
-  setStage(stage: 'writing' | 'discussing'): Promise<Ack> {
+  setStage(stage: RetroStage): Promise<Ack> {
     return this.socket.emitWithAck('retro:stage:set', { stage })
   }
 
-  pick(cardId: string, picked: boolean): Promise<Ack> {
-    return this.socket.emitWithAck('retro:pick', { cardId, picked })
+  setColumnTone(columnId: string, tone: RetroColumnTone): Promise<Ack> {
+    return this.socket.emitWithAck('retro:column:tone', { columnId, tone })
+  }
+
+  vote(cardId: string, voted: boolean): Promise<Ack> {
+    return this.socket.emitWithAck('retro:vote', { cardId, voted })
   }
 
   get latest(): RetroRoomView {
@@ -322,12 +332,12 @@ describe('retrospective room', () => {
     expect(serializedDrafts).not.toContain('authorId')
   })
 
-  it('drops drafts when the discussion starts', async () => {
+  it('drops drafts when writing ends', async () => {
     const { ana, bia } = await twoPeopleInARetro()
     await bia.typeDraft(0, 'Not finished')
     await vi.waitFor(() => expect(ana.latest.drafts).toHaveLength(1))
 
-    expect((await ana.setStage('discussing')).ok).toBe(true)
+    expect((await ana.setStage('voting')).ok).toBe(true)
     await vi.waitFor(() => expect(ana.latest.drafts).toEqual([]))
     expect(await bia.typeDraft(0, 'Too late')).toEqual({ ok: false, error: 'INVALID_PHASE' })
   })
@@ -421,25 +431,75 @@ describe('retrospective room', () => {
     expect(bia.latest.cards[0]?.authorName).toBeNull()
   })
 
-  it('counts who wants to talk about a card, in the discussion stage only', async () => {
+  it('counts the votes on a card, in the voting stage only, and shows each person only their own', async () => {
     const { ana, bia } = await twoPeopleInARetro()
     await bia.addCard(0, 'Fast reviews', false)
     await vi.waitFor(() => expect(ana.latest.cards).toHaveLength(1))
     const cardId = ana.latest.cards[0]?.id ?? ''
 
-    expect(await ana.pick(cardId, true)).toEqual({ ok: false, error: 'INVALID_PHASE' })
+    expect(await ana.vote(cardId, true)).toEqual({ ok: false, error: 'INVALID_PHASE' })
 
-    expect((await ana.setStage('discussing')).ok).toBe(true)
-    expect((await ana.pick(cardId, true)).ok).toBe(true)
-    expect((await bia.pick(cardId, true)).ok).toBe(true)
+    expect((await ana.setStage('voting')).ok).toBe(true)
+    expect((await ana.vote(cardId, true)).ok).toBe(true)
+    expect((await bia.vote(cardId, true)).ok).toBe(true)
 
     await vi.waitFor(() => {
-      expect(ana.latest.cards[0]).toMatchObject({ pickCount: 2, picked: true })
+      expect(ana.latest.cards[0]).toMatchObject({ voteCount: 2, voted: true })
+      expect(bia.latest.cards[0]).toMatchObject({ voteCount: 2, voted: true })
+    })
+    // The participant list is public, so the check is that no vote is tied to a person, not that no id exists.
+    const serialized = JSON.stringify(ana.latest)
+    expect(serialized).not.toContain('"votes"')
+    expect(serialized).not.toContain('"voters"')
+    expect(Object.keys(ana.latest.cards[0] ?? {})).not.toContain('authorId')
+
+    expect((await ana.vote(cardId, false)).ok).toBe(true)
+    await vi.waitFor(() => {
+      expect(ana.latest.cards[0]).toMatchObject({ voteCount: 1, voted: false })
+      expect(bia.latest.cards[0]).toMatchObject({ voteCount: 1, voted: true })
+    })
+  })
+
+  it('stops the votes after the voting stage', async () => {
+    const { ana, bia } = await twoPeopleInARetro()
+    await bia.addCard(0, 'Fast reviews', false)
+    await vi.waitFor(() => expect(ana.latest.cards).toHaveLength(1))
+    const cardId = ana.latest.cards[0]?.id ?? ''
+
+    await ana.setStage('voting')
+    expect((await ana.vote(cardId, true)).ok).toBe(true)
+    await ana.setStage('summary')
+    expect(await bia.vote(cardId, true)).toEqual({ ok: false, error: 'INVALID_PHASE' })
+    await vi.waitFor(() => expect(ana.latest.stage).toBe('summary'))
+    expect(ana.latest.cards[0]).toMatchObject({ voteCount: 1, voted: true })
+  })
+
+  it('walks the four stages in order and refuses a jump', async () => {
+    const { ana } = await twoPeopleInARetro()
+    expect(await ana.setStage('summary')).toEqual({ ok: false, error: 'INVALID_PHASE' })
+    for (const stage of ['voting', 'summary', 'discussing'] as const) {
+      expect((await ana.setStage(stage)).ok).toBe(true)
+      await vi.waitFor(() => expect(ana.latest.stage).toBe(stage))
+    }
+    expect(await ana.setStage('writing')).toEqual({ ok: false, error: 'INVALID_PHASE' })
+  })
+
+  it('lets only the facilitator change a column tone, and only while writing', async () => {
+    const { ana, bia } = await twoPeopleInARetro()
+    const columnId = ana.columnId(0)
+    expect(await bia.setColumnTone(columnId, 'neutral')).toEqual({ ok: false, error: 'FORBIDDEN' })
+    expect((await ana.setColumnTone(columnId, 'neutral')).ok).toBe(true)
+    await vi.waitFor(() => expect(bia.latest.columns[0]?.tone).toBe('neutral'))
+
+    await ana.setStage('voting')
+    expect(await ana.setColumnTone(columnId, 'positive')).toEqual({
+      ok: false,
+      error: 'INVALID_PHASE',
     })
   })
 
   it('refuses a participant who is not the facilitator when changing the stage', async () => {
     const { bia } = await twoPeopleInARetro()
-    expect(await bia.setStage('discussing')).toEqual({ ok: false, error: 'FORBIDDEN' })
+    expect(await bia.setStage('voting')).toEqual({ ok: false, error: 'FORBIDDEN' })
   })
 })
