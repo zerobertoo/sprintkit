@@ -144,6 +144,9 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     }
     // A stage, arrange mode or cursor switch change must not leave a frozen cursor on anyone's screen.
     if (room.kind === 'retro' && !cursorsActive(room)) live.clearCursors(room.id)
+    if (room.kind === 'retro' && (room.stage === 'voting' || room.stage === 'summary')) {
+      live.clearDrags(room.id)
+    }
     await broadcastRoomState(io, room, now)
   }
 

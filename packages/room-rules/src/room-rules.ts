@@ -310,10 +310,12 @@ export function removeParticipant<Kind extends Room>(
       : []
   })
   const remainingIds = new Set(remainingCards.map(({ id }) => id))
+  // Their votes stay: dropping them in the same broadcast that drops the name would reveal which cards they voted for.
   const votes = Object.fromEntries(
-    Object.entries(room.votes)
-      .filter(([id]) => id !== targetId)
-      .map(([id, list]) => [id, list.filter((cardId) => remainingIds.has(cardId))]),
+    Object.entries(room.votes).map(([id, list]) => [
+      id,
+      list.filter((cardId) => remainingIds.has(cardId)),
+    ]),
   )
   const { [targetId]: _removedDraft, ...drafts } = room.drafts
   const tidied = dropUndersizedGroups(remainingCards, room.groups)
