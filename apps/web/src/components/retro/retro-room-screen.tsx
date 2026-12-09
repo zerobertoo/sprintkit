@@ -7,7 +7,6 @@ import { useRetroThrows } from '../../hooks/use-retro-throws.ts'
 import { useThrowPlayback } from '../../hooks/use-throw-playback.ts'
 import { useTimerEndChime } from '../../hooks/use-timer-end-chime.ts'
 import { buildRetroMarkdown } from '../../lib/retro-export.ts'
-import { nextRetroStage, previousRetroStage } from '../../lib/retro-stage-flow.ts'
 import {
   loadRetroViewMode,
   type RetroViewMode,
@@ -24,9 +23,11 @@ import { RetroCanvas } from './retro-canvas.tsx'
 import { RetroColumnView } from './retro-column.tsx'
 import { RetroColumnEditor } from './retro-column-editor.tsx'
 import { type ExportState, RetroExportButton } from './retro-export-button.tsx'
+import { RetroPhaseHeader } from './retro-phase-header.tsx'
 import { RetroPresenceBar } from './retro-presence-bar.tsx'
 import { RetroRoomMenu } from './retro-room-menu.tsx'
 import { RetroSongCard } from './retro-song-card.tsx'
+import { RetroSummary } from './retro-summary.tsx'
 import { RetroThrowLayer } from './retro-throw-layer.tsx'
 import { RetroThrowTray } from './retro-throw-tray.tsx'
 import { RetroTimerPanel } from './retro-timer-panel.tsx'
@@ -103,8 +104,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   }
 
   const isFacilitator = view.viewerId === view.facilitatorId
-  const nextStage = nextRetroStage(view.stage)
-  const previousStage = previousRetroStage(view.stage)
   const votesRemaining = votesLeft(view.cards)
   const cardCountByColumn: Record<string, number> = {}
   for (const card of view.cards) {
@@ -179,39 +178,19 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
             />
             <h1 className="mt-1 font-serif text-4xl leading-tight">{copy.retro.title}</h1>
           </div>
-          <span
-            className="inline-flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-[0.8125rem] text-primary"
-            aria-live="polite"
-          >
-            <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-            {copy.retro.stage[view.stage]}
-          </span>
         </div>
+
+        <RetroPhaseHeader
+          stage={view.stage}
+          isFacilitator={isFacilitator}
+          cardCount={view.cards.length}
+          votesRemaining={votesRemaining}
+          onChangeStage={(stage) => void setRetroStage(stage)}
+        />
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {isFacilitator && (
             <>
-              {previousStage && (
-                <Button variant="outline" onClick={() => void setRetroStage(previousStage)}>
-                  <Undo2 className="size-4" aria-hidden="true" />
-                  {copy.retro.previousStage[view.stage as Exclude<RetroStage, 'writing'>]}
-                </Button>
-              )}
-              {nextStage && (
-                <Button
-                  variant="primary"
-                  disabled={view.stage === 'writing' && view.cards.length === 0}
-                  title={
-                    view.stage === 'writing' && view.cards.length === 0
-                      ? copy.retro.startVotingNeedsCards
-                      : undefined
-                  }
-                  onClick={() => void setRetroStage(nextStage)}
-                >
-                  {copy.retro.nextStage[view.stage as Exclude<RetroStage, 'discussing'>]}
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Button>
-              )}
               {view.timer === null && (
                 <TimerPicker
                   running={false}
@@ -258,16 +237,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
           </div>
         )}
 
-        <p className="mt-3 text-[0.8125rem] text-muted-foreground">
-          {copy.retro.stageHint[view.stage]}
-          {!isFacilitator && ` ${copy.retro.waitingForFacilitator}`}
-        </p>
-        {view.stage === 'voting' && (
-          <p className="mt-1 font-mono text-xs text-primary" aria-live="polite">
-            {copy.retro.votesLeft(votesRemaining)}
-          </p>
-        )}
-
         <RetroThrowTray
           throwsEnabled={view.throwsEnabled}
           muted={muted}
@@ -288,7 +257,16 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
           </div>
         )}
 
+        {view.stage === 'summary' && (
+          <RetroSummary
+            columns={view.columns}
+            cards={view.cards}
+            online={view.participants.filter(({ connected }) => connected).length}
+          />
+        )}
+
         <div
+          hidden={view.stage === 'summary' || (viewMode === 'canvas' && view.stage !== 'writing')}
           className={`table-surface relative my-8 grid gap-0 rounded-[2rem] p-6 min-[800px]:p-10 ${
             view.columns.length === 1 ? '' : 'min-[800px]:grid-cols-2'
           } ${view.columns.length > 2 ? 'min-[1200px]:grid-cols-3' : ''}`}
@@ -317,7 +295,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
           ))}
         </div>
 
-        {viewMode === 'canvas' && (
+        {viewMode === 'canvas' && view.stage !== 'summary' && (
           <RetroCanvas
             live={live}
             participants={view.participants}
@@ -347,14 +325,16 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
           />
         )}
 
-        <RetroActionItems
-          items={view.actionItems}
-          participants={view.participants}
-          canModerate={isFacilitator}
-          onAdd={(item) => void addRetroActionItem(item)}
-          onUpdate={(item) => void updateRetroActionItem(item)}
-          onDelete={(id) => void deleteRetroActionItem(id)}
-        />
+        {view.stage === 'discussing' && (
+          <RetroActionItems
+            items={view.actionItems}
+            participants={view.participants}
+            canModerate={isFacilitator}
+            onAdd={(item) => void addRetroActionItem(item)}
+            onUpdate={(item) => void updateRetroActionItem(item)}
+            onDelete={(id) => void deleteRetroActionItem(id)}
+          />
+        )}
 
         <RetroSongCard
           song={view.song}
