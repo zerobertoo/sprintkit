@@ -1,4 +1,9 @@
-import type { RetroCardView, RetroStage, RetroStickerKind } from '@sprintkit/shared'
+import type {
+  RetroCardView,
+  RetroColumnTone,
+  RetroStage,
+  RetroStickerKind,
+} from '@sprintkit/shared'
 import { MAX_RETRO_CARD_LENGTH } from '@sprintkit/shared'
 import { Eye, EyeOff, Pencil, ThumbsUp, Trash2 } from 'lucide-react'
 import { useState } from 'react'
@@ -7,8 +12,15 @@ import { canVoteOn } from '../../lib/retro-votes.ts'
 import { Button } from '../ui/button.tsx'
 import { RetroStickerStrip } from './retro-sticker-strip.tsx'
 
+const TONE_ACCENT: Record<RetroColumnTone, string> = {
+  positive: 'border-l-note-green',
+  negative: 'border-l-note-yellow',
+  neutral: 'border-l-border-strong',
+}
+
 interface RetroCardProps {
   card: RetroCardView
+  tone?: RetroColumnTone
   stage: RetroStage
   votesRemaining: number
   canModerate: boolean
@@ -21,6 +33,7 @@ interface RetroCardProps {
 
 export function RetroCard({
   card,
+  tone = 'neutral',
   stage,
   votesRemaining,
   canModerate,
@@ -43,8 +56,8 @@ export function RetroCard({
 
   return (
     <li
-      className={`list-none rounded-md border bg-surface p-4 shadow-small-card motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 ${
-        card.voted ? 'border-primary' : 'border-border'
+      className={`list-none rounded-md border border-l-4 bg-surface p-4 shadow-small-card motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 ${
+        card.voted ? 'border-primary' : `border-border ${TONE_ACCENT[tone]}`
       }`}
     >
       {editing ? (
