@@ -1,4 +1,4 @@
-import { CANVAS_CARD_WIDTH, MAX_CANVAS_HEIGHT } from '@sprintkit/shared'
+import { CANVAS_CARD_WIDTH, MAX_CANVAS_HEIGHT, type RetroColumnDef } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import {
   addRetroCard,
@@ -7,16 +7,15 @@ import {
   moveRetroColumn,
   removeRetroColumn,
   setRetroArrangeMode,
-  setRetroStage,
 } from './retro-rules.ts'
-import { addParticipant, expectOk } from './room-fixtures.ts'
+import { addParticipant, expectOk, walkToRetroStage } from './room-fixtures.ts'
 import { toRoomView } from './room-view.ts'
 import type { RetroRoom } from './types.ts'
 
-const COLUMNS = [
-  { id: 'good', title: 'Went well' },
-  { id: 'improve', title: 'Could improve' },
-  { id: 'ideas', title: 'Ideas' },
+const COLUMNS: RetroColumnDef[] = [
+  { id: 'good', title: 'Went well', tone: 'positive' },
+  { id: 'improve', title: 'Could improve', tone: 'negative' },
+  { id: 'ideas', title: 'Ideas', tone: 'neutral' },
 ]
 
 function buildRetro(): RetroRoom {
@@ -99,7 +98,7 @@ describe('moveRetroCard', () => {
   it('works in the writing and in the discussing stage', () => {
     const writing = withCard(buildRetro(), 'c1', 'good')
     expectOk(moveRetroCard(writing, 'p1', { cardId: 'c1', x: 1, y: 1 }))
-    const discussing = asRetro(expectOk(setRetroStage(writing, 'p1', 'discussing')))
+    const discussing = asRetro(expectOk(walkToRetroStage(writing, 'p1', 'discussing')))
     expectOk(moveRetroCard(discussing, 'p1', { cardId: 'c1', x: 1, y: 1 }))
   })
 

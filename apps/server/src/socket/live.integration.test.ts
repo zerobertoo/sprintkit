@@ -72,9 +72,16 @@ async function retroWithTwoPeople() {
   return { ana, bia, url }
 }
 
+// The facilitator moves one stage at a time, so the discussion is three steps away from writing.
+async function goToDiscussing(ana: Client) {
+  for (const stage of ['voting', 'summary', 'discussing'] as const) {
+    await ana.socket.emitWithAck('retro:stage:set', { stage })
+  }
+}
+
 async function startDiscussion(ana: Client, bia: Client) {
   await ana.socket.emitWithAck('retro:cursors:set', { enabled: true })
-  await ana.socket.emitWithAck('retro:stage:set', { stage: 'discussing' })
+  await goToDiscussing(ana)
   await vi.waitFor(() => expect(bia.retro?.stage).toBe('discussing'))
   await vi.waitFor(() => expect(bia.retro?.cursorsEnabled).toBe(true))
 }
@@ -146,7 +153,7 @@ describe('live cursors', () => {
     const { ana, bia } = await retroWithTwoPeople()
     expect(bia.retro?.arrangeMode).toBe('everyone')
     expect(bia.retro?.cursorsEnabled).toBe(false)
-    await ana.socket.emitWithAck('retro:stage:set', { stage: 'discussing' })
+    await goToDiscussing(ana)
     await vi.waitFor(() => expect(bia.retro?.stage).toBe('discussing'))
     bia.socket.emit('retro:cursor', { x: 0.5, y: 1 })
     await settle()
@@ -263,7 +270,7 @@ describe('closing the gaps the review found', () => {
     await startDiscussion(ana, bia)
     bia.socket.emit('retro:cursor', { x: 0.5, y: 1 })
     await vi.waitFor(() => expect(ana.cursors.length).toBeGreaterThan(0))
-    await ana.socket.emitWithAck('retro:stage:set', { stage: 'writing' })
+    await ana.socket.emitWithAck('retro:stage:set', { stage: 'summary' })
     await vi.waitFor(() => expect(ana.frames.at(-1)?.cursors).toEqual([]))
     await ana.socket.emitWithAck('retro:stage:set', { stage: 'discussing' })
     await settle()

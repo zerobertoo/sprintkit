@@ -3,6 +3,10 @@ import {
   MAX_RETRO_CARDS_PER_PARTICIPANT,
   MAX_RETRO_COLUMN_TITLE_LENGTH,
   MAX_RETRO_COLUMNS,
+  RETRO_STAGES,
+  RETRO_VOTE_LIMIT,
+  type RetroColumnDef,
+  type RetroStage,
 } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import {
@@ -13,22 +17,23 @@ import {
   deleteRetroCard,
   editRetroCard,
   moveRetroColumn,
-  pickRetroCard,
   removeRetroColumn,
   renameRetroColumn,
   setRetroCardVisibility,
+  setRetroColumnTone,
   setRetroSong,
   setRetroStage,
   updateRetroDraft,
+  voteRetroCard,
 } from './retro-rules.ts'
-import { addParticipant, buildRoom, expectOk } from './room-fixtures.ts'
+import { addParticipant, buildRoom, expectOk, walkToRetroStage } from './room-fixtures.ts'
 import { castVote, removeParticipant } from './room-rules.ts'
 import { toRoomView } from './room-view.ts'
 import type { RetroRoom } from './types.ts'
 
-const DEFAULT_COLUMNS = [
-  { id: 'good', title: 'Went well' },
-  { id: 'improve', title: 'Could improve' },
+const DEFAULT_COLUMNS: RetroColumnDef[] = [
+  { id: 'good', title: 'Went well', tone: 'positive' },
+  { id: 'improve', title: 'Could improve', tone: 'negative' },
 ]
 
 function buildRetro(): RetroRoom {
@@ -110,7 +115,7 @@ describe('editing the retro columns', () => {
       (who: string, target: RetroRoom) => moveRetroColumn(target, who, 'good', 1),
       (who: string, target: RetroRoom) => removeRetroColumn(target, who, 'good'),
     ]
-    const discussing = expectOk(setRetroStage(room, 'p1', 'discussing')) as RetroRoom
+    const discussing = expectOk(walkToRetroStage(room, 'p1', 'discussing')) as RetroRoom
 
     for (const attempt of attempts) {
       expect(attempt('p2', room)).toEqual({ ok: false, error: 'FORBIDDEN' })
@@ -123,7 +128,7 @@ describe('editing the retro columns', () => {
     let room = expectOk(
       addRetroColumn(buildRetro(), 'p1', { columnId: 'c3', title: '  Kudos  ' }),
     ) as RetroRoom
-    expect(room.columns.at(-1)).toEqual({ id: 'c3', title: 'Kudos' })
+    expect(room.columns.at(-1)).toEqual({ id: 'c3', title: 'Kudos', tone: 'neutral' })
 
     for (let index = room.columns.length; index < MAX_RETRO_COLUMNS; index++) {
       room = expectOk(
@@ -156,7 +161,7 @@ describe('editing the retro columns', () => {
 
   it('renames a column keeping its id, and refuses an unknown one', () => {
     const renamed = expectOk(renameRetroColumn(buildRetro(), 'p1', 'good', ' Wins ')) as RetroRoom
-    expect(renamed.columns[0]).toEqual({ id: 'good', title: 'Wins' })
+    expect(renamed.columns[0]).toEqual({ id: 'good', title: 'Wins', tone: 'positive' })
     expect(renameRetroColumn(buildRetro(), 'p1', 'nope', 'X')).toEqual({
       ok: false,
       error: 'INVALID_PAYLOAD',
@@ -178,18 +183,18 @@ describe('editing the retro columns', () => {
     })
   })
 
-  it('removes a column with its cards and the picks on them', () => {
+  it('removes a column with its cards and the votes on them', () => {
     let room = withCard(buildRetro(), 'p2', 'c1', 'good')
     room = withCard(room, 'p2', 'c2', 'improve')
-    room = expectOk(setRetroStage(room, 'p1', 'discussing')) as RetroRoom
-    room = expectOk(pickRetroCard(room, 'p1', 'c1', true)) as RetroRoom
-    room = expectOk(pickRetroCard(room, 'p1', 'c2', true)) as RetroRoom
+    room = expectOk(setRetroStage(room, 'p1', 'voting')) as RetroRoom
+    room = expectOk(voteRetroCard(room, 'p1', 'c1', true)) as RetroRoom
+    room = expectOk(voteRetroCard(room, 'p1', 'c2', true)) as RetroRoom
     room = expectOk(setRetroStage(room, 'p1', 'writing')) as RetroRoom
 
     const removed = expectOk(removeRetroColumn(room, 'p1', 'good')) as RetroRoom
     expect(columnsOf(removed)).toEqual(['improve'])
     expect(removed.cards.map(({ id }) => id)).toEqual(['c2'])
-    expect(removed.picks.p1).toEqual(['c2'])
+    expect(removed.votes.p1).toEqual(['c2'])
   })
 
   it('keeps at least one column', () => {
@@ -235,7 +240,7 @@ describe('addRetroCard', () => {
     const input = { cardId: 'c1', column: 'good' as const, text: 'a', anonymous: false, now: 2000 }
 
     expect(addRetroCard(room, 'ghost', input)).toEqual({ ok: false, error: 'FORBIDDEN' })
-    const discussing = expectOk(setRetroStage(room, 'p1', 'discussing'))
+    const discussing = expectOk(walkToRetroStage(room, 'p1', 'discussing'))
     expect(addRetroCard(discussing, 'p2', input)).toEqual({ ok: false, error: 'INVALID_PHASE' })
   })
 
@@ -363,7 +368,7 @@ describe('retro drafts', () => {
       updateRetroDraft(room, 'p2', { ...input, text: 'x'.repeat(MAX_RETRO_CARD_LENGTH + 1) }),
     ).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
 
-    const discussing = expectOk(setRetroStage(room, 'p1', 'discussing')) as RetroRoom
+    const discussing = expectOk(walkToRetroStage(room, 'p1', 'discussing')) as RetroRoom
     expect(updateRetroDraft(discussing, 'p2', input)).toEqual({
       ok: false,
       error: 'INVALID_PHASE',
@@ -428,7 +433,7 @@ describe('retro drafts', () => {
     let room = withDraft(buildRetro(), 'p2', 'one', { column: 'good' })
     room = withDraft(room, 'p1', 'two', { column: 'improve' })
 
-    const discussing = expectOk(setRetroStage(room, 'p1', 'discussing')) as RetroRoom
+    const discussing = expectOk(walkToRetroStage(room, 'p1', 'discussing')) as RetroRoom
     expect(discussing.drafts).toEqual({})
 
     const withoutAuthor = expectOk(removeParticipant(room, 'p1', 'p2')) as RetroRoom
@@ -481,7 +486,7 @@ describe('setRetroCardVisibility', () => {
       error: 'INVALID_PAYLOAD',
     })
 
-    const discussing = expectOk(setRetroStage(room, 'p1', 'discussing')) as RetroRoom
+    const discussing = expectOk(walkToRetroStage(room, 'p1', 'discussing')) as RetroRoom
     const revealed = expectOk(setRetroCardVisibility(discussing, 'p2', 'c1', false))
     expect(revealed.kind === 'retro' && revealed.cards[0]?.authorName).toBe('Bia')
   })
@@ -538,7 +543,7 @@ describe('editRetroCard and deleteRetroCard', () => {
     const edited = expectOk(editRetroCard(room, 'p2', 'c1', 'changed'))
     expect(edited.kind === 'retro' && edited.cards[0]?.text).toBe('changed')
 
-    const discussing = expectOk(setRetroStage(room, 'p1', 'discussing'))
+    const discussing = expectOk(walkToRetroStage(room, 'p1', 'discussing'))
     expect(editRetroCard(discussing, 'p2', 'c1', 'late')).toEqual({
       ok: false,
       error: 'INVALID_PHASE',
@@ -554,63 +559,207 @@ describe('editRetroCard and deleteRetroCard', () => {
     expect(byFacilitator.kind === 'retro' && byFacilitator.cards).toEqual([])
   })
 
-  it('drops the picks on a deleted card', () => {
+  it('drops the votes on a deleted card', () => {
     let room = withCard(buildRetro(), 'p2', 'c1')
-    room = expectOk(setRetroStage(room, 'p1', 'discussing')) as RetroRoom
-    room = expectOk(pickRetroCard(room, 'p1', 'c1', true)) as RetroRoom
+    room = inStage(room, 'voting')
+    room = expectOk(voteRetroCard(room, 'p1', 'c1', true)) as RetroRoom
 
     const deleted = expectOk(deleteRetroCard(room, 'p2', 'c1'))
-    expect(deleted.kind === 'retro' && deleted.picks.p1).toEqual([])
+    expect(deleted.kind === 'retro' && deleted.votes.p1).toEqual([])
   })
 })
+
+function inStage(room: RetroRoom, target: RetroStage): RetroRoom {
+  let current = room
+  const path = RETRO_STAGES.slice(0, RETRO_STAGES.indexOf(target) + 1)
+  for (const stage of path.slice(1)) {
+    current = expectOk(setRetroStage(current, 'p1', stage)) as RetroRoom
+  }
+  return current
+}
 
 describe('setRetroStage', () => {
   it('lets only the facilitator change the stage', () => {
-    expect(setRetroStage(buildRetro(), 'p2', 'discussing')).toEqual({
+    expect(setRetroStage(buildRetro(), 'p2', 'voting')).toEqual({
       ok: false,
       error: 'FORBIDDEN',
     })
-    const moved = expectOk(setRetroStage(buildRetro(), 'p1', 'discussing'))
-    expect(moved.kind === 'retro' && moved.stage).toBe('discussing')
+    const moved = expectOk(setRetroStage(buildRetro(), 'p1', 'voting'))
+    expect(moved.kind === 'retro' && moved.stage).toBe('voting')
+  })
+
+  it('moves only to an adjacent stage', () => {
+    expect(setRetroStage(buildRetro(), 'p1', 'summary')).toEqual({
+      ok: false,
+      error: 'INVALID_PHASE',
+    })
+    expect(setRetroStage(buildRetro(), 'p1', 'discussing')).toEqual({
+      ok: false,
+      error: 'INVALID_PHASE',
+    })
+    expect(setRetroStage(inStage(buildRetro(), 'discussing'), 'p1', 'voting')).toEqual({
+      ok: false,
+      error: 'INVALID_PHASE',
+    })
+  })
+
+  it('walks forward and back one step at a time', () => {
+    let room = buildRetro()
+    for (const stage of [
+      'voting',
+      'summary',
+      'discussing',
+      'summary',
+      'voting',
+      'writing',
+    ] as const) {
+      room = expectOk(setRetroStage(room, 'p1', stage)) as RetroRoom
+      expect(room.stage).toBe(stage)
+    }
+  })
+
+  it('treats the same stage as a no-op', () => {
+    const room = buildRetro()
+    expect(expectOk(setRetroStage(room, 'p1', 'writing'))).toBe(room)
+  })
+
+  it('drops drafts when leaving writing and does not bring them back', () => {
+    let room = buildRetro()
+    room = expectOk(
+      updateRetroDraft(room, 'p2', {
+        draftId: 'd1',
+        column: 'good',
+        text: 'half',
+        anonymous: true,
+      }),
+    ) as RetroRoom
+    expect(Object.keys(room.drafts)).toEqual(['p2'])
+
+    room = expectOk(setRetroStage(room, 'p1', 'voting')) as RetroRoom
+    expect(room.drafts).toEqual({})
+    room = expectOk(setRetroStage(room, 'p1', 'writing')) as RetroRoom
+    expect(room.drafts).toEqual({})
+  })
+
+  it('keeps the votes when the facilitator steps back and forward again', () => {
+    let room = inStage(withCard(buildRetro(), 'p2', 'c1'), 'voting')
+    room = expectOk(voteRetroCard(room, 'p1', 'c1', true)) as RetroRoom
+
+    room = expectOk(setRetroStage(room, 'p1', 'writing')) as RetroRoom
+    room = expectOk(setRetroStage(room, 'p1', 'voting')) as RetroRoom
+    expect(room.votes.p1).toEqual(['c1'])
   })
 })
 
-describe('pickRetroCard', () => {
-  function discussingRoom(): RetroRoom {
+describe('voteRetroCard', () => {
+  function votingRoom(): RetroRoom {
     let room = withCard(buildRetro(), 'p2', 'good-1', 'good')
     room = withCard(room, 'p2', 'good-2', 'good')
     room = withCard(room, 'p2', 'improve-1', 'improve')
-    return expectOk(setRetroStage(room, 'p1', 'discussing')) as RetroRoom
+    room = withCard(room, 'p2', 'improve-2', 'improve')
+    return inStage(room, 'voting')
   }
 
-  it('only works in the discussion stage', () => {
+  it('only works in the voting stage', () => {
     const writing = withCard(buildRetro(), 'p2', 'c1')
-    expect(pickRetroCard(writing, 'p1', 'c1', true)).toEqual({ ok: false, error: 'INVALID_PHASE' })
+    expect(voteRetroCard(writing, 'p1', 'c1', true)).toEqual({ ok: false, error: 'INVALID_PHASE' })
+    const summary = inStage(writing, 'summary')
+    expect(voteRetroCard(summary, 'p1', 'c1', true)).toEqual({ ok: false, error: 'INVALID_PHASE' })
   })
 
-  it('keeps one pick per column, replacing the earlier one', () => {
-    let room = discussingRoom()
-    room = expectOk(pickRetroCard(room, 'p1', 'good-1', true)) as RetroRoom
-    room = expectOk(pickRetroCard(room, 'p1', 'improve-1', true)) as RetroRoom
-    room = expectOk(pickRetroCard(room, 'p1', 'good-2', true)) as RetroRoom
-
-    expect(room.picks.p1?.sort()).toEqual(['good-2', 'improve-1'])
+  it('refuses a stranger, an unknown card and a poker room', () => {
+    const room = votingRoom()
+    expect(voteRetroCard(room, 'nobody', 'good-1', true)).toEqual({ ok: false, error: 'FORBIDDEN' })
+    expect(voteRetroCard(room, 'p1', 'nope', true)).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
+    expect(voteRetroCard(buildRoom(), 'p1', 'good-1', true)).toEqual({
+      ok: false,
+      error: 'WRONG_MODE',
+    })
   })
 
-  it('lets several people pick the same card and counts them', () => {
-    let room = discussingRoom()
-    room = expectOk(pickRetroCard(room, 'p1', 'good-1', true)) as RetroRoom
-    room = expectOk(pickRetroCard(room, 'p2', 'good-1', true)) as RetroRoom
+  it('refuses a vote past the limit and frees the slot when one is retracted', () => {
+    let room = votingRoom()
+    expect(RETRO_VOTE_LIMIT).toBe(3)
+    for (const cardId of ['good-1', 'good-2', 'improve-1']) {
+      room = expectOk(voteRetroCard(room, 'p1', cardId, true)) as RetroRoom
+    }
+    expect(voteRetroCard(room, 'p1', 'improve-2', true)).toEqual({ ok: false, error: 'ROOM_FULL' })
+
+    room = expectOk(voteRetroCard(room, 'p1', 'good-1', false)) as RetroRoom
+    room = expectOk(voteRetroCard(room, 'p1', 'improve-2', true)) as RetroRoom
+    expect(room.votes.p1?.sort()).toEqual(['good-2', 'improve-1', 'improve-2'])
+  })
+
+  it('counts a repeated vote on the same card once', () => {
+    let room = votingRoom()
+    room = expectOk(voteRetroCard(room, 'p1', 'good-1', true)) as RetroRoom
+    const again = expectOk(voteRetroCard(room, 'p1', 'good-1', true))
+    expect(again).toBe(room)
+    expect(room.votes.p1).toEqual(['good-1'])
+  })
+
+  it('lets several people vote the same card and counts them', () => {
+    let room = votingRoom()
+    room = expectOk(voteRetroCard(room, 'p1', 'good-1', true)) as RetroRoom
+    room = expectOk(voteRetroCard(room, 'p2', 'good-1', true)) as RetroRoom
 
     const view = toRoomView(room, 'p1', 9000)
-    expect(view.kind === 'retro' && view.cards.find(({ id }) => id === 'good-1')?.pickCount).toBe(2)
+    expect(view.kind === 'retro' && view.cards.find(({ id }) => id === 'good-1')?.voteCount).toBe(2)
   })
 
-  it('takes a pick back', () => {
-    let room = discussingRoom()
-    room = expectOk(pickRetroCard(room, 'p1', 'good-1', true)) as RetroRoom
-    room = expectOk(pickRetroCard(room, 'p1', 'good-1', false)) as RetroRoom
-    expect(room.picks.p1).toEqual([])
+  it('takes a vote back', () => {
+    let room = votingRoom()
+    room = expectOk(voteRetroCard(room, 'p1', 'good-1', true)) as RetroRoom
+    room = expectOk(voteRetroCard(room, 'p1', 'good-1', false)) as RetroRoom
+    expect(room.votes.p1).toEqual([])
+  })
+
+  it('drops the votes on the cards of a removed column', () => {
+    let room = withCard(buildRetro(), 'p2', 'good-1', 'good')
+    room = withCard(room, 'p2', 'improve-1', 'improve')
+    room = inStage(room, 'voting')
+    room = expectOk(voteRetroCard(room, 'p1', 'improve-1', true)) as RetroRoom
+    room = expectOk(setRetroStage(room, 'p1', 'writing')) as RetroRoom
+
+    const removed = expectOk(removeRetroColumn(room, 'p1', 'improve')) as RetroRoom
+    expect(removed.votes.p1).toEqual([])
+  })
+})
+
+describe('setRetroColumnTone', () => {
+  it('lets only the facilitator change a tone, and only while writing', () => {
+    const room = buildRetro()
+    expect(setRetroColumnTone(room, 'p2', 'good', 'neutral')).toEqual({
+      ok: false,
+      error: 'FORBIDDEN',
+    })
+    const changed = expectOk(setRetroColumnTone(room, 'p1', 'good', 'neutral')) as RetroRoom
+    expect(changed.columns[0]?.tone).toBe('neutral')
+    expect(setRetroColumnTone(inStage(room, 'voting'), 'p1', 'good', 'neutral')).toEqual({
+      ok: false,
+      error: 'INVALID_PHASE',
+    })
+  })
+
+  it('refuses an unknown column and an unknown tone', () => {
+    const room = buildRetro()
+    expect(setRetroColumnTone(room, 'p1', 'nope', 'neutral')).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+    expect(setRetroColumnTone(room, 'p1', 'good', 'sad' as never)).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+  })
+
+  it('gives a new column the neutral tone unless one is passed', () => {
+    const plain = expectOk(addRetroColumn(buildRetro(), 'p1', { columnId: 'x', title: 'X' }))
+    expect(plain.kind === 'retro' && plain.columns.at(-1)?.tone).toBe('neutral')
+    const toned = expectOk(
+      addRetroColumn(buildRetro(), 'p1', { columnId: 'y', title: 'Y', tone: 'positive' }),
+    )
+    expect(toned.kind === 'retro' && toned.columns.at(-1)?.tone).toBe('positive')
   })
 })
 
@@ -641,21 +790,31 @@ describe('retro room view', () => {
     expect(asOther.kind === 'retro' && asOther.cards[0]?.mine).toBe(false)
   })
 
-  it('shows the viewer own picks and only counts for the others', () => {
+  it('shows the viewer own vote and only counts for the others', () => {
     let room = withCard(buildRetro(), 'p2', 'c1')
-    room = expectOk(setRetroStage(room, 'p1', 'discussing')) as RetroRoom
-    room = expectOk(pickRetroCard(room, 'p1', 'c1', true)) as RetroRoom
+    room = inStage(room, 'voting')
+    room = expectOk(voteRetroCard(room, 'p1', 'c1', true)) as RetroRoom
 
-    const asPicker = toRoomView(room, 'p1', 9000)
+    const asVoter = toRoomView(room, 'p1', 9000)
     const asOther = toRoomView(room, 'p2', 9000)
-    expect(asPicker.kind === 'retro' && asPicker.cards[0]).toMatchObject({
-      picked: true,
-      pickCount: 1,
+    expect(asVoter.kind === 'retro' && asVoter.cards[0]).toMatchObject({
+      voted: true,
+      voteCount: 1,
     })
     expect(asOther.kind === 'retro' && asOther.cards[0]).toMatchObject({
-      picked: false,
-      pickCount: 1,
+      voted: false,
+      voteCount: 1,
     })
+  })
+
+  it('never lists who voted: the serialized view has no voter id next to a vote', () => {
+    let room = withCard(buildRetro(), 'p2', 'c1')
+    room = inStage(room, 'voting')
+    room = expectOk(voteRetroCard(room, 'p2', 'c1', true)) as RetroRoom
+
+    const serialized = JSON.stringify(toRoomView(room, 'p1', 9000))
+    expect(serialized).not.toContain('votes')
+    expect(serialized).not.toContain('voters')
   })
 })
 
@@ -684,15 +843,15 @@ describe('removing a participant from a retrospective', () => {
     }
   })
 
-  it('takes their named cards and picks with them', () => {
+  it('takes their named cards and votes with them', () => {
     let room = withCard(buildRetro(), 'p2', 'c1')
     room = withCard(room, 'p1', 'c2')
-    room = expectOk(setRetroStage(room, 'p1', 'discussing')) as RetroRoom
-    room = expectOk(pickRetroCard(room, 'p2', 'c2', true)) as RetroRoom
+    room = inStage(room, 'voting')
+    room = expectOk(voteRetroCard(room, 'p2', 'c2', true)) as RetroRoom
 
     const removed = expectOk(removeParticipant(room, 'p1', 'p2'))
     expect(removed.kind === 'retro' && removed.cards.map(({ id }) => id)).toEqual(['c2'])
-    expect(removed.kind === 'retro' && removed.picks.p2).toBeUndefined()
+    expect(removed.kind === 'retro' && removed.votes.p2).toBeUndefined()
   })
 })
 

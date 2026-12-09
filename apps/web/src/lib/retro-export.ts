@@ -1,9 +1,9 @@
-import type { RetroCardView, RetroRoomView } from '@sprintkit/shared'
+import { type RetroCardView, type RetroRoomView, rankRetroCards } from '@sprintkit/shared'
 
 export interface RetroExportLabels {
   title: string
   anonymous: string
-  wantToTalk: (count: number) => string
+  votes: (count: number) => string
   song: string
   topics: string
   untitledTopic: string
@@ -13,8 +13,8 @@ export interface RetroExportLabels {
 
 function cardLine(card: RetroCardView, labels: RetroExportLabels): string {
   const author = card.authorName ?? labels.anonymous
-  const talk = card.pickCount > 0 ? ` — ${labels.wantToTalk(card.pickCount)}` : ''
-  return `- ${card.text.replaceAll('\n', ' ')} (${author})${talk}`
+  const votes = card.voteCount > 0 ? ` — ${labels.votes(card.voteCount)}` : ''
+  return `- ${card.text.replaceAll('\n', ' ')} (${author})${votes}`
 }
 
 // Anonymous cards carry no author here, because the view never had one to begin with.
@@ -22,9 +22,7 @@ export function buildRetroMarkdown(view: RetroRoomView, labels: RetroExportLabel
   const lines = [`# ${labels.title}`, '']
   for (const column of view.columns) {
     lines.push(`## ${column.title}`, '')
-    const cards = view.cards
-      .filter((card) => card.column === column.id)
-      .sort((first, second) => second.pickCount - first.pickCount)
+    const cards = rankRetroCards(view.cards.filter((card) => card.column === column.id))
     if (cards.length === 0) lines.push('-', '')
     for (const card of cards) lines.push(cardLine(card, labels))
     if (cards.length > 0) lines.push('')

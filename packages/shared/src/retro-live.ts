@@ -1,3 +1,5 @@
+import type { RetroStage } from './views.ts'
+
 export type RetroLiveItem = { card: string } | { group: string }
 
 /** A cursor carries only who and where. Never a card id, a hover target or a selection. */
@@ -24,10 +26,7 @@ export interface RetroLiveFrame {
  * with an authoring event. They start switched off, because with everyone arranging a cursor moving
  * together with a card would point at whoever drags it; the facilitator can turn them on.
  */
-export function areCursorsActive(room: {
-  cursorsEnabled: boolean
-  stage: 'writing' | 'discussing'
-}): boolean {
+export function areCursorsActive(room: { cursorsEnabled: boolean; stage: RetroStage }): boolean {
   return room.cursorsEnabled && room.stage === 'discussing'
 }
 

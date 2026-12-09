@@ -310,8 +310,8 @@ export function removeParticipant<Kind extends Room>(
       : []
   })
   const remainingIds = new Set(remainingCards.map(({ id }) => id))
-  const picks = Object.fromEntries(
-    Object.entries(room.picks)
+  const votes = Object.fromEntries(
+    Object.entries(room.votes)
       .filter(([id]) => id !== targetId)
       .map(([id, list]) => [id, list.filter((cardId) => remainingIds.has(cardId))]),
   )
@@ -319,7 +319,7 @@ export function removeParticipant<Kind extends Room>(
   const tidied = dropUndersizedGroups(remainingCards, room.groups)
   return {
     ok: true,
-    value: { ...room, ...common, cards: tidied.cards, groups: tidied.groups, drafts, picks },
+    value: { ...room, ...common, cards: tidied.cards, groups: tidied.groups, drafts, votes },
   }
 }
 
@@ -330,7 +330,7 @@ function hasContributed(room: Room, participantId: string): boolean {
       (card) =>
         card.authorId === participantId ||
         card.stickers.some((sticker) => sticker.authorId === participantId),
-    ) || (room.picks[participantId]?.length ?? 0) > 0
+    ) || (room.votes[participantId]?.length ?? 0) > 0
   )
 }
 

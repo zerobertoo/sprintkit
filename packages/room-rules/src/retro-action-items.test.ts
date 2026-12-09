@@ -17,7 +17,7 @@ function buildRetro(): RetroRoom {
     facilitatorName: 'Ana',
     facilitatorId: 'p1',
     facilitatorToken: 't1',
-    columns: [{ id: 'good', title: 'Went well' }],
+    columns: [{ id: 'good', title: 'Went well', tone: 'positive' }],
     now: 1000,
   })
   return addParticipant(addParticipant(room, 'Bia', 'p2', 1100), 'Caio', 'p3', 1200) as RetroRoom

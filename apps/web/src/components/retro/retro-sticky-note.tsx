@@ -41,7 +41,7 @@ export function RetroStickyNote({ card, columnIndex, ...actions }: RetroStickyNo
         onClick={() => setOpen(!open)}
         className={`flex size-full cursor-pointer flex-col justify-between overflow-hidden rounded-sm p-2 text-left shadow-small-card ${
           NOTE_TONES[columnIndex % NOTE_TONES.length]
-        } ${card.picked ? 'outline-2 outline-primary' : ''}`}
+        } ${card.voted ? 'outline-2 outline-primary' : ''}`}
       >
         <span className="mt-2 line-clamp-4 break-words text-[0.8125rem] leading-snug">
           {card.text}

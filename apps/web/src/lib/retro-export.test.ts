@@ -5,7 +5,7 @@ import { buildRetroMarkdown } from './retro-export.ts'
 const labels = {
   title: 'Retro',
   anonymous: 'Anonymous',
-  wantToTalk: (count: number) => `${count} want to talk`,
+  votes: (count: number) => `${count} votes`,
   song: 'Song',
   topics: 'Topics',
   untitledTopic: 'Untitled group',
@@ -24,8 +24,8 @@ function viewWith(authorName: string | null): RetroRoomView {
     participants: [],
     stage: 'writing',
     columns: [
-      { id: 'a', title: 'Went well' },
-      { id: 'b', title: 'Start' },
+      { id: 'a', title: 'Went well', tone: 'positive' },
+      { id: 'b', title: 'Start', tone: 'neutral' },
     ],
     cards: [
       {
@@ -34,8 +34,8 @@ function viewWith(authorName: string | null): RetroRoomView {
         text: 'Nice',
         authorName,
         mine: false,
-        pickCount: 0,
-        picked: false,
+        voteCount: 0,
+        voted: false,
         stickers: [],
         x: 0,
         y: 0,
@@ -73,6 +73,27 @@ describe('buildRetroMarkdown', () => {
     expect(markdown).toContain('## Action items')
     expect(markdown).toContain('- [x] Slow CI → Cache deps (Ana)')
     expect(markdown).toContain('- [ ] Write docs (no owner)')
+  })
+
+  it('prints the vote count of a card and leaves it out without votes', () => {
+    const view = viewWith('Bia')
+    expect(buildRetroMarkdown(view, labels)).not.toContain('votes')
+    const first = view.cards[0] as RetroRoomView['cards'][number]
+    const voted = { ...view, cards: [{ ...first, voteCount: 3 }] }
+    expect(buildRetroMarkdown(voted, labels)).toContain('- Nice (Bia) — 3 votes')
+  })
+
+  it('lists the cards of a column ordered by votes, keeping the creation order on a tie', () => {
+    const view = viewWith('Bia')
+    const base = view.cards[0] as RetroRoomView['cards'][number]
+    const cards = [
+      { ...base, id: 'c1', text: 'first', voteCount: 1 },
+      { ...base, id: 'c2', text: 'second', voteCount: 3 },
+      { ...base, id: 'c3', text: 'third', voteCount: 1 },
+    ]
+    const markdown = buildRetroMarkdown({ ...view, cards }, labels)
+    expect(markdown.indexOf('second')).toBeLessThan(markdown.indexOf('first'))
+    expect(markdown.indexOf('first')).toBeLessThan(markdown.indexOf('third'))
   })
 
   it('prints the columns in order with their own titles', () => {

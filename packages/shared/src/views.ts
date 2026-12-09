@@ -5,13 +5,20 @@ import type { RetroSong } from './song.ts'
 export const ROOM_KINDS = ['poker', 'retro'] as const
 export type RoomKind = (typeof ROOM_KINDS)[number]
 
+export const RETRO_COLUMN_TONES = ['positive', 'negative', 'neutral'] as const
+export type RetroColumnTone = (typeof RETRO_COLUMN_TONES)[number]
+
 export interface RetroColumnDef {
   id: string
   title: string
+  // Tells the summary which column holds strengths and which holds frictions.
+  tone: RetroColumnTone
 }
 
-export const RETRO_STAGES = ['writing', 'discussing'] as const
+export const RETRO_STAGES = ['writing', 'voting', 'summary', 'discussing'] as const
 export type RetroStage = (typeof RETRO_STAGES)[number]
+
+export const RETRO_VOTE_LIMIT = 3
 
 export type Phase = 'voting' | 'revealed'
 
@@ -94,8 +101,9 @@ export interface RetroCardView {
   authorName: string | null
   // True only for the viewer's own cards, so anonymous ones are still editable by their author.
   mine: boolean
-  pickCount: number
-  picked: boolean
+  // Only the count and the viewer's own vote: who voted never leaves the server.
+  voteCount: number
+  voted: boolean
   stickers: RetroStickerView[]
   // Canvas position in lane units; a lane is one column wide.
   x: number

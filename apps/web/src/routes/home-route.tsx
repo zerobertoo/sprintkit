@@ -21,7 +21,7 @@ import { useCopy, useLanguage } from '../hooks/use-copy.ts'
 import {
   DEFAULT_RETRO_TEMPLATE_ID,
   type RetroTemplateId,
-  retroTemplateTitles,
+  retroTemplateColumns,
 } from '../lib/retro-templates.ts'
 import { loadRoomPreferences, saveRoomPreferences } from '../lib/room-preferences.ts'
 import { useRoomStore } from '../stores/room-store.ts'
@@ -76,7 +76,7 @@ export function HomeRoute() {
     setCreating(true)
     const result =
       kind === 'retro'
-        ? await createRetroRoom(name.trim(), retroTemplateTitles(templateId, language), accessCode)
+        ? await createRetroRoom(name.trim(), retroTemplateColumns(templateId, language), accessCode)
         : await createRoom(name.trim(), deck, customCards, accessCode)
     setCreating(false)
     if (result.ok) {

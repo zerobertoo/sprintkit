@@ -1,3 +1,4 @@
+import type { RetroColumnDef } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import { ABSENT_PARTICIPANT_TTL_MS } from './constants.ts'
 import {
@@ -6,18 +7,17 @@ import {
   deleteRetroCard,
   removeRetroColumn,
   resolveRetroThrow,
-  setRetroStage,
   setRetroSticker,
   setRetroThrowsEnabled,
 } from './retro-rules.ts'
-import { addParticipant, buildRoom, expectOk } from './room-fixtures.ts'
+import { addParticipant, buildRoom, expectOk, walkToRetroStage } from './room-fixtures.ts'
 import { disconnectParticipant, pruneAbsentParticipants, removeParticipant } from './room-rules.ts'
 import { toRoomView } from './room-view.ts'
 import type { RetroRoom } from './types.ts'
 
-const COLUMNS = [
-  { id: 'good', title: 'Went well' },
-  { id: 'improve', title: 'Could improve' },
+const COLUMNS: RetroColumnDef[] = [
+  { id: 'good', title: 'Went well', tone: 'positive' },
+  { id: 'improve', title: 'Could improve', tone: 'negative' },
 ]
 
 function buildRetro(): RetroRoom {
@@ -98,7 +98,7 @@ describe('stickers', () => {
   })
 
   it('works in the discussing stage too', () => {
-    const discussing = expectOk(setRetroStage(withCard(buildRetro()), 'p1', 'discussing'))
+    const discussing = expectOk(walkToRetroStage(withCard(buildRetro()), 'p1', 'discussing'))
     const result = setRetroSticker(discussing, 'p2', { cardId: 'c1', kind: 'love', on: true })
     expect(result.ok).toBe(true)
   })
@@ -186,7 +186,7 @@ describe('setRetroThrowsEnabled', () => {
   })
 
   it('works in the discussing stage and refuses a poker room', () => {
-    const discussing = expectOk(setRetroStage(buildRetro(), 'p1', 'discussing'))
+    const discussing = expectOk(walkToRetroStage(buildRetro(), 'p1', 'discussing'))
     expect(setRetroThrowsEnabled(discussing, 'p1', false).ok).toBe(true)
     expect(setRetroThrowsEnabled(buildRoom(), 'p1', false)).toEqual({
       ok: false,
@@ -213,7 +213,7 @@ describe('resolveRetroThrow', () => {
   })
 
   it('works in both stages', () => {
-    const discussing = expectOk(setRetroStage(buildRetro(), 'p1', 'discussing'))
+    const discussing = expectOk(walkToRetroStage(buildRetro(), 'p1', 'discussing'))
     expect(resolveRetroThrow(discussing, 'p2', false).ok).toBe(true)
   })
 })

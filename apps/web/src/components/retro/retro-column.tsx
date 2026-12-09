@@ -3,7 +3,9 @@ import {
   type RetroCardView,
   type RetroColumnDef,
   type RetroDraftView,
+  type RetroStage,
   type RetroStickerKind,
+  rankRetroCards,
 } from '@sprintkit/shared'
 import { Plus } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
@@ -21,12 +23,13 @@ interface RetroColumnProps {
   drafts: RetroDraftView[]
   onDraftChange: (columnId: string, text: string, anonymous: boolean) => void
   onDraftClear: (columnId: string) => void
-  stage: 'writing' | 'discussing'
+  stage: RetroStage
+  votesRemaining: number
   canModerate: boolean
   onAdd: (columnId: string, text: string, anonymous: boolean) => void
   onEdit: (cardId: string, text: string) => void
   onDelete: (cardId: string) => void
-  onPick: (cardId: string, picked: boolean) => void
+  onVote: (cardId: string, voted: boolean) => void
   onSetVisibility: (cardId: string, anonymous: boolean) => void
   onSetSticker: (cardId: string, kind: RetroStickerKind, on: boolean) => void
   // The canvas draws the cards itself, so its columns keep only the heading and the place to write.
@@ -40,11 +43,12 @@ export function RetroColumnView({
   onDraftChange,
   onDraftClear,
   stage,
+  votesRemaining,
   canModerate,
   onAdd,
   onEdit,
   onDelete,
-  onPick,
+  onVote,
   onSetVisibility,
   onSetSticker,
   composerOnly = false,
@@ -55,6 +59,8 @@ export function RetroColumnView({
   const title = column.title
   // Your own draft is the input above, so only other people's show as cards.
   const othersDrafts = drafts.filter((draft) => !draft.mine)
+  // Once the votes are in, the list leads with what the team cared about most; the canvas keeps its own positions.
+  const listedCards = stage === 'summary' || stage === 'discussing' ? rankRetroCards(cards) : cards
 
   const syncDraft = useMemo(
     () =>
@@ -168,15 +174,16 @@ export function RetroColumnView({
           {othersDrafts.map((draft) => (
             <RetroDraftCard key={draft.id} draft={draft} />
           ))}
-          {cards.map((card) => (
+          {listedCards.map((card) => (
             <RetroCard
               key={card.id}
               card={card}
               stage={stage}
+              votesRemaining={votesRemaining}
               canModerate={canModerate}
               onEdit={onEdit}
               onDelete={onDelete}
-              onPick={onPick}
+              onVote={onVote}
               onSetVisibility={onSetVisibility}
               onSetSticker={onSetSticker}
             />
