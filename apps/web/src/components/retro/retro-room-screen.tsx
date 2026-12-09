@@ -9,7 +9,6 @@ import { buildRetroMarkdown } from '../../lib/retro-export.ts'
 import { votesLeft } from '../../lib/retro-votes.ts'
 import { useRoomStore } from '../../stores/room-store.ts'
 import { PageFooter, PageHeader } from '../poker/page-chrome.tsx'
-import { TimerPicker } from '../poker/timer-controls.tsx'
 import { RetroActionItems } from './retro-action-items.tsx'
 import { RetroColumnView } from './retro-column.tsx'
 import { RetroColumnEditor } from './retro-column-editor.tsx'
@@ -21,7 +20,7 @@ import { RetroSongCard } from './retro-song-card.tsx'
 import { RetroSummary } from './retro-summary.tsx'
 import { RetroThrowLayer } from './retro-throw-layer.tsx'
 import { RetroThrowTray } from './retro-throw-tray.tsx'
-import { RetroTimerPanel } from './retro-timer-panel.tsx'
+import { RetroTimerControl, RetroTimerGuest } from './retro-timer-control.tsx'
 
 type CopyState = 'idle' | 'copied' | 'failed'
 
@@ -147,8 +146,17 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
               onRemove={(participantId) => void removeParticipant(participantId)}
               onRegenerateAvatar={() => void regenerateAvatar()}
             />
-            <h1 className="mt-1 font-serif text-4xl leading-tight">{copy.retro.title}</h1>
+            <p className="mt-3 flex items-center gap-2 font-mono text-[0.625rem] text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+              {copy.retro.eyebrow}
+            </p>
+            <h1 className="mt-2 font-serif text-4xl leading-tight">{copy.retro.tagline}</h1>
+            <p className="mt-1 text-[0.8125rem] text-muted-foreground">{copy.retro.subtitle}</p>
           </div>
+          <span className="inline-flex items-center gap-2 rounded-[5px] border border-border px-3 py-2 text-[0.6875rem] whitespace-nowrap text-primary">
+            <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+            {copy.retro.stage[view.stage]}
+          </span>
         </div>
 
         <RetroPhaseHeader
@@ -161,16 +169,15 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
           onChangeStage={(stage) => void setRetroStage(stage)}
         />
 
-        <div className="my-4 flex flex-wrap items-center gap-3">
+        <div className="my-4 flex min-h-11 flex-wrap items-center gap-3">
           {isFacilitator && (
             <>
-              {view.timer === null && (
-                <TimerPicker
-                  running={false}
-                  onStart={(seconds) => void startTimer(seconds)}
-                  onStop={() => void stopTimer()}
-                />
-              )}
+              <RetroTimerControl
+                timer={view.timer}
+                onStart={(seconds) => void startTimer(seconds)}
+                onExtend={(seconds) => void extendTimer(seconds)}
+                onStop={() => void stopTimer()}
+              />
               <RetroRoomMenu
                 locked={view.locked}
                 throwsEnabled={view.throwsEnabled}
@@ -182,6 +189,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
               />
             </>
           )}
+          {!isFacilitator && view.timer && <RetroTimerGuest timer={view.timer} />}
           {!isFacilitator && view.locked && (
             <p className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
               <Lock className="size-3.5" aria-hidden="true" />
@@ -189,17 +197,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
             </p>
           )}
         </div>
-
-        {view.timer && (
-          <div className="mt-4">
-            <RetroTimerPanel
-              timer={view.timer}
-              isFacilitator={isFacilitator}
-              onExtend={(seconds) => void extendTimer(seconds)}
-              onStop={() => void stopTimer()}
-            />
-          </div>
-        )}
 
         <RetroThrowTray
           throwsEnabled={view.throwsEnabled}

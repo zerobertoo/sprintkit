@@ -38,6 +38,10 @@ export const ptBR: Copy = {
   },
   retro: {
     title: 'Retrospectiva',
+    eyebrow: 'Retrospectiva do time',
+    tagline: 'Reflita. Alinhe. Avance.',
+    subtitle:
+      'Um espaço seguro para celebrar conquistas, expor atritos e escolher o que vem a seguir.',
     stage: {
       writing: 'Escrevendo cartões',
       voting: 'Votando',

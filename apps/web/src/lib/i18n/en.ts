@@ -37,6 +37,9 @@ export const en = {
   },
   retro: {
     title: 'Retrospective',
+    eyebrow: 'Team retrospective',
+    tagline: 'Reflect. Align. Move forward.',
+    subtitle: 'A safe space to celebrate wins, surface friction and choose what comes next.',
     stage: {
       writing: 'Writing cards',
       voting: 'Voting',
