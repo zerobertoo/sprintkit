@@ -1,7 +1,9 @@
 import {
   MAX_RETRO_COLUMN_TITLE_LENGTH,
   MAX_RETRO_COLUMNS,
+  RETRO_COLUMN_TONES,
   type RetroColumnDef,
+  type RetroColumnTone,
 } from '@sprintkit/shared'
 import { ArrowLeft, ArrowRight, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
@@ -21,6 +23,7 @@ interface RetroColumnEditorProps {
   onRename: (columnId: string, title: string) => void
   onMove: (columnId: string, toIndex: number) => void
   onRemove: (columnId: string) => void
+  onSetTone: (columnId: string, tone: RetroColumnTone) => void
 }
 
 export function RetroColumnEditor({
@@ -30,6 +33,7 @@ export function RetroColumnEditor({
   onRename,
   onMove,
   onRemove,
+  onSetTone,
 }: RetroColumnEditorProps) {
   const copy = useCopy()
   const [newTitle, setNewTitle] = useState('')
@@ -99,6 +103,24 @@ export function RetroColumnEditor({
                   <Trash2 className="size-4" aria-hidden="true" />
                 </Button>
               </div>
+              <fieldset className="m-0 inline-flex w-fit overflow-hidden rounded-md border border-border-strong p-0">
+                <legend className="sr-only">{copy.retro.columnTone.label(column.title)}</legend>
+                {RETRO_COLUMN_TONES.map((tone) => (
+                  <button
+                    key={tone}
+                    type="button"
+                    aria-pressed={column.tone === tone}
+                    onClick={() => column.tone !== tone && onSetTone(column.id, tone)}
+                    className={`h-9 cursor-pointer px-3 text-[0.8125rem] ${
+                      column.tone === tone
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-surface text-foreground hover:bg-accent'
+                    }`}
+                  >
+                    {copy.retro.columnTone[tone]}
+                  </button>
+                ))}
+              </fieldset>
               {confirmingRemovalOf === column.id && (
                 <div
                   role="alert"

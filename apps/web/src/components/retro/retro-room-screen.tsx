@@ -1,5 +1,5 @@
-import { areCursorsActive, type RetroRoomView, type RetroStage } from '@sprintkit/shared'
-import { ArrowRight, Lock, Undo2 } from 'lucide-react'
+import { areCursorsActive, type RetroRoomView } from '@sprintkit/shared'
+import { Lock } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useRetroLive } from '../../hooks/use-retro-live.ts'
@@ -17,7 +17,6 @@ import { votesLeft } from '../../lib/retro-votes.ts'
 import { useRoomStore } from '../../stores/room-store.ts'
 import { PageFooter, PageHeader } from '../poker/page-chrome.tsx'
 import { TimerPicker } from '../poker/timer-controls.tsx'
-import { Button } from '../ui/button.tsx'
 import { RetroActionItems } from './retro-action-items.tsx'
 import { RetroCanvas } from './retro-canvas.tsx'
 import { RetroColumnView } from './retro-column.tsx'
@@ -60,6 +59,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const moveRetroColumn = useRoomStore((state) => state.moveRetroColumn)
   const removeRetroColumn = useRoomStore((state) => state.removeRetroColumn)
   const voteRetroCard = useRoomStore((state) => state.voteRetroCard)
+  const setRetroColumnTone = useRoomStore((state) => state.setRetroColumnTone)
   const startTimer = useRoomStore((state) => state.startTimer)
   const stopTimer = useRoomStore((state) => state.stopTimer)
   const extendTimer = useRoomStore((state) => state.extendTimer)
@@ -253,6 +253,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
               onRename={(columnId, title) => void renameRetroColumn(columnId, title)}
               onMove={(columnId, toIndex) => void moveRetroColumn(columnId, toIndex)}
               onRemove={(columnId) => void removeRetroColumn(columnId)}
+              onSetTone={(columnId, tone) => void setRetroColumnTone(columnId, tone)}
             />
           </div>
         )}
