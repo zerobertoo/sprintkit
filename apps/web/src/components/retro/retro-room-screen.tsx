@@ -101,8 +101,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
       anonymous: copy.retro.noAuthor,
       votes: copy.retro.votesOf,
       song: copy.export.songHeading,
-      topics: copy.export.topicsHeading,
-      untitledTopic: copy.retro.untitledTopic,
       actions: copy.retro.actions.heading,
       noOwner: copy.retro.actions.noOwner,
     })

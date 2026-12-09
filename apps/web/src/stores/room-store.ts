@@ -3,8 +3,6 @@ import type {
   AddRetroActionItemPayload,
   Deck,
   ErrorCode,
-  GroupRetroCardPayload,
-  RetroArrangeMode,
   RetroColumnTone,
   RetroStage,
   RetroStickerKind,
@@ -68,17 +66,9 @@ interface RoomStore {
   voteRetroCard: (cardId: string, voted: boolean) => Promise<void>
   setRetroSong: (song: SetRetroSongPayload) => Promise<void>
   setRetroSongPlayback: (playing: boolean, positionMs: number) => Promise<void>
-  moveRetroCard: (cardId: string, x: number, y: number) => Promise<void>
-  resizeRetroCard: (cardId: string, width: number, height: number) => Promise<void>
-  groupRetroCard: (cardId: string, target: GroupRetroCardPayload['target']) => Promise<void>
   addRetroActionItem: (item: AddRetroActionItemPayload) => Promise<void>
   updateRetroActionItem: (item: UpdateRetroActionItemPayload) => Promise<void>
   deleteRetroActionItem: (id: string) => Promise<void>
-  renameRetroGroup: (groupId: string, title: string) => Promise<void>
-  moveRetroGroup: (groupId: string, x: number, y: number) => Promise<void>
-  dissolveRetroGroup: (groupId: string) => Promise<void>
-  setRetroArrangeMode: (mode: RetroArrangeMode) => Promise<void>
-  setRetroCursorsEnabled: (enabled: boolean) => Promise<void>
   enterRoom: (roomId: string) => Promise<void>
   joinWithName: (name: string) => Promise<void>
   vote: (card: string | null) => Promise<void>
@@ -253,24 +243,9 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     voteRetroCard: (cardId, voted) =>
       act(() => socket.emitWithAck('retro:vote', { cardId, voted })),
     setRetroSong: (song) => act(() => socket.emitWithAck('retro:song:set', song)),
-    moveRetroCard: (cardId, x, y) =>
-      act(() => socket.emitWithAck('retro:card:move', { cardId, x, y })),
-    resizeRetroCard: (cardId, width, height) =>
-      act(() => socket.emitWithAck('retro:card:resize', { cardId, width, height })),
-    groupRetroCard: (cardId, target) =>
-      act(() => socket.emitWithAck('retro:card:group', { cardId, target })),
     addRetroActionItem: (item) => act(() => socket.emitWithAck('retro:action:add', item)),
     updateRetroActionItem: (item) => act(() => socket.emitWithAck('retro:action:update', item)),
     deleteRetroActionItem: (id) => act(() => socket.emitWithAck('retro:action:delete', { id })),
-    renameRetroGroup: (groupId, title) =>
-      act(() => socket.emitWithAck('retro:group:rename', { groupId, title })),
-    moveRetroGroup: (groupId, x, y) =>
-      act(() => socket.emitWithAck('retro:group:move', { groupId, x, y })),
-    dissolveRetroGroup: (groupId) =>
-      act(() => socket.emitWithAck('retro:group:dissolve', { groupId })),
-    setRetroArrangeMode: (mode) => act(() => socket.emitWithAck('retro:arrange:set', { mode })),
-    setRetroCursorsEnabled: (enabled) =>
-      act(() => socket.emitWithAck('retro:cursors:set', { enabled })),
     setRetroSongPlayback: (playing, positionMs) =>
       act(() => socket.emitWithAck('retro:song:playback', { playing, positionMs })),
 
