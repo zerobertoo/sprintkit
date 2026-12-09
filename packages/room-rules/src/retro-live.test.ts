@@ -5,9 +5,8 @@ import {
   mayRelayLiveDrag,
   setRetroArrangeMode,
   setRetroCursorsEnabled,
-  setRetroStage,
 } from './retro-rules.ts'
-import { addParticipant, expectOk } from './room-fixtures.ts'
+import { addParticipant, expectOk, walkToRetroStage } from './room-fixtures.ts'
 import { toRoomView } from './room-view.ts'
 import type { RetroRoom } from './types.ts'
 
@@ -17,14 +16,14 @@ function buildRetro(): RetroRoom {
     facilitatorName: 'Ana',
     facilitatorId: 'p1',
     facilitatorToken: 't1',
-    columns: [{ id: 'good', title: 'Went well' }],
+    columns: [{ id: 'good', title: 'Went well', tone: 'positive' }],
     now: 1000,
   })
   return addParticipant(room, 'Bia', 'p2', 1100) as RetroRoom
 }
 
 function discussing(room: RetroRoom): RetroRoom {
-  return expectOk(setRetroStage(room, 'p1', 'discussing')) as RetroRoom
+  return expectOk(walkToRetroStage(room, 'p1', 'discussing')) as RetroRoom
 }
 
 describe('cursors in a retro room', () => {

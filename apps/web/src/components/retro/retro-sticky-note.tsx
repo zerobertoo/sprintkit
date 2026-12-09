@@ -1,9 +1,11 @@
 import { RETRO_STICKER_KINDS, type RetroCardView, type RetroStickerKind } from '@sprintkit/shared'
+import { ThumbsUp } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useCallback, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
 import { topReactions } from '../../lib/retro-reactions.ts'
+import { canVoteOn } from '../../lib/retro-votes.ts'
 import { RetroCard } from './retro-card.tsx'
 import { StickerIcon } from './sticker-icons.tsx'
 
@@ -41,9 +43,9 @@ export function RetroStickyNote({ card, columnIndex, ...actions }: RetroStickyNo
         onClick={() => setOpen(!open)}
         className={`flex size-full cursor-pointer flex-col justify-between overflow-hidden rounded-sm p-2 text-left shadow-small-card ${
           NOTE_TONES[columnIndex % NOTE_TONES.length]
-        } ${card.picked ? 'outline-2 outline-primary' : ''}`}
+        } ${card.voted ? 'outline-2 outline-primary' : ''}`}
       >
-        <span className="mt-2 line-clamp-4 break-words text-[0.8125rem] leading-snug">
+        <span className="mt-2 line-clamp-4 break-words pr-9 text-[0.8125rem] leading-snug">
           {card.text}
         </span>
         <span className="flex items-center justify-between gap-1 pr-2 font-mono text-xs">
@@ -67,6 +69,32 @@ export function RetroStickyNote({ card, columnIndex, ...actions }: RetroStickyNo
           )}
         </span>
       </button>
+      {actions.stage === 'voting' ? (
+        <button
+          type="button"
+          aria-pressed={card.voted}
+          aria-label={card.voted ? copy.retro.unvoteFor(card.text) : copy.retro.voteFor(card.text)}
+          title={canVoteOn(card, actions.votesRemaining) ? undefined : copy.retro.noVotesLeft}
+          disabled={!canVoteOn(card, actions.votesRemaining)}
+          onClick={() => actions.onVote(card.id, !card.voted)}
+          className={`absolute top-1 right-1 z-10 inline-flex h-7 min-w-7 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 font-mono text-xs disabled:cursor-not-allowed disabled:opacity-50 ${
+            card.voted
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-border-strong bg-surface text-foreground'
+          }`}
+        >
+          <ThumbsUp className="size-3.5" aria-hidden="true" />
+          {card.voteCount}
+        </button>
+      ) : (
+        card.voteCount > 0 && (
+          <span className="absolute top-1 right-1 z-10 inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-full border border-border-strong bg-surface px-2 font-mono text-xs text-foreground">
+            <ThumbsUp className="size-3.5" aria-hidden="true" />
+            {card.voteCount}
+            <span className="sr-only">{copy.retro.votesOf(card.voteCount)}</span>
+          </span>
+        )
+      )}
       {/* The top padding bridges the gap to the note, so the pointer never leaves the hover area on its way down. */}
       <div className="pointer-events-none absolute top-full left-0 z-20 pt-1.5 opacity-0 focus-within:pointer-events-auto focus-within:opacity-100 group-hover/note:pointer-events-auto group-hover/note:opacity-100 motion-safe:-translate-y-1 motion-safe:transition-[opacity,translate] motion-safe:duration-150 motion-safe:ease-out motion-safe:focus-within:translate-y-0 motion-safe:group-hover/note:translate-y-0">
         <fieldset className="m-0 flex w-max max-w-[16rem] flex-wrap gap-0.5 rounded-2xl border border-border bg-surface p-0.5 shadow-small-card">

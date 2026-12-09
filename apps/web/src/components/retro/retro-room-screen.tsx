@@ -1,5 +1,5 @@
 import { areCursorsActive, type RetroRoomView } from '@sprintkit/shared'
-import { ArrowRight, Lock, Undo2 } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useRetroLive } from '../../hooks/use-retro-live.ts'
@@ -13,18 +13,20 @@ import {
   resolveRetroViewMode,
   saveRetroViewMode,
 } from '../../lib/retro-view-mode.ts'
+import { votesLeft } from '../../lib/retro-votes.ts'
 import { useRoomStore } from '../../stores/room-store.ts'
 import { PageFooter, PageHeader } from '../poker/page-chrome.tsx'
 import { TimerPicker } from '../poker/timer-controls.tsx'
-import { Button } from '../ui/button.tsx'
 import { RetroActionItems } from './retro-action-items.tsx'
 import { RetroCanvas } from './retro-canvas.tsx'
 import { RetroColumnView } from './retro-column.tsx'
 import { RetroColumnEditor } from './retro-column-editor.tsx'
 import { type ExportState, RetroExportButton } from './retro-export-button.tsx'
+import { RetroPhaseHeader } from './retro-phase-header.tsx'
 import { RetroPresenceBar } from './retro-presence-bar.tsx'
 import { RetroRoomMenu } from './retro-room-menu.tsx'
 import { RetroSongCard } from './retro-song-card.tsx'
+import { RetroSummary } from './retro-summary.tsx'
 import { RetroThrowLayer } from './retro-throw-layer.tsx'
 import { RetroThrowTray } from './retro-throw-tray.tsx'
 import { RetroTimerPanel } from './retro-timer-panel.tsx'
@@ -56,7 +58,8 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   const renameRetroColumn = useRoomStore((state) => state.renameRetroColumn)
   const moveRetroColumn = useRoomStore((state) => state.moveRetroColumn)
   const removeRetroColumn = useRoomStore((state) => state.removeRetroColumn)
-  const pickRetroCard = useRoomStore((state) => state.pickRetroCard)
+  const voteRetroCard = useRoomStore((state) => state.voteRetroCard)
+  const setRetroColumnTone = useRoomStore((state) => state.setRetroColumnTone)
   const startTimer = useRoomStore((state) => state.startTimer)
   const stopTimer = useRoomStore((state) => state.stopTimer)
   const extendTimer = useRoomStore((state) => state.extendTimer)
@@ -101,6 +104,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
   }
 
   const isFacilitator = view.viewerId === view.facilitatorId
+  const votesRemaining = votesLeft(view.cards)
   const cardCountByColumn: Record<string, number> = {}
   for (const card of view.cards) {
     cardCountByColumn[card.column] = (cardCountByColumn[card.column] ?? 0) + 1
@@ -125,7 +129,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
     const markdown = buildRetroMarkdown(view, {
       title: copy.export.heading,
       anonymous: copy.retro.noAuthor,
-      wantToTalk: copy.retro.wantToTalk,
+      votes: copy.retro.votesOf,
       song: copy.export.songHeading,
       topics: copy.export.topicsHeading,
       untitledTopic: copy.retro.canvas.group.untitled,
@@ -174,29 +178,19 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
             />
             <h1 className="mt-1 font-serif text-4xl leading-tight">{copy.retro.title}</h1>
           </div>
-          <span
-            className="inline-flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-[0.8125rem] text-primary"
-            aria-live="polite"
-          >
-            <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-            {copy.retro.stage[view.stage]}
-          </span>
         </div>
+
+        <RetroPhaseHeader
+          stage={view.stage}
+          isFacilitator={isFacilitator}
+          cardCount={view.cards.length}
+          votesRemaining={votesRemaining}
+          onChangeStage={(stage) => void setRetroStage(stage)}
+        />
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {isFacilitator && (
             <>
-              {view.stage === 'writing' ? (
-                <Button variant="primary" onClick={() => void setRetroStage('discussing')}>
-                  {copy.retro.startDiscussion}
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Button>
-              ) : (
-                <Button variant="outline" onClick={() => void setRetroStage('writing')}>
-                  <Undo2 className="size-4" aria-hidden="true" />
-                  {copy.retro.backToWriting}
-                </Button>
-              )}
               {view.timer === null && (
                 <TimerPicker
                   running={false}
@@ -243,14 +237,6 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
           </div>
         )}
 
-        <p className="mt-3 text-[0.8125rem] text-muted-foreground">
-          {view.stage === 'discussing'
-            ? copy.retro.discussionHint
-            : isFacilitator
-              ? ''
-              : copy.retro.waitingForFacilitator}
-        </p>
-
         <RetroThrowTray
           throwsEnabled={view.throwsEnabled}
           muted={muted}
@@ -267,11 +253,21 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
               onRename={(columnId, title) => void renameRetroColumn(columnId, title)}
               onMove={(columnId, toIndex) => void moveRetroColumn(columnId, toIndex)}
               onRemove={(columnId) => void removeRetroColumn(columnId)}
+              onSetTone={(columnId, tone) => void setRetroColumnTone(columnId, tone)}
             />
           </div>
         )}
 
+        {view.stage === 'summary' && (
+          <RetroSummary
+            columns={view.columns}
+            cards={view.cards}
+            online={view.participants.filter(({ connected }) => connected).length}
+          />
+        )}
+
         <div
+          hidden={view.stage === 'summary' || (viewMode === 'canvas' && view.stage !== 'writing')}
           className={`table-surface relative my-8 grid gap-0 rounded-[2rem] p-6 min-[800px]:p-10 ${
             view.columns.length === 1 ? '' : 'min-[800px]:grid-cols-2'
           } ${view.columns.length > 2 ? 'min-[1200px]:grid-cols-3' : ''}`}
@@ -285,11 +281,12 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
               onDraftChange={sendDraft}
               onDraftClear={clearDraft}
               stage={view.stage}
+              votesRemaining={votesRemaining}
               canModerate={isFacilitator}
               onAdd={(target, text, anonymous) => void addRetroCard(target, text, anonymous)}
               onEdit={(cardId, text) => void editRetroCard(cardId, text)}
               onDelete={(cardId) => void deleteRetroCard(cardId)}
-              onPick={(cardId, picked) => void pickRetroCard(cardId, picked)}
+              onVote={(cardId, voted) => void voteRetroCard(cardId, voted)}
               onSetVisibility={(cardId, anonymous) =>
                 void setRetroCardVisibility(cardId, anonymous)
               }
@@ -299,7 +296,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
           ))}
         </div>
 
-        {viewMode === 'canvas' && (
+        {viewMode === 'canvas' && view.stage !== 'summary' && (
           <RetroCanvas
             live={live}
             participants={view.participants}
@@ -309,7 +306,11 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
             cards={view.cards}
             groups={view.groups}
             stage={view.stage}
-            canArrange={isFacilitator || view.arrangeMode === 'everyone'}
+            votesRemaining={votesRemaining}
+            canArrange={
+              (isFacilitator || view.arrangeMode === 'everyone') &&
+              (view.stage === 'writing' || view.stage === 'discussing')
+            }
             canModerate={isFacilitator}
             onMove={(cardId, x, y) => void moveRetroCard(cardId, x, y)}
             onResize={(cardId, width, height) => void resizeRetroCard(cardId, width, height)}
@@ -319,20 +320,22 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
             onDissolveGroup={(groupId) => void dissolveRetroGroup(groupId)}
             onEdit={(cardId, text) => void editRetroCard(cardId, text)}
             onDelete={(cardId) => void deleteRetroCard(cardId)}
-            onPick={(cardId, picked) => void pickRetroCard(cardId, picked)}
+            onVote={(cardId, voted) => void voteRetroCard(cardId, voted)}
             onSetVisibility={(cardId, anonymous) => void setRetroCardVisibility(cardId, anonymous)}
             onSetSticker={(cardId, kind, on) => void setRetroSticker(cardId, kind, on)}
           />
         )}
 
-        <RetroActionItems
-          items={view.actionItems}
-          participants={view.participants}
-          canModerate={isFacilitator}
-          onAdd={(item) => void addRetroActionItem(item)}
-          onUpdate={(item) => void updateRetroActionItem(item)}
-          onDelete={(id) => void deleteRetroActionItem(id)}
-        />
+        {view.stage === 'discussing' && (
+          <RetroActionItems
+            items={view.actionItems}
+            participants={view.participants}
+            canModerate={isFacilitator}
+            onAdd={(item) => void addRetroActionItem(item)}
+            onUpdate={(item) => void updateRetroActionItem(item)}
+            onDelete={(id) => void deleteRetroActionItem(id)}
+          />
+        )}
 
         <RetroSongCard
           song={view.song}

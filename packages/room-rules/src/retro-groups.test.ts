@@ -1,4 +1,4 @@
-import { MAX_RETRO_CARDS_PER_GROUP, MAX_RETRO_GROUPS } from '@sprintkit/shared'
+import { MAX_RETRO_CARDS_PER_GROUP, MAX_RETRO_GROUPS, type RetroColumnDef } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import {
   addRetroCard,
@@ -16,9 +16,9 @@ import { removeParticipant } from './room-rules.ts'
 import { toRoomView } from './room-view.ts'
 import type { RetroRoom } from './types.ts'
 
-const COLUMNS = [
-  { id: 'good', title: 'Went well' },
-  { id: 'improve', title: 'Could improve' },
+const COLUMNS: RetroColumnDef[] = [
+  { id: 'good', title: 'Went well', tone: 'positive' },
+  { id: 'improve', title: 'Could improve', tone: 'negative' },
 ]
 
 function buildRetro(): RetroRoom {

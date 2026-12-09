@@ -21,7 +21,7 @@ import {
   RETRO_THROW_KINDS,
 } from './retro-extras.ts'
 import { MAX_SONG_POSITION_MS, MAX_SONG_TEXT_LENGTH, MAX_SONG_URL_LENGTH } from './song.ts'
-import { RETRO_STAGES, ROOM_KINDS } from './views.ts'
+import { RETRO_COLUMN_TONES, RETRO_STAGES, ROOM_KINDS } from './views.ts'
 
 const MAX_ROOM_ID_LENGTH = 64
 const MAX_TOKEN_LENGTH = 128
@@ -47,6 +47,13 @@ export const roomKindSchema = z.enum(ROOM_KINDS)
 
 export const retroColumnTitleSchema = z.string().trim().min(1).max(MAX_RETRO_COLUMN_TITLE_LENGTH)
 
+export const retroColumnToneSchema = z.enum(RETRO_COLUMN_TONES)
+
+export const retroColumnInputSchema = z.object({
+  title: retroColumnTitleSchema,
+  tone: retroColumnToneSchema,
+})
+
 export const createRoomPayloadSchema = z
   .object({
     name: participantNameSchema,
@@ -55,9 +62,9 @@ export const createRoomPayloadSchema = z
     // A retrospective has no deck.
     deck: deckSchema.optional(),
     customCards: customCardsSchema.optional(),
-    // Titles for a retrospective's columns; the server falls back to two defaults when absent.
+    // Titles and tones for a retrospective's columns; the server falls back to two defaults when absent.
     columns: z
-      .array(retroColumnTitleSchema)
+      .array(retroColumnInputSchema)
       .min(MIN_RETRO_COLUMNS)
       .max(MAX_RETRO_COLUMNS)
       .optional(),
@@ -153,7 +160,15 @@ export const setRetroStagePayloadSchema = z.object({ stage: retroStageSchema })
 
 const retroColumnIdSchema = z.string().min(1).max(64)
 
-export const addRetroColumnPayloadSchema = z.object({ title: retroColumnTitleSchema })
+export const addRetroColumnPayloadSchema = z.object({
+  title: retroColumnTitleSchema,
+  tone: retroColumnToneSchema.optional(),
+})
+
+export const setRetroColumnTonePayloadSchema = z.object({
+  columnId: retroColumnIdSchema,
+  tone: retroColumnToneSchema,
+})
 
 export const renameRetroColumnPayloadSchema = z.object({
   columnId: retroColumnIdSchema,
@@ -171,9 +186,9 @@ export const moveRetroColumnPayloadSchema = z.object({
 
 export const removeRetroColumnPayloadSchema = z.object({ columnId: retroColumnIdSchema })
 
-export const pickRetroCardPayloadSchema = z.object({
+export const voteRetroCardPayloadSchema = z.object({
   cardId: retroCardIdSchema,
-  picked: z.boolean(),
+  voted: z.boolean(),
 })
 
 export const setRetroSongPayloadSchema = z.object({
@@ -294,7 +309,8 @@ export type AddRetroColumnPayload = z.infer<typeof addRetroColumnPayloadSchema>
 export type RenameRetroColumnPayload = z.infer<typeof renameRetroColumnPayloadSchema>
 export type MoveRetroColumnPayload = z.infer<typeof moveRetroColumnPayloadSchema>
 export type RemoveRetroColumnPayload = z.infer<typeof removeRetroColumnPayloadSchema>
-export type PickRetroCardPayload = z.infer<typeof pickRetroCardPayloadSchema>
+export type SetRetroColumnTonePayload = z.infer<typeof setRetroColumnTonePayloadSchema>
+export type VoteRetroCardPayload = z.infer<typeof voteRetroCardPayloadSchema>
 export type RemoveParticipantPayload = z.infer<typeof removeParticipantPayloadSchema>
 export type LockRoomPayload = z.infer<typeof lockRoomPayloadSchema>
 export type TransferFacilitatorPayload = z.infer<typeof transferFacilitatorPayloadSchema>

@@ -1,29 +1,45 @@
-import type { RetroCardView, RetroStickerKind } from '@sprintkit/shared'
+import type {
+  RetroCardView,
+  RetroColumnTone,
+  RetroStage,
+  RetroStickerKind,
+} from '@sprintkit/shared'
 import { MAX_RETRO_CARD_LENGTH } from '@sprintkit/shared'
-import { Eye, EyeOff, MessageCircle, Pencil, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, Pencil, ThumbsUp, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { canVoteOn } from '../../lib/retro-votes.ts'
 import { Button } from '../ui/button.tsx'
 import { RetroStickerStrip } from './retro-sticker-strip.tsx'
 
+const TONE_ACCENT: Record<RetroColumnTone, string> = {
+  positive: 'border-l-note-green',
+  negative: 'border-l-note-yellow',
+  neutral: 'border-l-border-strong',
+}
+
 interface RetroCardProps {
   card: RetroCardView
-  stage: 'writing' | 'discussing'
+  tone?: RetroColumnTone
+  stage: RetroStage
+  votesRemaining: number
   canModerate: boolean
   onEdit: (cardId: string, text: string) => void
   onDelete: (cardId: string) => void
-  onPick: (cardId: string, picked: boolean) => void
+  onVote: (cardId: string, voted: boolean) => void
   onSetVisibility: (cardId: string, anonymous: boolean) => void
   onSetSticker: (cardId: string, kind: RetroStickerKind, on: boolean) => void
 }
 
 export function RetroCard({
   card,
+  tone = 'neutral',
   stage,
+  votesRemaining,
   canModerate,
   onEdit,
   onDelete,
-  onPick,
+  onVote,
   onSetVisibility,
   onSetSticker,
 }: RetroCardProps) {
@@ -40,8 +56,8 @@ export function RetroCard({
 
   return (
     <li
-      className={`list-none rounded-md border bg-surface p-4 shadow-small-card motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 ${
-        card.picked ? 'border-primary' : 'border-border'
+      className={`list-none rounded-md border border-l-4 bg-surface p-4 shadow-small-card motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 ${
+        card.voted ? 'border-primary' : `border-border ${TONE_ACCENT[tone]}`
       }`}
     >
       {editing ? (
@@ -132,19 +148,26 @@ export function RetroCard({
         </div>
       </div>
 
-      {stage === 'discussing' && (
+      {stage !== 'writing' && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button
-            variant={card.picked ? 'primary' : 'outline'}
-            aria-pressed={card.picked}
-            onClick={() => onPick(card.id, !card.picked)}
-          >
-            <MessageCircle className="size-4" aria-hidden="true" />
-            {card.picked ? copy.retro.unpick : copy.retro.pick}
-          </Button>
-          {card.pickCount > 0 && (
+          {stage === 'voting' && (
+            <Button
+              variant={card.voted ? 'primary' : 'outline'}
+              aria-pressed={card.voted}
+              aria-label={
+                card.voted ? copy.retro.unvoteFor(card.text) : copy.retro.voteFor(card.text)
+              }
+              disabled={!canVoteOn(card, votesRemaining)}
+              title={!canVoteOn(card, votesRemaining) ? copy.retro.noVotesLeft : undefined}
+              onClick={() => onVote(card.id, !card.voted)}
+            >
+              <ThumbsUp className="size-4" aria-hidden="true" />
+              {card.voted ? copy.retro.unvote : copy.retro.vote}
+            </Button>
+          )}
+          {card.voteCount > 0 && (
             <span className="font-mono text-xs text-primary" aria-live="polite">
-              {copy.retro.wantToTalk(card.pickCount)}
+              {copy.retro.votesOf(card.voteCount)}
             </span>
           )}
         </div>

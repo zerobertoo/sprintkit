@@ -108,8 +108,8 @@ export interface RetroRoom extends RoomCore {
   arrangeMode: RetroArrangeMode
   cursorsEnabled: boolean
   song: StoredRetroSong | null
-  // Participant id to the card ids they want to talk about, at most one per column.
-  picks: Record<string, string[]>
+  // Participant id to the card ids they voted for, at most RETRO_VOTE_LIMIT and one per card.
+  votes: Record<string, string[]>
 }
 
 export type Room = PokerRoom | RetroRoom

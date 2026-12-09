@@ -310,16 +310,18 @@ export function removeParticipant<Kind extends Room>(
       : []
   })
   const remainingIds = new Set(remainingCards.map(({ id }) => id))
-  const picks = Object.fromEntries(
-    Object.entries(room.picks)
-      .filter(([id]) => id !== targetId)
-      .map(([id, list]) => [id, list.filter((cardId) => remainingIds.has(cardId))]),
+  // Their votes stay: dropping them in the same broadcast that drops the name would reveal which cards they voted for.
+  const votes = Object.fromEntries(
+    Object.entries(room.votes).map(([id, list]) => [
+      id,
+      list.filter((cardId) => remainingIds.has(cardId)),
+    ]),
   )
   const { [targetId]: _removedDraft, ...drafts } = room.drafts
   const tidied = dropUndersizedGroups(remainingCards, room.groups)
   return {
     ok: true,
-    value: { ...room, ...common, cards: tidied.cards, groups: tidied.groups, drafts, picks },
+    value: { ...room, ...common, cards: tidied.cards, groups: tidied.groups, drafts, votes },
   }
 }
 
@@ -330,7 +332,7 @@ function hasContributed(room: Room, participantId: string): boolean {
       (card) =>
         card.authorId === participantId ||
         card.stickers.some((sticker) => sticker.authorId === participantId),
-    ) || (room.picks[participantId]?.length ?? 0) > 0
+    ) || (room.votes[participantId]?.length ?? 0) > 0
   )
 }
 
