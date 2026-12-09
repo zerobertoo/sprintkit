@@ -21,6 +21,7 @@ import {
   parseSongUrl,
   RETRO_ARRANGE_MODES,
   RETRO_COLUMN_TONES,
+  RETRO_STAGE_RULES,
   RETRO_STAGES,
   RETRO_STICKER_KINDS,
   RETRO_VOTE_LIMIT,
@@ -285,7 +286,7 @@ function isValidColumnTitle(title: string): boolean {
 function checkColumnEditor(room: Room, participantId: string) {
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
-  if (room.stage !== 'writing') return failure('INVALID_PHASE')
+  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure('INVALID_PHASE')
   return null
 }
 
@@ -410,7 +411,7 @@ export function addRetroCard(
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   const author = room.participants[participantId]
   if (!author) return failure('FORBIDDEN')
-  if (room.stage !== 'writing') return failure('INVALID_PHASE')
+  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure('INVALID_PHASE')
 
   const text = input.text.trim()
   if (!isValidText(text) || !room.columns.some(({ id }) => id === input.column)) {
@@ -457,7 +458,7 @@ export function updateRetroDraft(
 ): RuleResult<Room> {
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   if (!room.participants[participantId]) return failure('FORBIDDEN')
-  if (room.stage !== 'writing') return failure('INVALID_PHASE')
+  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure('INVALID_PHASE')
 
   const text = input.text.trim()
   if (input.text.length > MAX_RETRO_CARD_LENGTH) return failure('INVALID_PAYLOAD')
@@ -506,7 +507,7 @@ export function editRetroCard(
   const card = room.cards.find(({ id }) => id === cardId)
   if (!card) return failure('INVALID_PAYLOAD')
   if (card.authorId !== participantId) return failure('FORBIDDEN')
-  if (room.stage !== 'writing') return failure('INVALID_PHASE')
+  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure('INVALID_PHASE')
 
   const text = newText.trim()
   if (!isValidText(text)) return failure('INVALID_PAYLOAD')
@@ -640,7 +641,8 @@ export function setRetroStage(
   const distance = Math.abs(RETRO_STAGES.indexOf(stage) - RETRO_STAGES.indexOf(room.stage))
   if (distance !== 1) return failure('INVALID_PHASE')
   // Nobody is writing once the meeting leaves the writing stage, so what was half typed is dropped.
-  return { ok: true, value: { ...room, stage, drafts: stage === 'writing' ? room.drafts : {} } }
+  const keepsDrafts = RETRO_STAGE_RULES[stage].canAuthorCards
+  return { ok: true, value: { ...room, stage, drafts: keepsDrafts ? room.drafts : {} } }
 }
 
 // Any participant can set the song (the chosen person pastes it); the facilitator can clear or replace it.
@@ -696,7 +698,7 @@ export function setRetroSongPlayback(
 // While people vote or read the summary the canvas holds still, so what they judge is what they see.
 function mayArrange(room: RetroRoom, participantId: string): boolean {
   if (!room.participants[participantId]) return false
-  if (room.stage === 'voting' || room.stage === 'summary') return false
+  if (!RETRO_STAGE_RULES[room.stage].canArrangeBoard) return false
   return room.arrangeMode === 'everyone' || participantId === room.facilitatorId
 }
 
@@ -871,7 +873,7 @@ export function voteRetroCard(
 ): RuleResult<Room> {
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   if (!room.participants[participantId]) return failure('FORBIDDEN')
-  if (room.stage !== 'voting') return failure('INVALID_PHASE')
+  if (!RETRO_STAGE_RULES[room.stage].canVote) return failure('INVALID_PHASE')
   if (!room.cards.some(({ id }) => id === cardId)) return failure('INVALID_PAYLOAD')
 
   const current = room.votes[participantId] ?? []

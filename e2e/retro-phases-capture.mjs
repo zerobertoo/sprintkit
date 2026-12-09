@@ -20,6 +20,7 @@ const LOCALES = [
     create: 'Retrospective',
     go: 'Create a retrospective',
     join: 'Join room',
+    add: 'Add a card',
     cards: ['Fast reviews', 'Flaky deploys', 'Clear goals', 'Slow pipeline'],
     next: ['Start voting', 'View the summary', 'Start the discussion'],
   },
@@ -29,6 +30,7 @@ const LOCALES = [
     create: 'Retrospectiva',
     go: 'Criar uma retrospectiva',
     join: 'Entrar na sala',
+    add: 'Adicionar um cartão',
     cards: ['Revisões rápidas', 'Deploys instáveis', 'Metas claras', 'Pipeline lento'],
     next: ['Começar a votar', 'Ver o resumo', 'Começar a conversa'],
   },
@@ -44,7 +46,7 @@ async function shoot(page, prefix) {
 
 const browser = await chromium.launch()
 try {
-  for (const { locale, name, create, go, join, cards, next } of LOCALES) {
+  for (const { locale, name, create, go, join, add, cards, next } of LOCALES) {
     for (const scheme of ['light', 'dark']) {
       const ana = await (await browser.newContext({ locale, colorScheme: scheme })).newPage()
       await ana.setViewportSize({ width: 1440, height: 900 })
@@ -62,18 +64,16 @@ try {
       await bia.getByRole('heading', { level: 1 }).waitFor({ timeout: 15_000 })
 
       const prefix = `${locale}-${scheme}`
-      const composer = ana.getByRole('textbox').first()
-      for (const text of cards.slice(0, 3)) {
+      const addCard = async (page, columnIndex, text) => {
+        await page.getByRole('button', { name: add }).nth(columnIndex).click()
+        const composer = page.getByRole('textbox').first()
         await composer.fill(text)
         await composer.press('Enter')
-        await ana.waitForTimeout(250)
+        await page.waitForTimeout(250)
       }
+      for (const text of cards.slice(0, 3)) await addCard(ana, 0, text)
       await shoot(ana, `${prefix}-1-writing`)
-
-      const secondColumnComposer = ana.getByRole('textbox').nth(1)
-      await secondColumnComposer.fill(cards[3])
-      await secondColumnComposer.press('Enter')
-      await ana.waitForTimeout(250)
+      await addCard(ana, 1, cards[3])
 
       await ana.getByRole('button', { name: next[0] }).click()
       await ana.waitForTimeout(500)

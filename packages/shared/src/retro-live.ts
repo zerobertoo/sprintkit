@@ -1,3 +1,4 @@
+import { RETRO_STAGE_RULES } from './retro-stages.ts'
 import type { RetroStage } from './views.ts'
 
 export type RetroLiveItem = { card: string } | { group: string }
@@ -27,7 +28,7 @@ export interface RetroLiveFrame {
  * together with a card would point at whoever drags it; the facilitator can turn them on.
  */
 export function areCursorsActive(room: { cursorsEnabled: boolean; stage: RetroStage }): boolean {
-  return room.cursorsEnabled && room.stage === 'discussing'
+  return room.cursorsEnabled && RETRO_STAGE_RULES[room.stage].showsCursors
 }
 
 export function retroLiveItemKey(item: RetroLiveItem): string {
