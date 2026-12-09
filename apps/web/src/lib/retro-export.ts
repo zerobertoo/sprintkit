@@ -5,8 +5,6 @@ export interface RetroExportLabels {
   anonymous: string
   votes: (count: number) => string
   song: string
-  topics: string
-  untitledTopic: string
   actions: string
   noOwner: string
 }
@@ -26,17 +24,6 @@ export function buildRetroMarkdown(view: RetroRoomView, labels: RetroExportLabel
     if (cards.length === 0) lines.push('-', '')
     for (const card of cards) lines.push(cardLine(card, labels))
     if (cards.length > 0) lines.push('')
-  }
-  const topics = view.groups
-    .map((group) => ({ group, cards: view.cards.filter((card) => card.groupId === group.id) }))
-    .filter(({ cards }) => cards.length > 0)
-  if (topics.length > 0) {
-    lines.push(`## ${labels.topics}`, '')
-    for (const { group, cards } of topics) {
-      lines.push(`### ${group.title || labels.untitledTopic}`, '')
-      for (const card of cards) lines.push(cardLine(card, labels))
-      lines.push('')
-    }
   }
   if (view.actionItems.length > 0) {
     const nameOf = (ownerId: string | null) =>

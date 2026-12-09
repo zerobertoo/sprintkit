@@ -11,7 +11,6 @@ import {
   EMPTY_ROOM_TTL_MS,
   FACILITATOR_ABSENCE_LIMIT_MS,
 } from './constants.ts'
-import { dropUndersizedGroups } from './retro-canvas.ts'
 import type { Participant, PokerRoom, RetroCard, Room, RuleResult } from './types.ts'
 
 // Matches no participant id (those are UUIDs), so nobody can edit a card whose author was removed.
@@ -318,11 +317,7 @@ export function removeParticipant<Kind extends Room>(
     ]),
   )
   const { [targetId]: _removedDraft, ...drafts } = room.drafts
-  const tidied = dropUndersizedGroups(remainingCards, room.groups)
-  return {
-    ok: true,
-    value: { ...room, ...common, cards: tidied.cards, groups: tidied.groups, drafts, votes },
-  }
+  return { ok: true, value: { ...room, ...common, cards: remainingCards, drafts, votes } }
 }
 
 function hasContributed(room: Room, participantId: string): boolean {

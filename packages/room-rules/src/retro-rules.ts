@@ -1,42 +1,29 @@
 import {
-  areCursorsActive,
-  CANVAS_CARD_HEIGHT,
-  CANVAS_CARD_WIDTH,
-  clampCardSize,
-  clampGroupToCanvas,
-  clampToCanvas,
-  layoutGroup,
   MAX_RETRO_ACTION_ITEMS,
   MAX_RETRO_ACTION_TEXT_LENGTH,
   MAX_RETRO_CARD_LENGTH,
-  MAX_RETRO_CARDS_PER_GROUP,
   MAX_RETRO_CARDS_PER_PARTICIPANT,
   MAX_RETRO_CARDS_PER_ROOM,
   MAX_RETRO_COLUMN_TITLE_LENGTH,
   MAX_RETRO_COLUMNS,
-  MAX_RETRO_GROUP_TITLE_LENGTH,
-  MAX_RETRO_GROUPS,
   MAX_SONG_POSITION_MS,
   MIN_RETRO_COLUMNS,
   parseSongUrl,
-  RETRO_ARRANGE_MODES,
   RETRO_COLUMN_TONES,
+  RETRO_STAGE_RULES,
   RETRO_STAGES,
   RETRO_STICKER_KINDS,
   RETRO_VOTE_LIMIT,
-  type RetroArrangeMode,
   type RetroColumnDef,
   type RetroColumnTone,
   type RetroStage,
   type RetroStickerKind,
   youtubeVideoIdOf,
 } from '@sprintkit/shared'
-import { dropUndersizedGroups, relayoutAfterColumnChange, spawnSlot } from './retro-canvas.ts'
 import type {
   Participant,
   RetroActionItem,
   RetroCard,
-  RetroGroup,
   RetroRoom,
   Room,
   RuleResult,
@@ -94,183 +81,12 @@ export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
     stage: 'writing',
     columns: input.columns,
     cards: [],
-    groups: [],
     actionItems: [],
     drafts: {},
     throwsEnabled: true,
-    arrangeMode: 'everyone',
-    cursorsEnabled: false,
     song: null,
     votes: {},
   }
-}
-
-function withGroupsTidied(room: RetroRoom): RetroRoom {
-  const { cards, groups } = dropUndersizedGroups(room.cards, room.groups)
-  return { ...room, cards, groups }
-}
-
-function layoutMembers(cards: RetroCard[], group: RetroGroup): RetroCard[] {
-  let index = 0
-  return cards.map((card) =>
-    card.groupId === group.id ? { ...card, ...layoutGroup(group, index++) } : card,
-  )
-}
-
-export type GroupTarget =
-  | { kind: 'card'; cardId: string; newGroupId: string }
-  | { kind: 'group'; groupId: string }
-  | { kind: 'none'; x: number; y: number }
-
-/**
- * Drop a card on another card (new group, or the group that card is in), on a group, or on empty
- * canvas (leaves its group). It only looks at the cards and the room mode, never at who wrote them.
- */
-export function setRetroGroupMembership(
-  room: Room,
-  participantId: string,
-  input: { cardId: string; target: GroupTarget },
-): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (!mayArrange(room, participantId)) return failure('FORBIDDEN')
-  const card = room.cards.find(({ id }) => id === input.cardId)
-  if (!card) return failure('INVALID_PAYLOAD')
-  const { target } = input
-
-  if (target.kind === 'none') {
-    if (!Number.isFinite(target.x) || !Number.isFinite(target.y)) return failure('INVALID_PAYLOAD')
-    const position = clampToCanvas(target, room.columns.length)
-    const cards = room.cards.map((existing) =>
-      existing.id === card.id ? { ...existing, ...position, groupId: null } : existing,
-    )
-    return { ok: true, value: withGroupsTidied({ ...room, cards }) }
-  }
-
-  let groups = room.groups
-  let groupId: string
-  if (target.kind === 'group') {
-    if (!groups.some(({ id }) => id === target.groupId)) return failure('INVALID_PAYLOAD')
-    groupId = target.groupId
-  } else {
-    const anchor = room.cards.find(({ id }) => id === target.cardId)
-    if (!anchor || anchor.id === card.id) return failure('INVALID_PAYLOAD')
-    if (anchor.groupId) {
-      groupId = anchor.groupId
-    } else {
-      if (groups.length >= MAX_RETRO_GROUPS) return failure('ROOM_FULL')
-      if (!target.newGroupId || groups.some(({ id }) => id === target.newGroupId)) {
-        return failure('INVALID_PAYLOAD')
-      }
-      groupId = target.newGroupId
-      groups = [
-        ...groups,
-        { id: groupId, title: '', ...clampGroupToCanvas(anchor, room.columns.length) },
-      ]
-    }
-  }
-  if (card.groupId === groupId) return { ok: true, value: room }
-
-  const membersAfter =
-    room.cards.filter((existing) => existing.groupId === groupId && existing.id !== card.id)
-      .length +
-    (target.kind === 'card' && !room.cards.find(({ id }) => id === target.cardId)?.groupId ? 2 : 1)
-  if (membersAfter > MAX_RETRO_CARDS_PER_GROUP) return failure('ROOM_FULL')
-
-  const joined = room.cards.map((existing) =>
-    existing.id === card.id ||
-    (target.kind === 'card' && existing.id === target.cardId && !existing.groupId)
-      ? { ...existing, groupId }
-      : existing,
-  )
-  const group = groups.find(({ id }) => id === groupId) as RetroGroup
-  const cards = layoutMembers(joined, group)
-  return { ok: true, value: withGroupsTidied({ ...room, cards, groups }) }
-}
-
-function editableGroup(room: Room, participantId: string, groupId: string) {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (!mayArrange(room, participantId)) return failure('FORBIDDEN')
-  if (!room.groups.some(({ id }) => id === groupId)) return failure('INVALID_PAYLOAD')
-  return null
-}
-
-export function renameRetroGroup(
-  room: Room,
-  participantId: string,
-  input: { groupId: string; title: string },
-): RuleResult<Room> {
-  const refused = editableGroup(room, participantId, input.groupId)
-  if (refused) return refused
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  const title = input.title.trim()
-  if (title.length > MAX_RETRO_GROUP_TITLE_LENGTH) return failure('INVALID_PAYLOAD')
-  return {
-    ok: true,
-    value: {
-      ...room,
-      groups: room.groups.map((group) =>
-        group.id === input.groupId ? { ...group, title } : group,
-      ),
-    },
-  }
-}
-
-export function moveRetroGroup(
-  room: Room,
-  participantId: string,
-  input: { groupId: string; x: number; y: number },
-): RuleResult<Room> {
-  const refused = editableGroup(room, participantId, input.groupId)
-  if (refused) return refused
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (!Number.isFinite(input.x) || !Number.isFinite(input.y)) return failure('INVALID_PAYLOAD')
-  const group = room.groups.find(({ id }) => id === input.groupId) as RetroGroup
-  const next = { ...group, ...clampGroupToCanvas(input, room.columns.length) }
-  const deltaX = next.x - group.x
-  const deltaY = next.y - group.y
-  return {
-    ok: true,
-    value: {
-      ...room,
-      groups: room.groups.map((existing) => (existing.id === group.id ? next : existing)),
-      cards: room.cards.map((card) =>
-        card.groupId === group.id ? { ...card, x: card.x + deltaX, y: card.y + deltaY } : card,
-      ),
-    },
-  }
-}
-
-export function dissolveRetroGroup(
-  room: Room,
-  participantId: string,
-  groupId: string,
-): RuleResult<Room> {
-  const refused = editableGroup(room, participantId, groupId)
-  if (refused) return refused
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  return {
-    ok: true,
-    value: {
-      ...room,
-      groups: room.groups.filter(({ id }) => id !== groupId),
-      cards: room.cards.map((card) =>
-        card.groupId === groupId ? { ...card, groupId: null } : card,
-      ),
-    },
-  }
-}
-
-function relaidCards(
-  cards: RetroCard[],
-  previous: RetroColumnDef[],
-  next: RetroColumnDef[],
-): RetroCard[] {
-  const positions = relayoutAfterColumnChange(
-    cards,
-    previous.map(({ id }) => id),
-    next.map(({ id }) => id),
-  )
-  return cards.map((card, index) => ({ ...card, ...positions[index] }))
 }
 
 function isValidText(text: string): boolean {
@@ -285,7 +101,7 @@ function isValidColumnTitle(title: string): boolean {
 function checkColumnEditor(room: Room, participantId: string) {
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
-  if (room.stage !== 'writing') return failure('INVALID_PHASE')
+  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure('INVALID_PHASE')
   return null
 }
 
@@ -357,7 +173,7 @@ export function moveRetroColumn(
   others.splice(toIndex, 0, column)
   return {
     ok: true,
-    value: { ...room, columns: others, cards: relaidCards(room.cards, room.columns, others) },
+    value: { ...room, columns: others },
   }
 }
 
@@ -386,19 +202,15 @@ export function removeRetroColumn(
   const drafts = Object.fromEntries(
     Object.entries(room.drafts).filter(([, draft]) => draft.column !== columnId),
   )
-  const remainingColumns = room.columns.filter(({ id }) => id !== columnId)
-  const remainingCards = room.cards.filter((card) => card.column !== columnId)
-  const remainingGroupIds = new Set(remainingCards.map(({ groupId }) => groupId))
   return {
     ok: true,
-    value: withGroupsTidied({
+    value: {
       ...room,
-      columns: remainingColumns,
-      cards: relaidCards(remainingCards, room.columns, remainingColumns),
-      groups: room.groups.filter(({ id }) => remainingGroupIds.has(id)),
+      columns: room.columns.filter(({ id }) => id !== columnId),
+      cards: room.cards.filter((card) => card.column !== columnId),
       drafts,
       votes,
-    }),
+    },
   }
 }
 
@@ -410,7 +222,7 @@ export function addRetroCard(
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   const author = room.participants[participantId]
   if (!author) return failure('FORBIDDEN')
-  if (room.stage !== 'writing') return failure('INVALID_PHASE')
+  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure('INVALID_PHASE')
 
   const text = input.text.trim()
   if (!isValidText(text) || !room.columns.some(({ id }) => id === input.column)) {
@@ -435,13 +247,6 @@ export function addRetroCard(
     authorId: participantId,
     authorName: anonymous ? null : author.name,
     createdAt: input.now,
-    ...spawnSlot(
-      room.cards,
-      room.columns.findIndex(({ id }) => id === input.column),
-    ),
-    width: CANVAS_CARD_WIDTH,
-    height: CANVAS_CARD_HEIGHT,
-    groupId: null,
     stickers: [],
   }
   const { [participantId]: _consumedDraft, ...otherDrafts } = room.drafts
@@ -457,7 +262,7 @@ export function updateRetroDraft(
 ): RuleResult<Room> {
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   if (!room.participants[participantId]) return failure('FORBIDDEN')
-  if (room.stage !== 'writing') return failure('INVALID_PHASE')
+  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure('INVALID_PHASE')
 
   const text = input.text.trim()
   if (input.text.length > MAX_RETRO_CARD_LENGTH) return failure('INVALID_PAYLOAD')
@@ -506,7 +311,7 @@ export function editRetroCard(
   const card = room.cards.find(({ id }) => id === cardId)
   if (!card) return failure('INVALID_PAYLOAD')
   if (card.authorId !== participantId) return failure('FORBIDDEN')
-  if (room.stage !== 'writing') return failure('INVALID_PHASE')
+  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure('INVALID_PHASE')
 
   const text = newText.trim()
   if (!isValidText(text)) return failure('INVALID_PAYLOAD')
@@ -620,11 +425,11 @@ export function deleteRetroCard(
   )
   return {
     ok: true,
-    value: withGroupsTidied({
+    value: {
       ...room,
       cards: room.cards.filter(({ id }) => id !== cardId),
       votes,
-    }),
+    },
   }
 }
 
@@ -640,7 +445,8 @@ export function setRetroStage(
   const distance = Math.abs(RETRO_STAGES.indexOf(stage) - RETRO_STAGES.indexOf(room.stage))
   if (distance !== 1) return failure('INVALID_PHASE')
   // Nobody is writing once the meeting leaves the writing stage, so what was half typed is dropped.
-  return { ok: true, value: { ...room, stage, drafts: stage === 'writing' ? room.drafts : {} } }
+  const keepsDrafts = RETRO_STAGE_RULES[stage].canAuthorCards
+  return { ok: true, value: { ...room, stage, drafts: keepsDrafts ? room.drafts : {} } }
 }
 
 // Any participant can set the song (the chosen person pastes it); the facilitator can clear or replace it.
@@ -690,86 +496,6 @@ export function setRetroSongPlayback(
     ok: true,
     value: { ...room, song: { ...room.song, playing, positionMs, positionUpdatedAt: now } },
   }
-}
-
-// Arranging reveals nothing: the rule looks at the room's mode and the facilitator role, never at who wrote the card.
-// While people vote or read the summary the canvas holds still, so what they judge is what they see.
-function mayArrange(room: RetroRoom, participantId: string): boolean {
-  if (!room.participants[participantId]) return false
-  if (room.stage === 'voting' || room.stage === 'summary') return false
-  return room.arrangeMode === 'everyone' || participantId === room.facilitatorId
-}
-
-export function moveRetroCard(
-  room: Room,
-  participantId: string,
-  input: { cardId: string; x: number; y: number },
-): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (!mayArrange(room, participantId)) return failure('FORBIDDEN')
-  if (!Number.isFinite(input.x) || !Number.isFinite(input.y)) return failure('INVALID_PAYLOAD')
-  if (!room.cards.some(({ id }) => id === input.cardId)) return failure('INVALID_PAYLOAD')
-  const position = clampToCanvas(input, room.columns.length)
-  // A card dragged on its own leaves its group; moving the whole group goes through moveRetroGroup.
-  return {
-    ok: true,
-    value: withGroupsTidied({
-      ...room,
-      cards: room.cards.map((card) =>
-        card.id === input.cardId ? { ...card, ...position, groupId: null } : card,
-      ),
-    }),
-  }
-}
-
-export function resizeRetroCard(
-  room: Room,
-  participantId: string,
-  input: { cardId: string; width: number; height: number },
-): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (!mayArrange(room, participantId)) return failure('FORBIDDEN')
-  if (!Number.isFinite(input.width) || !Number.isFinite(input.height)) {
-    return failure('INVALID_PAYLOAD')
-  }
-  if (!room.cards.some(({ id }) => id === input.cardId)) return failure('INVALID_PAYLOAD')
-  const size = clampCardSize(input)
-  return {
-    ok: true,
-    value: {
-      ...room,
-      cards: room.cards.map((card) => (card.id === input.cardId ? { ...card, ...size } : card)),
-    },
-  }
-}
-
-export function setRetroArrangeMode(
-  room: Room,
-  participantId: string,
-  mode: RetroArrangeMode,
-): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
-  if (!RETRO_ARRANGE_MODES.includes(mode)) return failure('INVALID_PAYLOAD')
-  return { ok: true, value: { ...room, arrangeMode: mode } }
-}
-
-export function setRetroCursorsEnabled(
-  room: Room,
-  participantId: string,
-  enabled: boolean,
-): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
-  return { ok: true, value: { ...room, cursorsEnabled: enabled } }
-}
-
-export function cursorsActive(room: RetroRoom): boolean {
-  return areCursorsActive(room)
-}
-
-export function mayRelayLiveDrag(room: RetroRoom, participantId: string): boolean {
-  return mayArrange(room, participantId)
 }
 
 export interface AddRetroActionItemInput {
@@ -871,7 +597,7 @@ export function voteRetroCard(
 ): RuleResult<Room> {
   if (room.kind !== 'retro') return failure('WRONG_MODE')
   if (!room.participants[participantId]) return failure('FORBIDDEN')
-  if (room.stage !== 'voting') return failure('INVALID_PHASE')
+  if (!RETRO_STAGE_RULES[room.stage].canVote) return failure('INVALID_PHASE')
   if (!room.cards.some(({ id }) => id === cardId)) return failure('INVALID_PAYLOAD')
 
   const current = room.votes[participantId] ?? []

@@ -12,11 +12,6 @@ function card(id: string, voted: boolean): RetroCardView {
     voteCount: voted ? 1 : 0,
     voted,
     stickers: [],
-    x: 0,
-    y: 0,
-    width: 1,
-    height: 1,
-    groupId: null,
   }
 }
 

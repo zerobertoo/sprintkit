@@ -9,7 +9,7 @@ import type { SocketDependencies } from './types.ts'
 
 // Time-driven rules (facilitator handover, room expiration) run here because the pure rules only receive a clock.
 export async function runMaintenance(dependencies: SocketDependencies): Promise<void> {
-  const { io, store, mutex, timers, logger, now, limits, live } = dependencies
+  const { io, store, mutex, timers, logger, now, limits } = dependencies
   const currentTime = now()
   limits.createRoomLimiter.sweep()
   limits.eventLimiter.sweep()
@@ -17,7 +17,6 @@ export async function runMaintenance(dependencies: SocketDependencies): Promise<
   limits.throwCooldownLimiter.sweep()
   limits.throwMinuteLimiter.sweep()
   limits.roomThrowLimiter.sweep()
-  limits.liveLimiter.sweep()
 
   for (const { id } of await store.list()) {
     await mutex.run(id, async () => {
@@ -26,7 +25,6 @@ export async function runMaintenance(dependencies: SocketDependencies): Promise<
 
       if (isRoomExpired(room, currentTime)) {
         timers.cancel(id)
-        live.dropRoom(id)
         await store.delete(id)
         logger.info({ kind: room.kind }, 'Room expired')
         return

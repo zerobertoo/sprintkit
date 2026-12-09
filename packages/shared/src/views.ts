@@ -1,5 +1,5 @@
 import type { Deck } from './decks.ts'
-import type { RetroArrangeMode, RetroStickerKind } from './retro-extras.ts'
+import type { RetroStickerKind } from './retro-extras.ts'
 import type { RetroSong } from './song.ts'
 
 export const ROOM_KINDS = ['poker', 'retro'] as const
@@ -105,20 +105,6 @@ export interface RetroCardView {
   voteCount: number
   voted: boolean
   stickers: RetroStickerView[]
-  // Canvas position in lane units; a lane is one column wide.
-  x: number
-  y: number
-  width: number
-  height: number
-  groupId: string | null
-}
-
-// A topic that cards are gathered under. The title is what people typed and is never translated.
-export interface RetroGroupView {
-  id: string
-  title: string
-  x: number
-  y: number
 }
 
 // A draft in progress. The id is not the participant id, and an anonymous draft carries no author at all.
@@ -146,12 +132,9 @@ export interface RetroRoomView extends RoomViewCommon {
   stage: RetroStage
   columns: RetroColumnDef[]
   cards: RetroCardView[]
-  groups: RetroGroupView[]
   actionItems: RetroActionItemView[]
   drafts: RetroDraftView[]
   throwsEnabled: boolean
-  arrangeMode: RetroArrangeMode
-  cursorsEnabled: boolean
   song: RetroSong | null
 }
 

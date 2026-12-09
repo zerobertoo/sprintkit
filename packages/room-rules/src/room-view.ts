@@ -82,11 +82,6 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
       mine: card.authorId === viewerId,
       voteCount: voteCounts.get(card.id) ?? 0,
       voted: viewerVotes.has(card.id),
-      x: card.x,
-      y: card.y,
-      width: card.width,
-      height: card.height,
-      groupId: card.groupId,
       stickers: RETRO_STICKER_KINDS.flatMap((kind) => {
         const pasted = card.stickers.filter((sticker) => sticker.kind === kind)
         if (pasted.length === 0) return []
@@ -117,9 +112,6 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
     id: room.id,
     kind: 'retro',
     throwsEnabled: room.throwsEnabled,
-    arrangeMode: room.arrangeMode,
-    cursorsEnabled: room.cursorsEnabled,
-    groups: room.groups.map(({ id, title, x, y }) => ({ id, title, x, y })),
     actionItems: room.actionItems.map(({ id, problem, action, ownerId, done, creatorId }) => ({
       id,
       problem,

@@ -37,10 +37,10 @@ export function RetroStickerStrip({ stickers, onSet }: RetroStickerStripProps) {
           aria-pressed={mine}
           aria-label={copy.retro.stickerToggle(copy.retro.stickerNames[kind], count, mine)}
           onClick={() => onSet(kind, !mine)}
-          className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-md border px-2 font-mono text-xs ${
+          className={`inline-flex h-7 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 font-mono text-xs ${
             mine
               ? 'border-primary bg-accent text-primary'
-              : 'border-border-strong bg-surface text-foreground hover:bg-accent'
+              : 'border-border text-muted-foreground hover:border-primary hover:text-primary'
           }`}
         >
           <StickerIcon kind={kind} />
@@ -53,12 +53,12 @@ export function RetroStickerStrip({ stickers, onSet }: RetroStickerStripProps) {
         aria-label={copy.retro.addSticker}
         title={copy.retro.addSticker}
         onClick={() => setPicking(!picking)}
-        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
       >
         {picking ? (
-          <X className="size-4" aria-hidden="true" />
+          <X className="size-3.5" aria-hidden="true" />
         ) : (
-          <Plus className="size-4" aria-hidden="true" />
+          <Plus className="size-3.5" aria-hidden="true" />
         )}
       </button>
       {picking && (

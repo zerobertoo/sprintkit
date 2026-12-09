@@ -104,6 +104,9 @@
   --color-olive: var(--olive);
   --color-olive-foreground: var(--olive-foreground);
   --color-danger: var(--danger);
+  --color-avatar-peach: var(--avatar-peach);
+  --color-avatar-olive: var(--avatar-olive);
+  --color-peach: var(--avatar-peach);
   --color-note-ink: var(--note-ink);
   --color-note-green: var(--note-green);
   --color-note-yellow: var(--note-yellow);

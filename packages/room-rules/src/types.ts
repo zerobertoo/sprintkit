@@ -2,7 +2,6 @@ import type {
   Deck,
   ErrorCode,
   Phase,
-  RetroArrangeMode,
   RetroColumnDef,
   RetroSong,
   RetroStage,
@@ -61,20 +60,8 @@ export interface RetroCard {
   // Null for an anonymous card, so even the stored name cannot leak it.
   authorName: string | null
   createdAt: number
-  x: number
-  y: number
-  width: number
-  height: number
-  groupId: string | null
   // Server only: enforces one sticker per kind per person. Stickers are always anonymous, so no name is kept.
   stickers: { kind: RetroStickerKind; authorId: string }[]
-}
-
-export interface RetroGroup {
-  id: string
-  title: string
-  x: number
-  y: number
 }
 
 export interface RetroActionItem {
@@ -100,13 +87,10 @@ export interface RetroRoom extends RoomCore {
   stage: RetroStage
   columns: RetroColumnDef[]
   cards: RetroCard[]
-  groups: RetroGroup[]
   actionItems: RetroActionItem[]
   // Participant id to their single draft in progress.
   drafts: Record<string, RetroDraft>
   throwsEnabled: boolean
-  arrangeMode: RetroArrangeMode
-  cursorsEnabled: boolean
   song: StoredRetroSong | null
   // Participant id to the card ids they voted for, at most RETRO_VOTE_LIMIT and one per card.
   votes: Record<string, string[]>

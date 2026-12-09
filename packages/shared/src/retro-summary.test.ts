@@ -18,11 +18,6 @@ function card(id: string, column: string, voteCount: number): RetroCardView {
     voteCount,
     voted: false,
     stickers: [],
-    x: 0,
-    y: 0,
-    width: 1,
-    height: 1,
-    groupId: null,
   }
 }
 

@@ -1,5 +1,4 @@
-import type { RetroArrangeMode } from '@sprintkit/shared'
-import { Columns3, Lock, LockOpen, MousePointer2, Move, Settings2, Sparkles } from 'lucide-react'
+import { Columns3, Lock, LockOpen, Settings2, Sparkles } from 'lucide-react'
 import { useCallback, useId, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
@@ -9,14 +8,10 @@ import { StableLabel } from '../ui/stable-label.tsx'
 interface RetroRoomMenuProps {
   locked: boolean
   throwsEnabled: boolean
-  arrangeMode: RetroArrangeMode
-  cursorsEnabled: boolean
-  onToggleCursors: () => void
   canEditColumns: boolean
   editingColumns: boolean
   onToggleLocked: () => void
   onToggleThrows: () => void
-  onToggleArrangeMode: () => void
   onToggleEditingColumns: () => void
 }
 
@@ -26,14 +21,10 @@ const ITEM_CLASSES =
 export function RetroRoomMenu({
   locked,
   throwsEnabled,
-  arrangeMode,
-  cursorsEnabled,
-  onToggleCursors,
   canEditColumns,
   editingColumns,
   onToggleLocked,
   onToggleThrows,
-  onToggleArrangeMode,
   onToggleEditingColumns,
 }: RetroRoomMenuProps) {
   const copy = useCopy()
@@ -87,44 +78,6 @@ export function RetroRoomMenu({
             <StableLabel
               labels={[copy.retro.throwsOn, copy.retro.throwsOff]}
               current={throwsEnabled ? copy.retro.throwsOn : copy.retro.throwsOff}
-            />
-          </button>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={arrangeMode === 'everyone'}
-            onClick={onToggleArrangeMode}
-            className={ITEM_CLASSES}
-          >
-            <Move className="size-4 shrink-0" aria-hidden="true" />
-            <StableLabel
-              labels={[
-                copy.retro.canvas.everyoneArranges,
-                copy.retro.canvas.onlyFacilitatorArranges,
-              ]}
-              current={
-                arrangeMode === 'everyone'
-                  ? copy.retro.canvas.everyoneArranges
-                  : copy.retro.canvas.onlyFacilitatorArranges
-              }
-            />
-          </button>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={cursorsEnabled}
-            title={
-              cursorsEnabled && arrangeMode === 'everyone'
-                ? copy.retro.canvas.cursorsRevealDraggers
-                : undefined
-            }
-            onClick={onToggleCursors}
-            className={ITEM_CLASSES}
-          >
-            <MousePointer2 className="size-4 shrink-0" aria-hidden="true" />
-            <StableLabel
-              labels={[copy.retro.canvas.cursorsOn, copy.retro.canvas.cursorsOff]}
-              current={cursorsEnabled ? copy.retro.canvas.cursorsOn : copy.retro.canvas.cursorsOff}
             />
           </button>
           {canEditColumns && (

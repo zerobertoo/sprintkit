@@ -7,36 +7,25 @@ import {
   clearRetroDraft,
   createRetroRoom,
   createRoom,
-  cursorsActive,
   deleteRetroActionItem,
   deleteRetroCard,
   disconnectParticipant,
-  dissolveRetroGroup,
   editRetroCard,
   expireTimerIfDue,
   extendTimer,
   joinRoom,
-  mayRelayLiveDrag,
-  moveRetroCard,
   moveRetroColumn,
-  moveRetroGroup,
-  type RetroRoom,
   type Room,
   type RuleResult,
   regenerateAvatar,
   removeParticipant,
   removeRetroColumn,
   renameRetroColumn,
-  renameRetroGroup,
   resetRound,
-  resizeRetroCard,
   resolveRetroThrow,
   revealRound,
-  setRetroArrangeMode,
   setRetroCardVisibility,
   setRetroColumnTone,
-  setRetroCursorsEnabled,
-  setRetroGroupMembership,
   setRetroSong,
   setRetroSongPlayback,
   setRetroStage,
@@ -58,40 +47,26 @@ import {
   type CreateRoomPayload,
   CUSTOM_DECK,
   castVotePayloadSchema,
-  clampCursorToCanvas,
-  clampGroupToCanvas,
-  clampToCanvas,
   clearRetroDraftPayloadSchema,
   createRoomPayloadSchema,
   DECK_CARDS,
   deleteRetroActionItemPayloadSchema,
   deleteRetroCardPayloadSchema,
-  dissolveRetroGroupPayloadSchema,
   type ErrorCode,
   editRetroCardPayloadSchema,
   extendTimerPayloadSchema,
-  groupRetroCardPayloadSchema,
   joinRoomPayloadSchema,
   lockRoomPayloadSchema,
-  moveRetroCardPayloadSchema,
   moveRetroColumnPayloadSchema,
-  moveRetroGroupPayloadSchema,
   type RetroColumnTone,
   type RetroThrowPayload,
   removeParticipantPayloadSchema,
   removeRetroColumnPayloadSchema,
   renameRetroColumnPayloadSchema,
-  renameRetroGroupPayloadSchema,
-  resizeRetroCardPayloadSchema,
-  retroCursorPayloadSchema,
-  retroDragEndPayloadSchema,
-  retroDragPayloadSchema,
   retroThrowPayloadSchema,
   type Session,
-  setRetroArrangeModePayloadSchema,
   setRetroCardVisibilityPayloadSchema,
   setRetroColumnTonePayloadSchema,
-  setRetroCursorsEnabledPayloadSchema,
   setRetroSongPayloadSchema,
   setRetroSongPlaybackPayloadSchema,
   setRetroStagePayloadSchema,
@@ -126,7 +101,7 @@ function clientAddressOf(socket: PokerSocket): string {
 }
 
 export function registerSocketHandlers(dependencies: SocketDependencies): void {
-  const { io, store, mutex, timers, logger, now, limits, live } = dependencies
+  const { io, store, mutex, timers, logger, now, limits } = dependencies
   // The session is only set after async work, so a second create/join on the same socket must be refused meanwhile.
   const socketsEntering = new WeakSet<PokerSocket>()
 
@@ -141,11 +116,6 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
       })
     } else {
       timers.cancel(room.id)
-    }
-    // A stage, arrange mode or cursor switch change must not leave a frozen cursor on anyone's screen.
-    if (room.kind === 'retro' && !cursorsActive(room)) live.clearCursors(room.id)
-    if (room.kind === 'retro' && (room.stage === 'voting' || room.stage === 'summary')) {
-      live.clearDrags(room.id)
     }
     await broadcastRoomState(io, room, now)
   }
@@ -335,23 +305,6 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
       }
       return { ok: true } as const
     })
-  }
-
-  // Reads the room without the lock (a stale read costs one frame) and never logs what it sees.
-  async function relayLive(
-    socket: PokerSocket,
-    work: (room: RetroRoom, session: { roomId: string; participantId: string }) => Promise<void>,
-  ): Promise<void> {
-    const session = socket.data.session
-    if (!session) return
-    if (!limits.liveLimiter.allow(`${session.roomId}:${session.participantId}`)) return
-    try {
-      const room = await store.get(session.roomId)
-      if (room?.kind !== 'retro' || !room.participants[session.participantId]) return
-      await work(room, session)
-    } catch (error: unknown) {
-      logger.error({ err: error }, 'Live relay failed')
-    }
   }
 
   // The removed person's connections are closed before the new state goes out, so they never see it.
@@ -716,53 +669,6 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         }),
       ),
     )
-    socket.on('retro:card:move', (payload, ack) =>
-      respond(
-        ack,
-        throttled(async () => {
-          const parsed = moveRetroCardPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
-          return applyRule(socket, (room, participantId) =>
-            moveRetroCard(room, participantId, parsed.data),
-          )
-        }),
-      ),
-    )
-    socket.on('retro:card:resize', (payload, ack) =>
-      respond(
-        ack,
-        throttled(async () => {
-          const parsed = resizeRetroCardPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
-          return applyRule(socket, (room, participantId) =>
-            resizeRetroCard(room, participantId, parsed.data),
-          )
-        }),
-      ),
-    )
-    socket.on('retro:card:group', (payload, ack) =>
-      respond(
-        ack,
-        throttled(async () => {
-          const parsed = groupRetroCardPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
-          const { cardId, target } = parsed.data
-          return applyRule(socket, (room, participantId) =>
-            setRetroGroupMembership(room, participantId, {
-              cardId,
-              target:
-                target.kind === 'card'
-                  ? {
-                      kind: 'card',
-                      cardId: target.cardId,
-                      newGroupId: dependencies.newParticipantId(),
-                    }
-                  : target,
-            }),
-          )
-        }),
-      ),
-    )
     socket.on('retro:action:add', (payload, ack) =>
       respond(
         ack,
@@ -798,54 +704,6 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail('INVALID_PAYLOAD')
           return applyRule(socket, (room, participantId) =>
             deleteRetroActionItem(room, participantId, parsed.data.id),
-          )
-        }),
-      ),
-    )
-    socket.on('retro:group:rename', (payload, ack) =>
-      respond(
-        ack,
-        throttled(async () => {
-          const parsed = renameRetroGroupPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
-          return applyRule(socket, (room, participantId) =>
-            renameRetroGroup(room, participantId, parsed.data),
-          )
-        }),
-      ),
-    )
-    socket.on('retro:group:move', (payload, ack) =>
-      respond(
-        ack,
-        throttled(async () => {
-          const parsed = moveRetroGroupPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
-          return applyRule(socket, (room, participantId) =>
-            moveRetroGroup(room, participantId, parsed.data),
-          )
-        }),
-      ),
-    )
-    socket.on('retro:group:dissolve', (payload, ack) =>
-      respond(
-        ack,
-        throttled(async () => {
-          const parsed = dissolveRetroGroupPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
-          return applyRule(socket, (room, participantId) =>
-            dissolveRetroGroup(room, participantId, parsed.data.groupId),
-          )
-        }),
-      ),
-    )
-    socket.on('retro:arrange:set', (payload, ack) =>
-      respond(
-        ack,
-        throttled(async () => {
-          const parsed = setRetroArrangeModePayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
-          return applyRule(socket, (room, participantId) =>
-            setRetroArrangeMode(room, participantId, parsed.data.mode),
           )
         }),
       ),
@@ -894,82 +752,9 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ),
       ),
     )
-    socket.on('retro:cursors:set', (payload, ack) =>
-      respond(
-        ack,
-        throttled(async () => {
-          const parsed = setRetroCursorsEnabledPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
-          return applyRule(socket, (room, participantId) =>
-            setRetroCursorsEnabled(room, participantId, parsed.data.enabled),
-          )
-        }),
-      ),
-    )
-    // Live events have no ack and are dropped silently over budget: the next one replaces them anyway.
-    socket.on('retro:cursor', (payload) => {
-      void relayLive(socket, async (room, session) => {
-        const parsed = retroCursorPayloadSchema.safeParse(payload)
-        if (!parsed.success || !cursorsActive(room)) return
-        live.setCursor(
-          session.roomId,
-          session.participantId,
-          clampCursorToCanvas(parsed.data, room.columns.length),
-          now(),
-        )
-      })
-    })
-    socket.on('retro:cursor:leave', () => {
-      void relayLive(socket, async (_room, session) => {
-        live.clearCursor(session.roomId, session.participantId)
-      })
-    })
-    socket.on('retro:drag', (payload) => {
-      void relayLive(socket, async (room, session) => {
-        const parsed = retroDragPayloadSchema.safeParse(payload)
-        if (!parsed.success || !mayRelayLiveDrag(room, session.participantId)) return
-        const { item, x, y } = parsed.data
-        if ('card' in item) {
-          if (!room.cards.some(({ id }) => id === item.card)) return
-          live.setDrag(session.roomId, item, clampToCanvas({ x, y }, room.columns.length), now())
-        } else {
-          if (!room.groups.some(({ id }) => id === item.group)) return
-          live.setDrag(
-            session.roomId,
-            item,
-            clampGroupToCanvas({ x, y }, room.columns.length),
-            now(),
-          )
-        }
-      })
-    })
-    socket.on('retro:drag:end', (payload) => {
-      void relayLive(socket, async (room, session) => {
-        const parsed = retroDragEndPayloadSchema.safeParse(payload)
-        if (!parsed.success || !mayRelayLiveDrag(room, session.participantId)) return
-        live.endDrag(session.roomId, parsed.data.item)
-      })
-    })
     socket.on('disconnect', () => {
       limits.eventLimiter.forget(socket.id)
       limits.draftLimiter.forget(socket.id)
-      const leaving = socket.data.session
-      if (leaving) {
-        // Another tab of the same person may still be pointing.
-        io.in(leaving.roomId)
-          .fetchSockets()
-          .then((remaining) => {
-            const stillHere = remaining.some(
-              (other) =>
-                other.id !== socket.id &&
-                other.data.session?.participantId === leaving.participantId,
-            )
-            if (!stillHere) live.clearCursor(leaving.roomId, leaving.participantId)
-          })
-          .catch((error: unknown) => {
-            logger.error({ err: error }, 'Failed to clear a cursor')
-          })
-      }
       releaseSocket(socket).catch((error: unknown) => {
         logger.error({ err: error }, 'Failed to release socket')
       })
