@@ -131,7 +131,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
         {!online && (
           <p
             role="status"
-            className="mt-4 rounded-md border border-border-strong bg-surface px-4 py-2 text-[0.8125rem]"
+            className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 max-w-[calc(100vw-6.5rem)] rounded-md border border-border-strong bg-surface px-4 py-2 text-[0.8125rem] shadow-small-card"
           >
             {copy.room.offline}
           </p>
@@ -206,7 +206,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
         />
 
         {isFacilitator && stageRules.canAuthorCards && editingColumns && (
-          <div className="mt-4">
+          <div className="mb-4">
             <RetroColumnEditor
               columns={view.columns}
               cardCountByColumn={cardCountByColumn}

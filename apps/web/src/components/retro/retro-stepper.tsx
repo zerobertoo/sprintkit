@@ -18,7 +18,7 @@ export function RetroStepper({ stage }: { stage: RetroStage }) {
             aria-current={active ? 'step' : undefined}
             className={`flex items-center gap-2 font-mono text-xs whitespace-nowrap ${
               active ? 'text-primary' : complete ? 'text-foreground' : 'text-muted-foreground'
-            } ${index < RETRO_STAGE_ORDER.length - 1 ? 'after:mx-3.5 after:h-px after:w-6 after:bg-border min-[800px]:after:w-11' : ''}`}
+            } ${index < RETRO_STAGE_ORDER.length - 1 ? 'after:mx-1.5 after:h-px after:w-3 after:bg-border min-[600px]:after:mx-3.5 min-[600px]:after:w-6 min-[800px]:after:w-11' : ''}`}
           >
             <span
               aria-hidden="true"
