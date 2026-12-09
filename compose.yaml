@@ -10,10 +10,7 @@ services:
       - "3000"
     environment:
       PORT: "3000"
-      # Teams and the song rotation are stored here; rooms stay in memory.
       DATABASE_PATH: /data/sprintkit.db
-      # PUBLIC_URL: https://sprintkit.example.com
-      # ACCESS_CODE: change-me
     volumes:
       - sprintkit-data:/data
 
