@@ -356,6 +356,10 @@ export const ptBR: Copy = {
     emptyNote: 'Os resultados aparecem depois da revelação.',
     consensusDetail: 'Todos escolheram a mesma carta.',
     divergenceDetail: 'Estimativas diferentes são um bom motivo para conversar.',
+    unanimousDetail: 'Unanimidade! Mesma carta, zero discussão. Aproveitem, é raro.',
+    nobodyKnowsTitle: 'Ninguém sabe',
+    nobodyKnowsDetail:
+      'A mesa inteira deu de ombros. Hora de perguntar do que essa história trata de verdade.',
     noVotes: 'Nenhum voto nesta rodada.',
     distribution: 'Distribuição dos votos',
     average: 'Média',
