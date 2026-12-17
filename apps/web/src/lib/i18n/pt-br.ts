@@ -366,6 +366,12 @@ export const ptBR: Copy = {
     median: 'Mediana',
     voteCount: (count: number) => `${count} ${count === 1 ? 'voto' : 'votos'}`,
   },
+  easterEgg: {
+    unanimousTitle: 'Unanimidade!',
+    unanimousNote: (count: number) => `${count} pessoas, uma carta só.`,
+    nobodyKnowsTitle: 'Ninguém sabe',
+    nobodyKnowsNote: 'A mesa inteira deu de ombros.',
+  },
   status: {
     notFoundTitle: 'Sala não encontrada',
     notFoundNote:

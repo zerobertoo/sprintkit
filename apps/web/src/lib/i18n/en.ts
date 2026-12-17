@@ -359,6 +359,12 @@ export const en = {
     median: 'Median',
     voteCount: (count: number) => `${count} ${count === 1 ? 'vote' : 'votes'}`,
   },
+  easterEgg: {
+    unanimousTitle: 'Unanimous!',
+    unanimousNote: (count: number) => `${count} people, one card.`,
+    nobodyKnowsTitle: 'Nobody knows',
+    nobodyKnowsNote: 'The whole table shrugged.',
+  },
   status: {
     notFoundTitle: 'Room not found',
     notFoundNote:

@@ -1,67 +1,79 @@
 import type { RoundEasterEgg } from '@sprintkit/shared'
 import { useEffect, useRef } from 'react'
+import { EASTER_EGG_DELAY_MS, UNANIMOUS_CARD_LANDING_MS } from '../lib/easter-egg-timing.ts'
 
 const CONFETTI_TOKENS = ['--primary', '--olive', '--avatar-mint', '--avatar-peach']
-const UNANIMOUS_BURST_DELAY_MS = 250
-const UNANIMOUS_BURST_COUNT = 3
+const CONSENSUS_DELAY_MS = 650
+const UNANIMOUS_DELAY_MS = EASTER_EGG_DELAY_MS + UNANIMOUS_CARD_LANDING_MS
+const UNANIMOUS_BURST_GAP_MS = 350
+const UNANIMOUS_BURST_COUNT = 4
+const CONFETTI_Z_INDEX = 60
+const CONFETTI_CLEANUP_MS = 6000
 
-type ConfettiModule = typeof import('canvas-confetti')
+type Confetti = ReturnType<typeof import('canvas-confetti')['create']>
+
+interface RunningConfetti {
+  canvas: HTMLCanvasElement
+  instance: Confetti
+  timers: number[]
+}
 
 function readConfettiColors(): string[] {
   const styles = getComputedStyle(document.documentElement)
   return CONFETTI_TOKENS.map((token) => styles.getPropertyValue(token).trim())
 }
 
-function fireConsensus(confetti: ConfettiModule): void {
+// The server's CSP is `script-src 'self'`, which blocks the blob worker the library's default
+// instance starts, leaving an empty canvas. Our own instance draws on the main thread instead.
+function createConfettiCanvas(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.setAttribute('aria-hidden', 'true')
+  Object.assign(canvas.style, {
+    position: 'fixed',
+    inset: '0',
+    width: '100%',
+    height: '100%',
+    pointerEvents: 'none',
+    zIndex: String(CONFETTI_Z_INDEX),
+  })
+  document.body.append(canvas)
+  return canvas
+}
+
+function fireConsensus(confetti: Confetti): void {
   void confetti({
     particleCount: 90,
     spread: 75,
     origin: { x: 0.43, y: 0.47 },
     colors: readConfettiColors(),
-    disableForReducedMotion: true,
   })
 }
 
-function fireUnanimous(confetti: ConfettiModule, timers: number[]): void {
+function fireUnanimous(confetti: Confetti, timers: number[]): void {
   const colors = readConfettiColors()
   for (let burst = 0; burst < UNANIMOUS_BURST_COUNT; burst += 1) {
     timers.push(
       window.setTimeout(() => {
+        void confetti({
+          particleCount: 140,
+          spread: 360,
+          startVelocity: 48,
+          origin: { x: 0.5, y: 0.45 },
+          colors,
+        })
         for (const side of [0, 1]) {
           void confetti({
-            particleCount: 70,
+            particleCount: 60,
             angle: side === 0 ? 60 : 120,
             spread: 60,
-            origin: { x: side, y: 0.75 },
-            startVelocity: 55,
+            startVelocity: 60,
+            origin: { x: side, y: 0.8 },
             colors,
-            disableForReducedMotion: true,
           })
         }
-      }, burst * UNANIMOUS_BURST_DELAY_MS),
+      }, burst * UNANIMOUS_BURST_GAP_MS),
     )
   }
-}
-
-function fireNobodyKnows(confetti: ConfettiModule): void {
-  let questionMark: ReturnType<ConfettiModule['shapeFromText']>
-  try {
-    questionMark = confetti.shapeFromText({ text: '?', scalar: 3 })
-  } catch {
-    fireConsensus(confetti)
-    return
-  }
-  void confetti({
-    particleCount: 28,
-    spread: 120,
-    origin: { x: 0.5, y: -0.1 },
-    gravity: 0.6,
-    ticks: 280,
-    scalar: 3,
-    shapes: [questionMark],
-    flat: true,
-    disableForReducedMotion: true,
-  })
 }
 
 export function useRoundConfetti(
@@ -73,27 +85,50 @@ export function useRoundConfetti(
 ): void {
   // A late joiner or a vote change after the reveal must not fire the same round twice.
   const lastFiredRound = useRef<number | null>(null)
+  const running = useRef<RunningConfetti | null>(null)
 
   useEffect(() => {
     if (!active || reducedMotion || lastFiredRound.current === round) return
-    if (easterEgg === null && !consensus) return
+    if (easterEgg === 'nobody-knows' || (easterEgg === null && !consensus)) return
 
     let cancelled = false
-    const burstTimers: number[] = []
-    const timer = setTimeout(() => {
-      void import('canvas-confetti').then(({ default: confetti }) => {
-        if (cancelled) return
-        lastFiredRound.current = round
-        if (easterEgg === 'nobody-knows') fireNobodyKnows(confetti)
-        else if (easterEgg === 'unanimous') fireUnanimous(confetti, burstTimers)
-        else fireConsensus(confetti)
-      })
-    }, 650)
+    const startTimer = window.setTimeout(
+      () => {
+        void import('canvas-confetti').then(({ default: confetti }) => {
+          if (cancelled) return
+          lastFiredRound.current = round
+          const canvas = createConfettiCanvas()
+          const instance = confetti.create(canvas, {
+            resize: true,
+            useWorker: false,
+            disableForReducedMotion: true,
+          })
+          const timers: number[] = [window.setTimeout(() => canvas.remove(), CONFETTI_CLEANUP_MS)]
+          running.current = { canvas, instance, timers }
+          if (easterEgg === 'unanimous') fireUnanimous(instance, timers)
+          else fireConsensus(instance)
+        })
+      },
+      easterEgg === 'unanimous' ? UNANIMOUS_DELAY_MS : CONSENSUS_DELAY_MS,
+    )
 
+    // Only a burst that has not started yet is cancelled here; one already in the air plays out.
     return () => {
       cancelled = true
-      clearTimeout(timer)
-      for (const burstTimer of burstTimers) clearTimeout(burstTimer)
+      clearTimeout(startTimer)
     }
   }, [easterEgg, consensus, round, active, reducedMotion])
+
+  // Tears the burst down when the round ends or the screen unmounts, not on every recomputation.
+  useEffect(
+    () => () => {
+      const current = running.current
+      if (!current) return
+      for (const timer of current.timers) clearTimeout(timer)
+      current.instance.reset()
+      current.canvas.remove()
+      running.current = null
+    },
+    [round],
+  )
 }
