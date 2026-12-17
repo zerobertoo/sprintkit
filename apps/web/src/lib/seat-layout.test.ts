@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { requiredTableLayoutWidth, seatsBySide } from './seat-layout.ts'
+import {
+  COMPACT_SEATS_FROM,
+  MAX_SEATS_AROUND_TABLE_ON_DESKTOP,
+  requiredTableLayoutWidth,
+  seatsBySide,
+} from './seat-layout.ts'
 
 function seatedIndexes(total: number) {
   const sides = seatsBySide(total)
@@ -7,8 +12,8 @@ function seatedIndexes(total: number) {
 }
 
 describe('seatsBySide', () => {
-  it('seats everyone exactly once, from 1 to 20 people', () => {
-    for (let total = 1; total <= 20; total++) {
+  it('seats everyone exactly once, from 1 to 30 people', () => {
+    for (let total = 1; total <= 30; total++) {
       expect(seatedIndexes(total)).toEqual(Array.from({ length: total }, (_, index) => index))
     }
   })
@@ -52,7 +57,13 @@ describe('requiredTableLayoutWidth', () => {
     )
   })
 
-  it('fits 15 compact seats in a desktop-sized table area', () => {
-    expect(requiredTableLayoutWidth(seatsBySide(15), true)).toBeLessThanOrEqual(900)
+  it('fits everyone up to the desktop cap in the widest room column', () => {
+    const widestRoomColumn = 936
+    for (let total = 1; total <= MAX_SEATS_AROUND_TABLE_ON_DESKTOP; total++) {
+      const compact = total >= COMPACT_SEATS_FROM
+      expect(requiredTableLayoutWidth(seatsBySide(total), compact)).toBeLessThanOrEqual(
+        widestRoomColumn,
+      )
+    }
   })
 })

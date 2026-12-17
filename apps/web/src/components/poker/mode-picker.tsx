@@ -11,7 +11,6 @@ interface ModePickerProps {
 
 const MODE_ICONS = { poker: Spade, retro: ClipboardList } as const
 
-// Visible but not selectable until the mode is ready for launch.
 export const COMING_SOON_MODES: ReadonlySet<RoomKind> = new Set(['poker'])
 
 // Toggle buttons rather than a native select or radio: same look and behavior on every system.

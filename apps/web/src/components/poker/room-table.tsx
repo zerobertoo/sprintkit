@@ -7,6 +7,7 @@ import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
 import {
   COMPACT_SEATS_FROM,
+  MAX_SEATS_AROUND_TABLE_ON_DESKTOP,
   requiredTableLayoutWidth,
   type SeatSide,
   seatsBySide,
@@ -15,8 +16,7 @@ import { Button } from '../ui/button.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 
-const MAX_SEATS_AROUND_TABLE = 20
-
+// Width in CSS pixels normalized to a 16px root, so it compares with the rem-based seat sizes.
 function useMeasuredWidth(): [(element: HTMLElement | null) => void, number | null] {
   const [width, setWidth] = useState<number | null>(null)
   const observerRef = useRef<ResizeObserver | null>(null)
@@ -24,8 +24,14 @@ function useMeasuredWidth(): [(element: HTMLElement | null) => void, number | nu
     observerRef.current?.disconnect()
     observerRef.current = null
     if (!element) return
+    const update = (pixels: number) => {
+      const rootFontSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+      setWidth(Math.round((pixels * 16) / (rootFontSize || 16)))
+    }
+    // Measured on attach (before paint) so the first frame already uses the right layout.
+    update(element.getBoundingClientRect().width)
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(Math.round(entry.contentRect.width))
+      if (entry) update(entry.contentRect.width)
     })
     observer.observe(element)
     observerRef.current = observer
@@ -184,12 +190,12 @@ export function RoomTable({
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
   const [measureRef, layoutWidth] = useMeasuredWidth()
-  const compact = view.participants.length >= COMPACT_SEATS_FROM
   const votes = view.phase === 'revealed' ? view.votes : {}
   const viewerFirst = [
     ...view.participants.filter((participant) => participant.id === view.viewerId),
     ...view.participants.filter((participant) => participant.id !== view.viewerId),
   ]
+  const compact = viewerFirst.length >= COMPACT_SEATS_FROM
   const extremesVisible = revealed && !consensus ? extremes : null
   const center = (
     <TableCenter
@@ -240,7 +246,7 @@ export function RoomTable({
   const sides = seatsBySide(viewerFirst.length)
   const fitsAroundTable =
     !narrow &&
-    viewerFirst.length <= MAX_SEATS_AROUND_TABLE &&
+    viewerFirst.length <= MAX_SEATS_AROUND_TABLE_ON_DESKTOP &&
     (layoutWidth === null || requiredTableLayoutWidth(sides, compact) <= layoutWidth)
 
   if (!fitsAroundTable) {

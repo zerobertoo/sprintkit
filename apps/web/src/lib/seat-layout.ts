@@ -1,11 +1,10 @@
-// Side of the table the seat sits on; the card always faces the table.
 export type SeatSide = 'top' | 'bottom' | 'left' | 'right'
 
 export type SeatsBySide = Record<SeatSide, number[]>
 
-const MAX_SEATS_PER_TABLE_END = 3
+// The widest room column (about 936px at 1200px page width minus the results panel) fits 18 compact seats.
+export const MAX_SEATS_AROUND_TABLE_ON_DESKTOP = 18
 
-// Above this, seats shrink so a full team still fits around the table.
 export const COMPACT_SEATS_FROM = 9
 
 // Seat info column (w-28, or w-24 when compact), card (w-10) and gaps, in pixels.
@@ -17,7 +16,7 @@ const TABLE_MIN_WIDTH = 26 * 16
 const TABLE_COLUMN_GAP = 16
 
 /**
- * Splits seats around the table: the ends grow with the crowd (up to 3 each) and the rest is
+ * Splits seats around the table: the ends grow with the crowd (up to 4 each) and the rest is
  * shared between the long sides, with the viewer (index 0) always in the middle of the bottom.
  * Seats go clockwise from the viewer, so neighbors in the list sit next to each other.
  * @param total number of participants, viewer first
@@ -25,7 +24,7 @@ const TABLE_COLUMN_GAP = 16
  */
 export function seatsBySide(total: number): SeatsBySide {
   if (total <= 0) return { top: [], bottom: [], left: [], right: [] }
-  const perEnd = total <= 2 ? 0 : Math.min(MAX_SEATS_PER_TABLE_END, Math.round(total / 5))
+  const perEnd = total <= 2 ? 0 : total >= 16 ? 4 : Math.min(3, Math.round(total / 5))
   const longSides = total - 2 * perEnd
   const bottomCount = Math.ceil(longSides / 2)
   const topCount = longSides - bottomCount
@@ -55,6 +54,7 @@ export function seatsBySide(total: number): SeatsBySide {
 /**
  * Minimum width, in pixels, for the seats to fit around the table without overlapping.
  * @param sides result of seatsBySide
+ * @param compact whether seats use the narrower info column (from COMPACT_SEATS_FROM people)
  * @returns width needed by the side columns plus the widest row
  */
 export function requiredTableLayoutWidth(sides: SeatsBySide, compact: boolean): number {

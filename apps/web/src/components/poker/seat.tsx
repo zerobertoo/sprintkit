@@ -135,7 +135,7 @@ export function Seat({
         <div className="relative size-11">
           <Avatar seed={participant.avatarSeed} size="medium" dimmed={!participant.connected} />
           {participant.hasVoted && (
-            <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border-2 border-table bg-primary text-primary-foreground">
+            <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground">
               <Check className="size-3" strokeWidth={3} aria-hidden="true" />
             </span>
           )}
