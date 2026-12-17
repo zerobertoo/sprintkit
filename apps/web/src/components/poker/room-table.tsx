@@ -52,6 +52,7 @@ interface RoomTableProps {
   onTransferFacilitator: (participantId: string) => void
   onRemoveParticipant: (participantId: string) => void
   onSetLocked: (locked: boolean) => void
+  onRegenerateAvatar: () => void
 }
 
 function extremeKindOf(vote: string | undefined, extremes: ExtremeCards | null): ExtremeKind {
@@ -71,7 +72,10 @@ function TableCenter({
   onStartTimer,
   onStopTimer,
   onSetLocked,
-}: Omit<RoomTableProps, 'extremes' | 'onTransferFacilitator' | 'onRemoveParticipant'>) {
+}: Omit<
+  RoomTableProps,
+  'extremes' | 'onTransferFacilitator' | 'onRemoveParticipant' | 'onRegenerateAvatar'
+>) {
   const copy = useCopy()
   const reduced = useReducedMotion()
   const isFacilitator = view.viewerId === view.facilitatorId
@@ -119,11 +123,9 @@ function TableCenter({
         <Users className="size-3.5" aria-hidden="true" />
         {copy.room.votedCount(votedCount, connectedCount)}
       </p>
-      {view.timer && (
-        <div className="mt-3">
-          <TimerDisplay timer={view.timer} />
-        </div>
-      )}
+      <div className="mt-3 flex h-[1.875rem] items-center">
+        {view.timer && <TimerDisplay timer={view.timer} />}
+      </div>
       {isFacilitator && view.phase === 'voting' && (
         <div className="mt-3">
           <TimerPicker running={view.timer !== null} onStart={onStartTimer} onStop={onStopTimer} />
@@ -187,6 +189,7 @@ export function RoomTable({
   onTransferFacilitator,
   onRemoveParticipant,
   onSetLocked,
+  onRegenerateAvatar,
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
   const [measureRef, layoutWidth] = useMeasuredWidth()
@@ -226,6 +229,7 @@ export function RoomTable({
       vote={votes[participant.id]}
       revealed={revealed}
       extreme={extremeKindOf(votes[participant.id], extremesVisible)}
+      onRegenerateAvatar={participant.id === view.viewerId ? onRegenerateAvatar : undefined}
       onMakeFacilitator={
         view.viewerId === view.facilitatorId &&
         participant.id !== view.viewerId &&

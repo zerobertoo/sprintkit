@@ -95,6 +95,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const transferFacilitator = useRoomStore((state) => state.transferFacilitator)
   const removeParticipant = useRoomStore((state) => state.removeParticipant)
   const setLocked = useRoomStore((state) => state.setLocked)
+  const regenerateAvatar = useRoomStore((state) => state.regenerateAvatar)
   const [copyState, setCopyState] = useState<CopyState>('idle')
 
   const { countdown, revealed } = useRevealSequence(view.phase, view.round, reduced)
@@ -172,6 +173,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             onTransferFacilitator={(participantId) => void transferFacilitator(participantId)}
             onRemoveParticipant={(participantId) => void removeParticipant(participantId)}
             onSetLocked={(locked) => void setLocked(locked)}
+            onRegenerateAvatar={() => void regenerateAvatar()}
           />
           <ResultsPanel view={revealedView} revealed={revealed} />
         </div>

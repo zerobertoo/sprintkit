@@ -1,5 +1,5 @@
 import type { ParticipantView } from '@sprintkit/shared'
-import { Check, Crown, UserX, WifiOff } from 'lucide-react'
+import { Check, Crown, Shuffle, UserX, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
@@ -29,6 +29,8 @@ interface SeatProps {
   vote: string | undefined
   revealed: boolean
   extreme: ExtremeKind
+  // Set only on the viewer's own seat.
+  onRegenerateAvatar?: () => void
   // Set only for the facilitator, on someone else who is connected.
   onMakeFacilitator?: () => void
   // Set only for the facilitator, on anyone else, connected or not.
@@ -102,6 +104,7 @@ export function Seat({
   vote,
   revealed,
   extreme,
+  onRegenerateAvatar,
   onMakeFacilitator,
   onRemove,
 }: SeatProps) {
@@ -133,7 +136,27 @@ export function Seat({
       </div>
       <div className={`flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
         <div className="relative size-11">
-          <Avatar seed={participant.avatarSeed} size="medium" dimmed={!participant.connected} />
+          {onRegenerateAvatar ? (
+            <button
+              type="button"
+              onClick={onRegenerateAvatar}
+              aria-label={copy.seat.newFace}
+              title={copy.seat.newFaceHint}
+              className="group relative size-11 cursor-pointer rounded-full"
+            >
+              <Avatar
+                seed={participant.avatarSeed}
+                size="medium"
+                dimmed={!participant.connected}
+                className="transition-transform group-hover:scale-105"
+              />
+              <span className="absolute -bottom-1 -left-1 grid size-5 place-items-center rounded-full border-2 border-background bg-surface text-muted-foreground group-hover:text-foreground">
+                <Shuffle className="size-2.5" aria-hidden="true" />
+              </span>
+            </button>
+          ) : (
+            <Avatar seed={participant.avatarSeed} size="medium" dimmed={!participant.connected} />
+          )}
           {participant.hasVoted && (
             <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground">
               <Check className="size-3" strokeWidth={3} aria-hidden="true" />

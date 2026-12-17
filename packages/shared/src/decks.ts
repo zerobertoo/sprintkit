@@ -58,9 +58,11 @@ export type RoundEasterEgg = 'unanimous' | 'nobody-knows'
 const MIN_VOTES_FOR_EASTER_EGG = 2
 
 // In a numeric deck any card without a size is a "null" vote; in a text deck (T-shirt sizes,
-// custom words) only "?" and the coffee break are, otherwise every vote would count.
+// custom words) only "?" is, otherwise every vote would count. The coffee break is a request
+// for a pause, not an admission of not knowing, so it is never a "null" vote.
 function isNullVote(cards: readonly string[], card: string): boolean {
-  if (card === UNSURE_CARD || card === COFFEE_CARD) return true
+  if (card === COFFEE_CARD) return false
+  if (card === UNSURE_CARD) return true
   return deckIsNumeric(cards) && cardNumericValue(card) === null
 }
 
