@@ -33,6 +33,7 @@ export const ptBR: Copy = {
     poker: 'Planning poker',
     retro: 'Retrospectiva',
     createRetro: 'Criar uma retrospectiva',
+    comingSoon: 'Em breve',
     retroNote:
       'Você será o facilitador. Todo mundo escreve cartões curtos e depois escolhe sobre o que falar.',
   },

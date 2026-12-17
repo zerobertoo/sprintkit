@@ -1,14 +1,37 @@
 import type { PokerRoomView } from '@sprintkit/shared'
 import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useCallback, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
+import {
+  COMPACT_SEATS_FROM,
+  requiredTableLayoutWidth,
+  type SeatSide,
+  seatsBySide,
+} from '../../lib/seat-layout.ts'
 import { Button } from '../ui/button.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 
-const MAX_SEATS_AROUND_TABLE = 8
+const MAX_SEATS_AROUND_TABLE = 20
+
+function useMeasuredWidth(): [(element: HTMLElement | null) => void, number | null] {
+  const [width, setWidth] = useState<number | null>(null)
+  const observerRef = useRef<ResizeObserver | null>(null)
+  const measureRef = useCallback((element: HTMLElement | null) => {
+    observerRef.current?.disconnect()
+    observerRef.current = null
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setWidth(Math.round(entry.contentRect.width))
+    })
+    observer.observe(element)
+    observerRef.current = observer
+  }, [])
+  return [measureRef, width]
+}
 
 interface RoomTableProps {
   view: PokerRoomView
@@ -160,6 +183,8 @@ export function RoomTable({
   onSetLocked,
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
+  const [measureRef, layoutWidth] = useMeasuredWidth()
+  const compact = view.participants.length >= COMPACT_SEATS_FROM
   const votes = view.phase === 'revealed' ? view.votes : {}
   const viewerFirst = [
     ...view.participants.filter((participant) => participant.id === view.viewerId),
@@ -180,10 +205,16 @@ export function RoomTable({
     />
   )
 
-  const renderSeat = (participant: (typeof viewerFirst)[number], index: number) => (
+  const renderSeat = (
+    participant: (typeof viewerFirst)[number],
+    index: number,
+    side: SeatSide = 'bottom',
+  ) => (
     <Seat
       participant={participant}
       index={index}
+      side={side}
+      compact={compact}
       isViewer={participant.id === view.viewerId}
       isFacilitator={participant.id === view.facilitatorId}
       vote={votes[participant.id]}
@@ -204,49 +235,60 @@ export function RoomTable({
     />
   )
 
-  const ringClasses = consensus && revealed ? 'outline-primary' : 'outline-table-ring'
+  const ringClasses = consensus && revealed ? 'outline-2 outline-offset-4 outline-primary' : ''
 
-  if (narrow || viewerFirst.length > MAX_SEATS_AROUND_TABLE) {
+  const sides = seatsBySide(viewerFirst.length)
+  const fitsAroundTable =
+    !narrow &&
+    viewerFirst.length <= MAX_SEATS_AROUND_TABLE &&
+    (layoutWidth === null || requiredTableLayoutWidth(sides, compact) <= layoutWidth)
+
+  if (!fitsAroundTable) {
     return (
-      <div
-        className={`table-surface relative rounded-[2rem] border-8 border-background px-4 py-8 outline outline-1 ${ringClasses}`}
-      >
-        <div className="relative z-10 flex justify-center pb-8">{center}</div>
-        <ul className="relative z-10 m-0 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] justify-items-center gap-x-2 gap-y-6 p-0">
-          {viewerFirst.map((participant, index) => (
-            <li key={participant.id} className="list-none">
-              {renderSeat(participant, index)}
-            </li>
-          ))}
-        </ul>
+      <div ref={measureRef} className="w-full">
+        <div className={`table-surface relative rounded-[2rem] px-4 py-8 ${ringClasses}`}>
+          <div className="relative z-10 flex justify-center pb-8">{center}</div>
+          <ul className="relative z-10 m-0 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] justify-items-center gap-x-2 gap-y-6 p-0">
+            {viewerFirst.map((participant, index) => (
+              <li key={participant.id} className="list-none">
+                {renderSeat(participant, index)}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     )
   }
 
-  const total = viewerFirst.length
+  const renderSide = (side: SeatSide, className: string) => (
+    <ul className={`m-0 flex list-none gap-x-3 gap-y-2 p-0 ${className}`}>
+      {sides[side].map((index) => {
+        const participant = viewerFirst[index]
+        if (!participant) return null
+        return (
+          <li key={participant.id} className="list-none">
+            {renderSeat(participant, index, side)}
+          </li>
+        )
+      })}
+    </ul>
+  )
+
   return (
-    <div className="relative mx-auto h-[32.5rem] w-full max-w-[44rem]">
-      <div
-        className={`table-surface absolute inset-x-[20%] inset-y-[24%] flex items-center justify-center rounded-[125px] border-8 border-background outline outline-1 ${ringClasses}`}
-      >
-        {center}
+    <div ref={measureRef} className="w-full">
+      <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] items-center justify-center gap-x-4 gap-y-3">
+        {renderSide('top', 'col-start-2 items-end justify-evenly')}
+        {renderSide('left', 'col-start-1 row-start-2 flex-col items-end justify-center')}
+        <div
+          className={`table-surface col-start-2 row-start-2 flex min-h-[17rem] min-w-[26rem] items-center justify-center self-stretch px-6 py-8 ${ringClasses} ${
+            sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
+          }`}
+        >
+          {center}
+        </div>
+        {renderSide('right', 'col-start-3 row-start-2 flex-col items-start justify-center')}
+        {renderSide('bottom', 'col-start-2 row-start-3 items-start justify-evenly')}
       </div>
-      <ul className="m-0 p-0">
-        {viewerFirst.map((participant, index) => {
-          const angle = Math.PI / 2 + (index * 2 * Math.PI) / total
-          const left = 50 + 41 * Math.cos(angle)
-          const top = 50 + 37 * Math.sin(angle)
-          return (
-            <li
-              key={participant.id}
-              className="absolute z-20 list-none -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${left}%`, top: `${top}%` }}
-            >
-              {renderSeat(participant, index)}
-            </li>
-          )
-        })}
-      </ul>
     </div>
   )
 }

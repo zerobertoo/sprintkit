@@ -9,10 +9,10 @@ import {
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { type FormEvent, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { DeckPicker } from '../components/poker/deck-picker.tsx'
 import { HomeArt } from '../components/poker/home-art.tsx'
-import { ModePicker } from '../components/poker/mode-picker.tsx'
+import { ComingSoonBadge, ModePicker } from '../components/poker/mode-picker.tsx'
 import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
 import { RetroTemplatePicker } from '../components/retro/retro-template-picker.tsx'
 import { Button } from '../components/ui/button.tsx'
@@ -33,7 +33,12 @@ export function HomeRoute() {
   const navigate = useNavigate()
   const createRoom = useRoomStore((state) => state.createRoom)
   const createRetroRoom = useRoomStore((state) => state.createRetroRoom)
-  const [kind, setKind] = useState<RoomKind>('poker')
+  const [searchParams] = useSearchParams()
+  const [previewModes] = useState(
+    () =>
+      new Set(searchParams.getAll('preview').filter((mode): mode is RoomKind => mode === 'poker')),
+  )
+  const [kind, setKind] = useState<RoomKind>('retro')
   const [templateId, setTemplateId] = useState<RetroTemplateId>(DEFAULT_RETRO_TEMPLATE_ID)
   const [initialPreferences] = useState(loadRoomPreferences)
   const [name, setName] = useState(initialPreferences.name)
@@ -133,7 +138,7 @@ export function HomeRoute() {
                 type="password"
               />
             )}
-            <ModePicker value={kind} onChange={setKind} />
+            <ModePicker value={kind} onChange={setKind} previewModes={previewModes} />
             {kind === 'poker' && <DeckPicker value={deck} onChange={setDeck} />}
             {kind === 'retro' && (
               <RetroTemplatePicker value={templateId} onChange={setTemplateId} />
@@ -172,9 +177,10 @@ export function HomeRoute() {
                   : copy.home.create}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
-            <Link to="/team" className="text-[0.8125rem] underline">
+            <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
               {copy.team.createTitle}
-            </Link>
+              <ComingSoonBadge />
+            </p>
             <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
               <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
               {kind === 'retro' ? copy.modes.retroNote : copy.home.note}

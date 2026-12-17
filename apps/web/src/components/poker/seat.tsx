@@ -3,14 +3,27 @@ import { Check, Crown, UserX, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
+import type { SeatSide } from '../../lib/seat-layout.ts'
 import { Avatar } from '../ui/avatar.tsx'
 import { PlayingCard } from './playing-card.tsx'
 
 export type ExtremeKind = 'lowest' | 'highest' | null
 
+const SIDE_LAYOUT: Record<SeatSide, string> = {
+  bottom: 'flex-col',
+  top: 'flex-col-reverse',
+  left: 'flex-row-reverse',
+  right: 'flex-row',
+}
+
+const SEAT_ACTION_CLASSES =
+  'inline-flex size-11 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground'
+
 interface SeatProps {
   participant: ParticipantView
   index: number
+  side?: SeatSide
+  compact?: boolean
   isViewer: boolean
   isFacilitator: boolean
   vote: string | undefined
@@ -82,6 +95,8 @@ function SeatCard({
 export function Seat({
   participant,
   index,
+  side = 'bottom',
+  compact = false,
   isViewer,
   isFacilitator,
   vote,
@@ -97,12 +112,12 @@ export function Seat({
 
   return (
     <motion.div
-      className="flex w-28 flex-col items-center text-center"
+      className={`flex items-center gap-2 text-center ${SIDE_LAYOUT[side]}`}
       initial={{ opacity: 0, y: reduced ? 0 : 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: reduced ? 0 : index * 0.08 }}
     >
-      <div className="flex h-14 items-end">
+      <div className="flex h-14 w-10 shrink-0 items-end">
         <AnimatePresence initial={false}>
           {showCard && (
             <SeatCard
@@ -116,49 +131,57 @@ export function Seat({
           )}
         </AnimatePresence>
       </div>
-      <div className="relative mt-2 size-11">
-        <Avatar seed={participant.avatarSeed} size="medium" dimmed={!participant.connected} />
-        {participant.hasVoted && (
-          <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border-2 border-table bg-primary text-primary-foreground">
-            <Check className="size-3" strokeWidth={3} aria-hidden="true" />
-          </span>
+      <div className={`flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
+        <div className="relative size-11">
+          <Avatar seed={participant.avatarSeed} size="medium" dimmed={!participant.connected} />
+          {participant.hasVoted && (
+            <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border-2 border-table bg-primary text-primary-foreground">
+              <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+            </span>
+          )}
+        </div>
+        <span className="mt-1 max-w-full truncate text-[0.8125rem] font-medium">
+          {participant.name}
+          {isViewer && (
+            <span className="font-normal text-muted-foreground"> ({copy.seat.you})</span>
+          )}
+        </span>
+        <span
+          className={`flex items-center gap-1 font-mono text-xs ${
+            participant.connected && participant.hasVoted ? 'text-primary' : 'text-muted-foreground'
+          }`}
+        >
+          {!participant.connected && <WifiOff className="size-3" aria-hidden="true" />}
+          {statusOf(participant, copy)}
+        </span>
+        {tag && <span className="font-mono text-xs text-olive">{tag}</span>}
+        {(onMakeFacilitator || onRemove) && (
+          <div className="flex items-center">
+            {onMakeFacilitator && (
+              <button
+                type="button"
+                onClick={onMakeFacilitator}
+                aria-label={copy.seat.makeFacilitatorFor(participant.name)}
+                title={copy.seat.makeFacilitator}
+                className={SEAT_ACTION_CLASSES}
+              >
+                <Crown className="size-3.5" aria-hidden="true" />
+              </button>
+            )}
+            {onRemove && (
+              <button
+                type="button"
+                onClick={onRemove}
+                aria-label={copy.seat.removeFor(participant.name)}
+                title={copy.seat.remove}
+                className={SEAT_ACTION_CLASSES}
+              >
+                <UserX className="size-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         )}
       </div>
-      <span className="mt-1 max-w-full truncate text-[0.8125rem] font-medium">
-        {participant.name}
-        {isViewer && <span className="font-normal text-muted-foreground"> ({copy.seat.you})</span>}
-      </span>
-      <span
-        className={`flex items-center gap-1 font-mono text-xs ${
-          participant.connected && participant.hasVoted ? 'text-primary' : 'text-muted-foreground'
-        }`}
-      >
-        {!participant.connected && <WifiOff className="size-3" aria-hidden="true" />}
-        {statusOf(participant, copy)}
-      </span>
-      {tag && <span className="font-mono text-xs text-olive">{tag}</span>}
-      {onMakeFacilitator && (
-        <button
-          type="button"
-          onClick={onMakeFacilitator}
-          aria-label={copy.seat.makeFacilitatorFor(participant.name)}
-          className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          <Crown className="size-3.5" aria-hidden="true" />
-          {copy.seat.makeFacilitator}
-        </button>
-      )}
-      {onRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={copy.seat.removeFor(participant.name)}
-          className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          <UserX className="size-3.5" aria-hidden="true" />
-          {copy.seat.remove}
-        </button>
-      )}
       {revealed && vote && <span className="sr-only">{`${participant.name}: ${vote}`}</span>}
     </motion.div>
   )
