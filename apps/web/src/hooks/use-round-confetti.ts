@@ -22,7 +22,6 @@ function fireConsensus(confetti: ConfettiModule): void {
   })
 }
 
-// Cannons from both sides, a few times in a row.
 function fireUnanimous(confetti: ConfettiModule, timers: number[]): void {
   const colors = readConfettiColors()
   for (let burst = 0; burst < UNANIMOUS_BURST_COUNT; burst += 1) {
@@ -44,7 +43,6 @@ function fireUnanimous(confetti: ConfettiModule, timers: number[]): void {
   }
 }
 
-// Question marks drifting down from the top.
 function fireNobodyKnows(confetti: ConfettiModule): void {
   let questionMark: ReturnType<ConfettiModule['shapeFromText']>
   try {
