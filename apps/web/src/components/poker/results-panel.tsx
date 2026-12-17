@@ -1,5 +1,11 @@
 import NumberFlow from '@number-flow/react'
-import { deckIsNumeric, easterEggOfRevealedRound, type RevealedRoomView } from '@sprintkit/shared'
+import {
+  COFFEE_CARD,
+  deckIsNumeric,
+  easterEggOfRevealedRound,
+  type RevealedRoomView,
+} from '@sprintkit/shared'
+import { Coffee } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
 import { EmptyTableIllustration } from './illustrations.tsx'
@@ -104,9 +110,15 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
                   <li
                     key={entry.card}
                     className="mt-3 grid list-none grid-cols-[2rem_1fr_1.5rem] items-center gap-3 font-mono text-xs"
-                    aria-label={`${entry.card}: ${copy.results.voteCount(entry.count)}`}
+                    aria-label={`${entry.card === COFFEE_CARD ? copy.results.coffeeBreak : entry.card}: ${copy.results.voteCount(entry.count)}`}
                   >
-                    <span>{entry.card}</span>
+                    <span aria-hidden="true">
+                      {entry.card === COFFEE_CARD ? (
+                        <Coffee className="size-4" strokeWidth={1.5} />
+                      ) : (
+                        entry.card
+                      )}
+                    </span>
                     <span className="h-2 overflow-hidden rounded-sm bg-muted">
                       <motion.span
                         className={`block h-full origin-left rounded-sm ${index % 2 === 0 ? 'bg-primary' : 'bg-olive'}`}

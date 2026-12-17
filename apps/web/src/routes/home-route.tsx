@@ -3,7 +3,6 @@ import {
   customCardsSchema,
   type Deck,
   MIN_CUSTOM_CARDS,
-  parseCustomCards,
   type RoomKind,
 } from '@sprintkit/shared'
 import { ArrowRight, Sparkles } from 'lucide-react'
@@ -16,6 +15,7 @@ import { ComingSoonBadge, ModePicker } from '../components/poker/mode-picker.tsx
 import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
 import { RetroTemplatePicker } from '../components/retro/retro-template-picker.tsx'
 import { Button } from '../components/ui/button.tsx'
+import { CardListField } from '../components/ui/card-list-field.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
 import { useCopy, useLanguage } from '../hooks/use-copy.ts'
 import {
@@ -43,7 +43,7 @@ export function HomeRoute() {
   const [initialPreferences] = useState(loadRoomPreferences)
   const [name, setName] = useState(initialPreferences.name)
   const [deck, setDeck] = useState<Deck>(initialPreferences.deck)
-  const [customCardsText, setCustomCardsText] = useState(initialPreferences.customCards)
+  const [customCards, setCustomCards] = useState(initialPreferences.customCards)
   const [customCardsError, setCustomCardsError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -62,19 +62,12 @@ export function HomeRoute() {
     setAccessCodeError(null)
     setCustomCardsError(null)
 
-    const customCards = parseCustomCards(customCardsText)
     if (
       kind === 'poker' &&
       deck === 'custom' &&
       !customCardsSchema.safeParse(customCards).success
     ) {
-      setCustomCardsError(
-        copy.home.customCardsInvalid(
-          MIN_CUSTOM_CARDS,
-          CUSTOM_CARD_RULES.maxCards,
-          CUSTOM_CARD_RULES.maxLength,
-        ),
-      )
+      setCustomCardsError(copy.home.customCardsInvalid(MIN_CUSTOM_CARDS))
       return
     }
 
@@ -85,7 +78,7 @@ export function HomeRoute() {
         : await createRoom(name.trim(), deck, customCards, accessCode)
     setCreating(false)
     if (result.ok) {
-      saveRoomPreferences({ deck, name: name.trim(), customCards: customCardsText })
+      saveRoomPreferences({ deck, name: name.trim(), customCards })
       await navigate(`/r/${result.roomId}`)
     } else if (result.error === 'UNAUTHORIZED') {
       setAccessCodeError(needsAccessCode ? copy.home.accessCodeWrong : copy.home.accessCodeRequired)
@@ -145,14 +138,16 @@ export function HomeRoute() {
             )}
             {kind === 'poker' && deck === 'custom' && (
               <div>
-                <NameField
+                <CardListField
                   label={copy.home.customCardsLabel}
-                  value={customCardsText}
-                  onChange={setCustomCardsText}
-                  placeholder={copy.home.customCardsPlaceholder}
+                  cards={customCards}
+                  onChange={(next) => {
+                    setCustomCards(next)
+                    setCustomCardsError(null)
+                  }}
+                  maxCards={CUSTOM_CARD_RULES.maxCards}
+                  maxLength={CUSTOM_CARD_RULES.maxLength}
                   error={customCardsError}
-                  autoComplete="off"
-                  maxLength={200}
                 />
                 <p className="mt-2 text-[0.8125rem] text-muted-foreground">
                   {copy.home.customCardsHint(

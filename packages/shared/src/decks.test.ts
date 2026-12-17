@@ -131,12 +131,17 @@ describe('detectRoundEasterEgg', () => {
   })
 
   it('flags "nobody knows" when everyone picks a card without a size', () => {
-    expect(detectRoundEasterEgg(fibonacci, { a: '?', b: '☕' }, 2)).toBe('nobody-knows')
     expect(detectRoundEasterEgg(fibonacci, { a: '?', b: '?' }, 2)).toBe('nobody-knows')
     expect(detectRoundEasterEgg(['1', '2', 'nope', 'idk'], { a: 'nope', b: 'idk' }, 2)).toBe(
       'nobody-knows',
     )
-    expect(detectRoundEasterEgg(tshirt, { a: '?', b: '☕' }, 2)).toBe('nobody-knows')
+    expect(detectRoundEasterEgg(tshirt, { a: '?', b: '?' }, 2)).toBe('nobody-knows')
+  })
+
+  it('does not take the coffee break as "not knowing"', () => {
+    expect(detectRoundEasterEgg(fibonacci, { a: '?', b: '☕' }, 2)).toBeNull()
+    expect(detectRoundEasterEgg(tshirt, { a: '?', b: '☕' }, 2)).toBeNull()
+    expect(detectRoundEasterEgg(fibonacci, { a: '☕', b: '☕' }, 2)).toBe('unanimous')
   })
 
   it('does nothing with fewer than two votes or mixed votes', () => {

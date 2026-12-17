@@ -31,6 +31,33 @@ try {
     (await guest.getByRole('button', { name: 'Revelar cartas' }).count()) === 0,
   )
 
+  const avatarSources = (page) =>
+    page.locator('img[alt=""]').evaluateAll((images) => images.map((image) => image.src).join())
+  const avatarsSeenByGuest = await avatarSources(guest)
+  await host.getByRole('button', { name: 'New face' }).click()
+  await guest.waitForFunction(
+    (before) =>
+      [...document.querySelectorAll('img[alt=""]')].map((image) => image.src).join() !== before,
+    avatarsSeenByGuest,
+    { timeout: 5000 },
+  )
+  check('clicking your own avatar draws a new one for everybody', true)
+  check(
+    'only your own avatar is clickable',
+    (await guest.getByRole('button', { name: 'Novo rosto' }).count()) === 1,
+  )
+
+  const revealButton = host.getByRole('button', { name: /Reveal cards|Waiting for votes/ })
+  const revealYBeforeTimer = (await revealButton.boundingBox()).y
+  await host.getByRole('button', { name: 'Timer', exact: true }).click()
+  await host.getByRole('button', { name: '1 min' }).click()
+  await host.getByRole('button', { name: 'Stop the timer' }).waitFor()
+  check(
+    'starting the timer does not move the reveal button',
+    (await revealButton.boundingBox()).y === revealYBeforeTimer,
+  )
+  await host.getByRole('button', { name: 'Stop the timer' }).click()
+
   await host.getByRole('button', { name: 'Vote 5' }).click()
   await guest.keyboard.press('3')
   await host.getByText('2/2 voted').waitFor()
@@ -52,6 +79,27 @@ try {
   check(
     'Ana no longer sees them',
     (await host.getByRole('button', { name: 'New round' }).count()) === 0,
+  )
+
+  const custom = await (await browser.newContext({ locale: 'en-US' })).newPage()
+  await custom.goto(baseUrl)
+  await custom.getByLabel('Your name').fill('Caio')
+  await custom.getByText('Custom', { exact: true }).click()
+  const cardsField = custom.getByLabel('Your cards')
+  await cardsField.fill('3, 6 9;12 6 ')
+  await custom.getByRole('button', { name: 'Add the "?" card' }).click()
+  await custom.getByRole('button', { name: 'Add the coffee break card' }).click()
+  await custom.getByRole('button', { name: 'Remove card 6' }).click()
+  check(
+    'the custom deck becomes one chip per card, without duplicates',
+    (await custom.locator('ul button[aria-label^="Remove card"]').count()) === 5,
+  )
+  await custom.getByRole('button', { name: 'Create a room' }).click()
+  await custom.waitForURL(/\/r\//)
+  await custom.getByRole('button', { name: 'Vote 12' }).waitFor()
+  check(
+    'the room deck is the chips, in order',
+    (await custom.getByRole('button', { name: /^Vote / }).count()) === 5,
   )
 } catch (error) {
   console.log(`FAIL unexpected: ${error.message.split('\n')[0]}`)
