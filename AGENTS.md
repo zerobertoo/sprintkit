@@ -10,7 +10,7 @@ Guidance for AI coding assistants working on SprintKit. Humans should start with
 
 ## Commands
 
-Node.js 26 and pnpm 12 (see `.nvmrc` and `packageManager`).
+Use the Node.js version in `.nvmrc` and the pnpm version in `packageManager` (`package.json`).
 
 | Command | What it does |
 | --- | --- |
@@ -41,4 +41,12 @@ Run `pnpm lint`, `pnpm typecheck` and `pnpm test` before proposing a change.
 
 ## Design skill
 
-Interface work in this repository is set up for the [Impeccable](https://impeccable.style) skill, which reads `DESIGN.md` and `PRODUCT.md`. The skill itself is not committed: each developer installs it for their own tool, see "Working with AI assistants" in `CONTRIBUTING.md`.
+Interface work in this repository is set up for the [Impeccable](https://impeccable.style) skill, which reads `DESIGN.md` and `PRODUCT.md`. The skill itself is not committed: each developer installs it for their own tool.
+
+If you are about to do interface work and the skill is not available in your tool, tell the developer and suggest installing it, instead of continuing without it:
+
+```sh
+npx impeccable install --project
+```
+
+Do not run the installer on your own and do not commit what it creates. More in "Working with AI assistants" in `CONTRIBUTING.md`.

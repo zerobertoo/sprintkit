@@ -36,7 +36,7 @@ Interface work is set up for the [Impeccable](https://impeccable.style) skill, w
 npx impeccable install --project
 ```
 
-Run it without `--providers` to pick your tool, or see `npx impeccable install --help`. `npx impeccable update` brings the skill up to date. The folders it creates are listed in `.gitignore`, so they never end up in a commit.
+Run it without `--providers` to pick your tool, or see `npx impeccable install --help`. `npx impeccable update` brings the skill up to date. The folders it creates for Claude Code, GitHub Copilot and the generic `.agents` layout are listed in `.gitignore`. If you use another tool, check `git status` after installing and do not commit what the installer created.
 
 ## Guidelines
 

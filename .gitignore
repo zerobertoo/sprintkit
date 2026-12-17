@@ -8,8 +8,9 @@ dist/
 
 # Installed per developer by `npx impeccable install --project`, see CONTRIBUTING.md
 .impeccable/
-.agents/skills/
-.claude/skills/
-.github/skills/
+.agents/skills/impeccable/
+.claude/skills/impeccable/
+.claude/agents/impeccable-*
+.github/skills/impeccable/
 .github/agents/impeccable-*
 .github/hooks/impeccable.json
