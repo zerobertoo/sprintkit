@@ -5,3 +5,11 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Installed per developer by `npx impeccable install --project`, see CONTRIBUTING.md
+.impeccable/
+.agents/skills/
+.claude/skills/
+.github/skills/
+.github/agents/impeccable-*
+.github/hooks/impeccable.json

@@ -26,6 +26,18 @@ pnpm test:e2e
 
 The browser test needs the app built first. It starts the server on a free port and drives two real browsers, so it also covers the Socket.IO flow that unit tests cannot.
 
+## Working with AI assistants
+
+[`AGENTS.md`](AGENTS.md) gives AI coding assistants the commands, the layout and the rules that must hold. The design system they should follow is [`DESIGN.md`](DESIGN.md), with the product context in [`PRODUCT.md`](PRODUCT.md).
+
+Interface work is set up for the [Impeccable](https://impeccable.style) skill, which reads those two files. It is not committed to the repository, because every tool reads skills from a different folder (`.claude`, `.github`, `.agents`...) and its installer also adds a hook that runs a script on every edit, which should be a choice of each developer and not something a pull request can change. Install it for the tool you use:
+
+```sh
+npx impeccable install --project
+```
+
+Run it without `--providers` to pick your tool, or see `npx impeccable install --help`. `npx impeccable update` brings the skill up to date. The folders it creates are listed in `.gitignore`, so they never end up in a commit.
+
 ## Guidelines
 
 - **Commits** follow [Conventional Commits](https://www.conventionalcommits.org/) in English, for example `feat(room): add vote reveal`.
