@@ -6,6 +6,7 @@ import { DeckStrip } from '../components/poker/deck-strip.tsx'
 import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
 import { ResultsPanel } from '../components/poker/results-panel.tsx'
 import { RoomTable } from '../components/poker/room-table.tsx'
+import { RoundEasterEggOverlay } from '../components/poker/round-easter-egg-overlay.tsx'
 import { StatusScreen } from '../components/poker/status-screen.tsx'
 import { RetroRoomScreen } from '../components/retro/retro-room-screen.tsx'
 import { Button } from '../components/ui/button.tsx'
@@ -101,6 +102,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const consensus = revealedView?.results.consensus ?? false
   const easterEgg = revealedView ? easterEggOfRevealedRound(revealedView) : null
   useRoundConfetti(easterEgg, consensus, view.round, revealed, reduced)
+  const votedCards = revealedView ? Object.values(revealedView.votes) : []
 
   useEffect(() => {
     if (copyState === 'idle') return
@@ -182,6 +184,14 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
         />
       </main>
       <PageFooter backToHome />
+      <RoundEasterEggOverlay
+        easterEgg={easterEgg}
+        round={view.round}
+        active={revealed}
+        card={votedCards[0] ?? ''}
+        voters={votedCards.length}
+        reducedMotion={reduced}
+      />
     </div>
   )
 }
