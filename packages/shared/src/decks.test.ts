@@ -3,6 +3,7 @@ import {
   cardNumericValue,
   DECK_CARDS,
   deckIsNumeric,
+  detectRoundEasterEgg,
   isCardOfDeck,
   PRESET_DECKS,
   parseCustomCards,
@@ -108,5 +109,40 @@ describe('deckIsNumeric', () => {
     expect(deckIsNumeric(DECK_CARDS['modified-fibonacci'])).toBe(true)
     expect(deckIsNumeric(DECK_CARDS['powers-of-two'])).toBe(true)
     expect(deckIsNumeric(DECK_CARDS.tshirt)).toBe(false)
+  })
+})
+
+describe('detectRoundEasterEgg', () => {
+  const fibonacci = DECK_CARDS.fibonacci
+  const tshirt = DECK_CARDS.tshirt
+
+  it('flags unanimity when everyone picks the same card', () => {
+    expect(detectRoundEasterEgg(fibonacci, { a: '5', b: '5', c: '5' }, 3)).toBe('unanimous')
+    expect(detectRoundEasterEgg(tshirt, { a: 'M', b: 'M' }, 2)).toBe('unanimous')
+  })
+
+  it('ignores rounds where a connected participant has not voted', () => {
+    expect(detectRoundEasterEgg(fibonacci, { a: '5', b: '5' }, 10)).toBeNull()
+    expect(detectRoundEasterEgg(fibonacci, { a: '?', b: '?' }, 3)).toBeNull()
+  })
+
+  it('still counts the votes of people who left after voting', () => {
+    expect(detectRoundEasterEgg(fibonacci, { a: '5', b: '5', c: '5' }, 2)).toBe('unanimous')
+  })
+
+  it('flags "nobody knows" when everyone picks a card without a size', () => {
+    expect(detectRoundEasterEgg(fibonacci, { a: '?', b: '☕' }, 2)).toBe('nobody-knows')
+    expect(detectRoundEasterEgg(fibonacci, { a: '?', b: '?' }, 2)).toBe('nobody-knows')
+    expect(detectRoundEasterEgg(['1', '2', 'nope', 'idk'], { a: 'nope', b: 'idk' }, 2)).toBe(
+      'nobody-knows',
+    )
+    expect(detectRoundEasterEgg(tshirt, { a: '?', b: '☕' }, 2)).toBe('nobody-knows')
+  })
+
+  it('does nothing with fewer than two votes or mixed votes', () => {
+    expect(detectRoundEasterEgg(fibonacci, { a: '5' }, 1)).toBeNull()
+    expect(detectRoundEasterEgg(fibonacci, {}, 0)).toBeNull()
+    expect(detectRoundEasterEgg(fibonacci, { a: '5', b: '8' }, 2)).toBeNull()
+    expect(detectRoundEasterEgg(fibonacci, { a: '5', b: '?' }, 2)).toBeNull()
   })
 })

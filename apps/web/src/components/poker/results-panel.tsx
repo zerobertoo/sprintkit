@@ -1,5 +1,5 @@
 import NumberFlow from '@number-flow/react'
-import { deckIsNumeric, type RevealedRoomView } from '@sprintkit/shared'
+import { deckIsNumeric, easterEggOfRevealedRound, type RevealedRoomView } from '@sprintkit/shared'
 import { motion, useReducedMotion } from 'motion/react'
 import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
 import { EmptyTableIllustration } from './illustrations.tsx'
@@ -43,25 +43,37 @@ function Stat({ label, value }: { label: string; value: number | null }) {
   )
 }
 
+function describeVerdict(
+  view: RevealedRoomView | null,
+  copy: ReturnType<typeof useCopy>,
+): { title: string; detail: string } {
+  if (!view || view.results.distribution.length === 0) {
+    return { title: copy.results.noVotes, detail: copy.results.divergenceDetail }
+  }
+
+  const easterEgg = easterEggOfRevealedRound(view)
+  if (easterEgg === 'nobody-knows') {
+    return { title: copy.results.nobodyKnowsTitle, detail: copy.results.nobodyKnowsDetail }
+  }
+  if (easterEgg === 'unanimous') {
+    return { title: copy.room.consensus, detail: copy.results.unanimousDetail }
+  }
+  if (view.results.consensus) {
+    return { title: copy.room.consensus, detail: copy.results.consensusDetail }
+  }
+  return { title: copy.room.divergence, detail: copy.results.divergenceDetail }
+}
+
 export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
   const copy = useCopy()
   const reduced = useReducedMotion()
+  const { title: verdictTitle, detail: verdictDetail } = describeVerdict(view, copy)
 
   return (
     <aside className="border-t border-border py-6 min-[800px]:border-t-0 min-[800px]:border-l min-[800px]:py-0 min-[800px]:pl-8">
       {/* A short, stable announcement: the animated numbers below would be read out digit by digit. */}
       <p role="status" className="sr-only">
-        {view && revealed
-          ? `${
-              view.results.distribution.length === 0
-                ? copy.results.noVotes
-                : view.results.consensus
-                  ? copy.room.consensus
-                  : copy.room.divergence
-            }. ${
-              view.results.consensus ? copy.results.consensusDetail : copy.results.divergenceDetail
-            }`
-          : ''}
+        {view && revealed ? `${verdictTitle}. ${verdictDetail}` : ''}
       </p>
       {!view || !revealed ? (
         <EmptyResults />
@@ -74,18 +86,8 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
         >
           <div>
             <p className="font-mono text-xs text-muted-foreground">{copy.results.eyebrow}</p>
-            <h2 className="mt-3 font-serif text-2xl leading-tight">
-              {view.results.distribution.length === 0
-                ? copy.results.noVotes
-                : view.results.consensus
-                  ? copy.room.consensus
-                  : copy.room.divergence}
-            </h2>
-            <p className="mt-2 text-[0.8125rem] text-muted-foreground">
-              {view.results.consensus
-                ? copy.results.consensusDetail
-                : copy.results.divergenceDetail}
-            </p>
+            <h2 className="mt-3 font-serif text-2xl leading-tight">{verdictTitle}</h2>
+            <p className="mt-2 text-[0.8125rem] text-muted-foreground">{verdictDetail}</p>
             {deckIsNumeric(view.cards) && (
               <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-4">
                 <Stat label={copy.results.average} value={view.results.average} />

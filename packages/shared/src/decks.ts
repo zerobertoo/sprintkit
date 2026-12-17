@@ -1,4 +1,5 @@
 import { MAX_CARD_LENGTH, MAX_CUSTOM_CARDS } from './limits.ts'
+import type { RevealedRoomView } from './views.ts'
 
 export const COFFEE_CARD = '☕'
 export const UNSURE_CARD = '?'
@@ -50,6 +51,41 @@ export function cardNumericValue(card: string): number | null {
 // Only decks with numeric cards get an average and a median.
 export function deckIsNumeric(cards: readonly string[]): boolean {
   return cards.some((card) => cardNumericValue(card) !== null)
+}
+
+export type RoundEasterEgg = 'unanimous' | 'nobody-knows'
+
+const MIN_VOTES_FOR_EASTER_EGG = 2
+
+// In a numeric deck any card without a size is a "null" vote; in a text deck (T-shirt sizes,
+// custom words) only "?" and the coffee break are, otherwise every vote would count.
+function isNullVote(cards: readonly string[], card: string): boolean {
+  if (card === UNSURE_CARD || card === COFFEE_CARD) return true
+  return deckIsNumeric(cards) && cardNumericValue(card) === null
+}
+
+/**
+ * Detects the round's easter eggs: everybody on the same card, or everybody on a "null" card
+ * (nobody knows). Needs at least two votes and a vote from every connected participant, so an
+ * early reveal never counts as "everybody"; "nobody knows" wins when the shared card is itself null.
+ */
+export function detectRoundEasterEgg(
+  cards: readonly string[],
+  votes: Record<string, string>,
+  connectedParticipants: number,
+): RoundEasterEgg | null {
+  const cast = Object.values(votes)
+  if (cast.length < Math.max(MIN_VOTES_FOR_EASTER_EGG, connectedParticipants)) return null
+  if (cast.every((card) => isNullVote(cards, card))) return 'nobody-knows'
+  if (cast.every((card) => card === cast[0])) return 'unanimous'
+  return null
+}
+
+export function easterEggOfRevealedRound(
+  view: Pick<RevealedRoomView, 'cards' | 'votes' | 'participants'>,
+): RoundEasterEgg | null {
+  const connectedParticipants = view.participants.filter(({ connected }) => connected).length
+  return detectRoundEasterEgg(view.cards, view.votes, connectedParticipants)
 }
 
 /**

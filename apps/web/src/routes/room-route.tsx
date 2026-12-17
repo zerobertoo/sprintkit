@@ -1,4 +1,4 @@
-import type { PokerRoomView } from '@sprintkit/shared'
+import { easterEggOfRevealedRound, type PokerRoomView } from '@sprintkit/shared'
 import { useReducedMotion } from 'motion/react'
 import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -10,9 +10,9 @@ import { StatusScreen } from '../components/poker/status-screen.tsx'
 import { RetroRoomScreen } from '../components/retro/retro-room-screen.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
-import { useConsensusConfetti } from '../hooks/use-consensus-confetti.ts'
 import { useCopy } from '../hooks/use-copy.ts'
 import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
+import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
 import { findExtremeCards } from '../lib/round.ts'
 import { useRoomStore } from '../stores/room-store.ts'
 
@@ -99,7 +99,8 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const { countdown, revealed } = useRevealSequence(view.phase, view.round, reduced)
   const revealedView = view.phase === 'revealed' ? view : null
   const consensus = revealedView?.results.consensus ?? false
-  useConsensusConfetti(revealed && consensus, reduced)
+  const easterEgg = revealedView ? easterEggOfRevealedRound(revealedView) : null
+  useRoundConfetti(easterEgg, consensus, view.round, revealed, reduced)
 
   useEffect(() => {
     if (copyState === 'idle') return
