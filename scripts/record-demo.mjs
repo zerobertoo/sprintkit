@@ -93,13 +93,10 @@ try {
 
   // The guest shows the home page from the first frame, so the right half of the GIF is never blank.
   await guest.goto(baseUrl)
-  // Planning poker is "coming soon" on the home page; the preview flag unlocks it.
-  await host.goto(`${baseUrl}/?preview=poker`)
+  await host.goto(baseUrl)
   await pause(1500)
   await host.getByLabel('Your name').pressSequentially('Alice', { delay: typingDelayMs })
   await pause(500)
-  await host.getByRole('button', { name: 'Planning poker' }).click()
-  await pause(400)
   await host.getByRole('button', { name: 'Create a room' }).click()
   await host.waitForURL(/\/r\//)
   const roomUrl = host.url()
