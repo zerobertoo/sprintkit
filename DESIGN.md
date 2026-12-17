@@ -17,16 +17,16 @@ colors:
   olive: "#66723a"
   olive-foreground: "#fbfcf8"
   danger: "#b04838"
-  dark-background: "#101a13"
-  dark-surface: "#1d2921"
-  dark-foreground: "#e9ecdf"
-  dark-muted: "#1d261f"
-  dark-muted-foreground: "#97a191"
+  dark-background: "#151513"
+  dark-surface: "#21201e"
+  dark-foreground: "#ecebe4"
+  dark-muted: "#1b1b19"
+  dark-muted-foreground: "#9d9c94"
   dark-primary: "#7fae95"
   dark-primary-foreground: "#0a1d12"
-  dark-accent: "#254030"
-  dark-border: "#394237"
-  dark-border-strong: "#6b7868"
+  dark-accent: "#2a3a30"
+  dark-border: "#383733"
+  dark-border-strong: "#75746c"
   dark-table: "#1a2a20"
   dark-table-ring: "#2c3b31"
   dark-olive: "#969e66"
@@ -154,7 +154,7 @@ components:
 
 A planning meeting seen from above: a felt-green table on light paper, cards face down, and the small joy of everyone flipping at once. This is a tool (Operate mode), so the table organizes the task and the personality lives in the cards: the weight of the paper, the diamond-pattern back, the flip on reveal. Everything else stays quiet: small readable text, thin borders, nothing decorative for its own sake.
 
-The palette is felt green and paper, with olive as a second tone. Headings use a serif (a notebook voice), body text uses a sans, and anything that is a number, label or card value uses a monospace. The same structure holds in light and dark: dark is the table at night, not an inversion.
+The palette is felt green and paper, with olive as a second tone. Headings use a serif (a notebook voice), body text uses a sans, and anything that is a number, label or card value uses a monospace. The same structure holds in light and dark: dark is the table at night, not an inversion. In dark the room is a near-neutral warm graphite and only the felt, the primary and the olive stay green, so the green table is what stands out; a green-tinted page background made the whole screen look muddy.
 
 Motion is part of the product, not decoration: the owner asked for an interface that is lively and interactive. So every animation has a clear role (vote, reveal, result, reset, presence) with a beginning and an end. Nothing pulses or floats without reason once a round has started.
 
@@ -177,13 +177,13 @@ Felt green over paper, with olive and a pastel avatar set. Values are hex, norma
 - **Olive** (`#66723a`; dark `#969e66`): second accent. Alternating bars in the distribution and the outline on extreme cards in a divergent round. White text on it passes at 5.05:1. The reference used `#788445`, which only reaches 3.92:1.
 
 ### Neutral
-- **Paper** (`#f4f6f2`; dark `#101a13`): page background.
-- **Fresh Paper** (`#fdfefb`; dark `#1d2921`): cards, fields and raised surfaces.
-- **Forest Ink** (`#1a2b20`; dark `#e9ecdf`): primary text.
-- **Muted Moss** (`#5f685e`; dark `#97a191`): secondary text. Darkened from the reference (`#636c62`) so it also passes 4.5:1 on `muted`.
-- **Mist Green** (`#d2eada`; dark `#254030`): selected-option and hover background.
-- **Paper Line** (`#cfd6c9`; dark `#394237`): dividers and decorative borders.
-- **Firm Line** (`#7d897a`; dark `#6b7868`): border of fields and controls, where the outline is the only visual cue. New token: the reference border reaches only 1.37:1 and would fail the 3:1 requirement.
+- **Paper** (`#f4f6f2`; dark `#151513`): page background.
+- **Fresh Paper** (`#fdfefb`; dark `#21201e`): cards, fields and raised surfaces.
+- **Forest Ink** (`#1a2b20`; dark `#ecebe4`): primary text.
+- **Muted Moss** (`#5f685e`; dark `#9d9c94`): secondary text. Darkened from the reference (`#636c62`) so it also passes 4.5:1 on `muted`.
+- **Mist Green** (`#d2eada`; dark `#2a3a30`): selected-option and hover background.
+- **Paper Line** (`#cfd6c9`; dark `#383733`): dividers and decorative borders.
+- **Firm Line** (`#7d897a`; dark `#75746c`): border of fields and controls, where the outline is the only visual cue. New token: the reference border reaches only 1.37:1 and would fail the 3:1 requirement.
 - **Felt** (`#c9dfc5`, lit `#dcecd8` at the center, `#b2ceae` at the edge; dark `#1a2a20`, `#23392b`, `#121d16`): the table, lit from above with a faint grain.
 - **Rail** (walnut `#8d7053` → `#6f5640` → `#54412f`; dark `#4d3c2c` → `#3a2d21` → `#291f17`): the padded wooden edge around the felt, the only warm tone in the room.
 

@@ -39,14 +39,14 @@
     --primary: #65b694;
     --primary-hover: #7cc7a6;
     --primary-foreground: #0a1d12;
-    --background: #101a13;
-    --surface: #1d2921;
-    --foreground: #e9ecdf;
-    --muted-foreground: #97a191;
-    --border: #394237;
-    --border-strong: #6b7868;
-    --accent: #254030;
-    --shadow-card: 0 18px 38px -12px rgb(5 14 8 / 0.5);
+    --background: #151513;
+    --surface: #21201e;
+    --foreground: #ecebe4;
+    --muted-foreground: #9d9c94;
+    --border: #383733;
+    --border-strong: #75746c;
+    --accent: #2a3a30;
+    --shadow-card: 0 18px 38px -12px rgb(0 0 0 / 0.5);
   }
 }
 
