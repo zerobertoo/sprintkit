@@ -10,7 +10,7 @@ const outputPath = resolve(process.argv[2] ?? 'docs/demo.gif')
 const port = 3217
 const baseUrl = `http://127.0.0.1:${port}`
 // Tall enough for the whole room (table and deck) to fit without scrolling.
-const viewport = { width: 800, height: 980 }
+const viewport = { width: 800, height: 1300 }
 const gifWidth = 1000
 const framesPerSecond = 10
 const typingDelayMs = 90
