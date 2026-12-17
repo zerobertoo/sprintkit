@@ -5,13 +5,13 @@ import { useCopy } from '../../hooks/use-copy.ts'
 interface ModePickerProps {
   value: RoomKind
   onChange: (kind: RoomKind) => void
-  // Unlocks coming-soon modes, e.g. through ?preview=poker for testing.
+  // Unlocks coming-soon modes, e.g. through ?preview=retro for testing.
   previewModes?: ReadonlySet<RoomKind>
 }
 
 const MODE_ICONS = { poker: Spade, retro: ClipboardList } as const
 
-export const COMING_SOON_MODES: ReadonlySet<RoomKind> = new Set(['poker'])
+export const COMING_SOON_MODES: ReadonlySet<RoomKind> = new Set(['retro'])
 
 // Toggle buttons rather than a native select or radio: same look and behavior on every system.
 export function ModePicker({ value, onChange, previewModes }: ModePickerProps) {
@@ -20,7 +20,7 @@ export function ModePicker({ value, onChange, previewModes }: ModePickerProps) {
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="mb-2 p-0 text-[0.8125rem] font-medium">{copy.modes.label}</legend>
       <div className="grid grid-cols-2 gap-2">
-        {(['retro', 'poker'] as const).map((kind) => {
+        {(['poker', 'retro'] as const).map((kind) => {
           const selected = kind === value
           const comingSoon = COMING_SOON_MODES.has(kind) && !previewModes?.has(kind)
           const Icon = MODE_ICONS[kind]

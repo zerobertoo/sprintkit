@@ -15,10 +15,8 @@ try {
   const host = await (await browser.newContext({ locale: 'en-US' })).newPage()
   const guest = await (await browser.newContext({ locale: 'pt-BR' })).newPage()
 
-  // Planning poker is "coming soon" on the home page; the preview flag unlocks it.
-  await host.goto(`${baseUrl}/?preview=poker`)
+  await host.goto(baseUrl)
   await host.getByLabel('Your name').fill('Ana')
-  await host.getByRole('button', { name: 'Planning poker' }).click()
   await host.getByRole('button', { name: 'Create a room' }).click()
   await host.waitForURL(/\/r\//)
 

@@ -36,9 +36,9 @@ export function HomeRoute() {
   const [searchParams] = useSearchParams()
   const [previewModes] = useState(
     () =>
-      new Set(searchParams.getAll('preview').filter((mode): mode is RoomKind => mode === 'poker')),
+      new Set(searchParams.getAll('preview').filter((mode): mode is RoomKind => mode === 'retro')),
   )
-  const [kind, setKind] = useState<RoomKind>('retro')
+  const [kind, setKind] = useState<RoomKind>('poker')
   const [templateId, setTemplateId] = useState<RetroTemplateId>(DEFAULT_RETRO_TEMPLATE_ID)
   const [initialPreferences] = useState(loadRoomPreferences)
   const [name, setName] = useState(initialPreferences.name)
