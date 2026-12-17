@@ -32,6 +32,7 @@ export const en = {
     poker: 'Planning poker',
     retro: 'Retrospective',
     createRetro: 'Create a retrospective',
+    comingSoon: 'Coming soon',
     retroNote:
       'You will be the facilitator. Everyone writes short cards, then picks what to talk about.',
   },

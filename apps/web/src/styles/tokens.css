@@ -39,8 +39,15 @@
   --accent: #d2eada;
   --border: #cfd6c9;
   --border-strong: #7d897a;
-  --table: #d3e5d1;
+  --table: #c9dfc5;
+  --table-lit: #dcecd8;
+  --table-edge: #b2ceae;
   --table-ring: #b4d1b6;
+  --table-line: rgb(255 255 255 / 0.5);
+  --table-rail-top: #8d7053;
+  --table-rail: #6f5640;
+  --table-rail-bottom: #54412f;
+  --felt-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --olive: #66723a;
   --olive-foreground: #fbfcf8;
   --danger: #b04838;
@@ -58,13 +65,15 @@
   --note-blue: #bcd9ec;
   --shadow-card: 0 18px 38px -12px rgb(26 43 32 / 0.2), 0 3px 5px rgb(26 43 32 / 0.06);
   --shadow-small-card: 0 4px 12px rgb(26 43 32 / 0.08);
-  --shadow-table: inset 0 0 0 1px var(--table-ring), 0 12px 35px -25px rgb(30 55 38 / 0.3);
+  --shadow-table:
+    inset 0 3px 12px rgb(30 45 30 / 0.28), 0 22px 40px -20px rgb(45 32 20 / 0.45),
+    0 4px 8px -4px rgb(45 32 20 / 0.3);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --primary: #65b694;
-  --primary-hover: #7cc7a6;
+  --primary: #7fae95;
+  --primary-hover: #93bfa8;
   --primary-foreground: #0a1d12;
   --background: #101a13;
   --surface: #1d2921;
@@ -74,14 +83,22 @@
   --accent: #254030;
   --border: #394237;
   --border-strong: #6b7868;
-  --table: #1c3323;
-  --table-ring: #32503d;
+  --table: #1a2a20;
+  --table-lit: #23392b;
+  --table-edge: #121d16;
+  --table-ring: #2c3b31;
+  --table-line: rgb(233 236 223 / 0.12);
+  --table-rail-top: #4d3c2c;
+  --table-rail: #3a2d21;
+  --table-rail-bottom: #291f17;
   --olive: #969e66;
   --olive-foreground: #181a07;
   --danger: #e0796a;
   --shadow-card: 0 18px 38px -12px rgb(5 14 8 / 0.5);
   --shadow-small-card: 0 4px 12px rgb(5 14 8 / 0.4);
-  --shadow-table: inset 0 0 0 1px var(--table-ring), 0 12px 35px -25px rgb(0 0 0 / 0.5);
+  --shadow-table:
+    inset 0 3px 14px rgb(0 0 0 / 0.5), 0 24px 44px -20px rgb(0 0 0 / 0.7),
+    0 4px 8px -4px rgb(0 0 0 / 0.5);
 }
 
 @theme inline {

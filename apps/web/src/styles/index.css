@@ -148,16 +148,35 @@
     background: var(--primary);
   }
 
+  /* Felt lit from above, inside a padded wooden rail (the border-box layer). */
   .table-surface {
-    background: var(--table);
+    position: relative;
+    border: 14px solid transparent;
+    background:
+      var(--felt-grain) padding-box,
+      radial-gradient(
+        120% 90% at 50% 35%,
+        var(--table-lit) 0%,
+        var(--table) 55%,
+        var(--table-edge) 100%
+      )
+      padding-box,
+      linear-gradient(
+        180deg,
+        var(--table-rail-top),
+        var(--table-rail) 45%,
+        var(--table-rail-bottom)
+      )
+      border-box;
     box-shadow: var(--shadow-table);
   }
 
+  /* Inset matches the rail width so the printed line sits on the felt, not on the wood. */
   .table-surface::before {
     content: '';
     position: absolute;
-    inset: 12px;
-    border: 1px dashed var(--table-ring);
+    inset: 14px;
+    border: 1px solid var(--table-line);
     border-radius: inherit;
     pointer-events: none;
   }

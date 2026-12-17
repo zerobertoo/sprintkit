@@ -12,7 +12,7 @@ colors:
   accent: "#d2eada"
   border: "#cfd6c9"
   border-strong: "#7d897a"
-  table: "#d3e5d1"
+  table: "#c9dfc5"
   table-ring: "#b4d1b6"
   olive: "#66723a"
   olive-foreground: "#fbfcf8"
@@ -22,13 +22,13 @@ colors:
   dark-foreground: "#e9ecdf"
   dark-muted: "#1d261f"
   dark-muted-foreground: "#97a191"
-  dark-primary: "#65b694"
+  dark-primary: "#7fae95"
   dark-primary-foreground: "#0a1d12"
   dark-accent: "#254030"
   dark-border: "#394237"
   dark-border-strong: "#6b7868"
-  dark-table: "#1c3323"
-  dark-table-ring: "#32503d"
+  dark-table: "#1a2a20"
+  dark-table-ring: "#2c3b31"
   dark-olive: "#969e66"
   dark-olive-foreground: "#181a07"
   dark-danger: "#e0796a"
@@ -171,7 +171,7 @@ Motion is part of the product, not decoration: the owner asked for an interface 
 Felt green over paper, with olive and a pastel avatar set. Values are hex, normalized from the reference's `oklch` tokens. `#2f6f5e` and `#f4f6f2` come from the PRD and win over the reference.
 
 ### Primary
-- **Felt Green** (`#2f6f5e`; dark `#65b694`): primary button, card backs, selected card, focus, active status and text highlight. Rare by rule.
+- **Felt Green** (`#2f6f5e`; dark `#7fae95`): primary button, card backs, selected card, focus, active status and text highlight. Rare by rule.
 
 ### Secondary
 - **Olive** (`#66723a`; dark `#969e66`): second accent. Alternating bars in the distribution and the outline on extreme cards in a divergent round. White text on it passes at 5.05:1. The reference used `#788445`, which only reaches 3.92:1.
@@ -184,7 +184,8 @@ Felt green over paper, with olive and a pastel avatar set. Values are hex, norma
 - **Mist Green** (`#d2eada`; dark `#254030`): selected-option and hover background.
 - **Paper Line** (`#cfd6c9`; dark `#394237`): dividers and decorative borders.
 - **Firm Line** (`#7d897a`; dark `#6b7868`): border of fields and controls, where the outline is the only visual cue. New token: the reference border reaches only 1.37:1 and would fail the 3:1 requirement.
-- **Felt** (`#d3e5d1`, ring `#b4d1b6`; dark `#1c3323`, ring `#32503d`): the table.
+- **Felt** (`#c9dfc5`, lit `#dcecd8` at the center, `#b2ceae` at the edge; dark `#1a2a20`, `#23392b`, `#121d16`): the table, lit from above with a faint grain.
+- **Rail** (walnut `#8d7053` → `#6f5640` → `#54412f`; dark `#4d3c2c` → `#3a2d21` → `#291f17`): the padded wooden edge around the felt, the only warm tone in the room.
 
 ### Feedback
 - **Terracotta** (`#b04838`; dark `#e0796a`): error. The reference has no error styling beyond generic toasts.
@@ -226,7 +227,7 @@ A container up to 1200px with 24px gutters on phones (narrower side margins at i
 
 - **Home:** two columns (copy and form on the left, card art on the right) from 800px; a single column below, with the art after the form.
 - **Room:** table on the left and results panel on the right (from 800px); stacked on phones. The deck is a strip at the bottom of the room.
-- **Participants:** the oval table seats up to about 8 people around it. Beyond that, seats become an ordered grid of cards inside the table itself, which supports the PRD's 30 without breaking the metaphor. The reference has only 6 fixed seats at hand-written positions; that does not scale and must not be copied.
+- **Participants:** seats sit on four sides of the table: the viewer in the middle of the bottom, the ends take up to 3 each (4 from 16 people) and the long sides share the rest, clockwise; the table grows with the rows. From 9 people seats get narrower, so up to 18 still fit around it on desktop. When the measured width cannot fit them (phones, narrow windows, more than 18 people), seats become an ordered grid inside the table itself, which supports the PRD's 30 without breaking the metaphor. Each seat's card always faces the table. The reference has only 6 fixed seats at hand-written positions; that does not scale and must not be copied.
 - **Phone:** the deck wraps into rows rather than a fan; each card has a touch target of at least 44px.
 - **Breakpoints:** 480, 800 and 1100px.
 
@@ -240,14 +241,14 @@ Hybrid: the page is flat (tonal, with a thin `border`) and only the card gets a 
 ### Shadow Vocabulary
 - **Card** (`box-shadow: 0 18px 38px -12px oklch(0.27 0.03 155 / 0.2), 0 3px 5px oklch(0.27 0.03 155 / 0.06)`; dark `0 18px 38px -12px oklch(0.08 0.02 155 / 0.5)`): large home cards.
 - **Small card** (`box-shadow: 0 4px 12px oklch(0.27 0.03 155 / 0.08)`): deck cards, votes at seats, retrospective cards, the primary button, and the small popovers and floating button that sit above the page (timer, presence list, room menu, throws).
-- **Table** (`box-shadow: inset 0 0 0 1px {table-ring}, 0 12px 35px -25px oklch(0.3 0.06 155 / 0.3)`): the felt, which seats the participants in poker and holds the columns of the retrospective.
+- **Table** (inset shadow under the rail plus a soft warm drop shadow): the felt sits slightly below a 14px wooden rail, which seats the participants in poker and holds the columns of the retrospective.
 
 ### Named Rules
 **The Flat By Default Rule.** Panels, header, fields and results are flat. If it is not a card or the table, it has no shadow.
 
 ## Shapes
 
-Soft, short corners: 4px on badges, 8px on buttons, fields and cards, a full circle only on avatars and the theme button. The table is a stadium shape (125px corners) with a dashed inner line 12px in. The reference declares `radius-lg` and `radius-xl` as 8px and `radius-md` as 6px, yet mixes 3, 4, 5, 6 and 8px across components; the scale is reduced to three steps (4, 8, full).
+Soft, short corners: 4px on badges, 8px on buttons, fields and cards, a full circle only on avatars and the theme button. The table is a stadium shape (125px corners; 4rem when the ends hold more than one seat) with a thin printed line 14px inside the felt. The reference declares `radius-lg` and `radius-xl` as 8px and `radius-md` as 6px, yet mixes 3, 4, 5, 6 and 8px across components; the scale is reduced to three steps (4, 8, full).
 
 ## Components
 
@@ -275,7 +276,7 @@ A rectangle with 8px radius, an index in two corners (mono value plus suit) and 
 - **Accessibility:** the visual is `aria-hidden`; each button has an `aria-label` ("Vote 5", "Remove vote 5") and `aria-pressed`.
 
 ### Table & Seats
-A stadium-shaped table with felt and a dashed ring; at the center, a title, the vote count ("3/5 voted") and the facilitator action (Reveal or New round). Each seat has an avatar with a check badge once voted, a name, a mono status and the voted card. Disconnected: reduced opacity plus the text "Disconnected" (the reference uses 0.53 opacity, which gives 1.74:1 and is unreadable; name and status must stay legible).
+A stadium-shaped table with lit felt, a printed line and a wooden rail; at the center, a title, the vote count ("3/5 voted") and the facilitator action (Reveal or New round). Each seat has an avatar with a check badge once voted, a name, a mono status and the voted card. Disconnected: reduced opacity plus the text "Disconnected" (the reference uses 0.53 opacity, which gives 1.74:1 and is unreadable; name and status must stay legible).
 
 ### Results Panel
 Empty: three tilted cards and "Ready when you are". After reveal: a title (consensus or divergence), a description, mean and median in large serif, and a horizontal bar distribution with mono counts. On the T-shirt deck, distribution only. Bars alternate `primary` and `olive`; the value and count are always also shown as text.
