@@ -13,6 +13,8 @@ const outputDir = process.argv[3] ?? join(tmpdir(), 'sprintkit-group-shots')
 mkdirSync(outputDir, { recursive: true })
 
 const MIN_FONT_PX = 12
+// The facilitator has no group: the deck must not change size while a turn is open, closed or never opened.
+const DECK_COMPARED_STATES = new Set(['3-groups-no-turn', '6-first-turn', '13-turn-closed'])
 const WIDTHS = [
   { name: '390', width: 390, height: 844 },
   { name: '800', width: 800, height: 900 },
@@ -40,6 +42,7 @@ const COPY = {
     vote: (card) => `Vote ${card}`,
     reveal: 'Reveal cards',
     newRound: 'New round',
+    noOne: 'No one',
     newCard: 'New card',
     keep: 'Keep it',
   },
@@ -59,6 +62,7 @@ const COPY = {
     vote: (card) => `Votar ${card}`,
     reveal: 'Revelar cartas',
     newRound: 'Nova rodada',
+    noOne: 'Ninguém',
     newCard: 'Novo card',
     keep: 'Manter',
   },
@@ -93,7 +97,8 @@ async function measureLayout(page) {
       const { width, height } = element.getBoundingClientRect()
       return { width, height }
     }
-    return { table: box(table), hint: box(hint) }
+    const deck = document.querySelector('section[aria-labelledby="deck-title"]')
+    return { table: box(table), hint: box(hint), deck: box(deck) }
   })
 }
 
@@ -123,10 +128,21 @@ async function smallestGroupFontPx(page) {
 /** Every box measured per viewer and viewport; the first one measured after the groups exist is the reference. */
 function createLayoutLedger() {
   const references = new Map()
+  const deckReferences = new Map()
   return {
     async record(page, viewer, viewport, state) {
       const key = `${viewer}@${viewport.name}`
       const measured = await measureLayout(page)
+      if (viewer === 'host' && DECK_COMPARED_STATES.has(state)) {
+        const deckExpected = deckReferences.get(key)
+        if (!deckExpected) deckReferences.set(key, { deck: measured.deck, state })
+        else {
+          check(
+            `${key} deck ${sizeOf(measured.deck)} in "${state}" equals "${deckExpected.state}" (${sizeOf(deckExpected.deck)})`,
+            sizeOf(measured.deck) === sizeOf(deckExpected.deck),
+          )
+        }
+      }
       const expected = references.get(key)
       if (!expected) {
         references.set(key, { ...measured, state })
@@ -218,6 +234,11 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
   })
   await host.getByRole('button', { name: copy.addGroups }).click()
   await host.getByRole('textbox', { name: copy.groupName }).fill(firstGroup)
+  await host.getByRole('button', { name: copy.addGroups }).click()
+  check(
+    `${prefix} clicking the editor trigger with a draft keeps the editor open`,
+    (await host.getByRole('dialog').count()) === 1,
+  )
   await host.getByRole('button', { name: copy.addGroup, exact: true }).click()
   await host.getByRole('textbox', { name: copy.groupName }).last().fill(secondGroup)
   await host.getByRole('button', { name: copy.done }).click()
@@ -296,6 +317,11 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
     `${prefix} the results line shows both values and the total`,
     /5/.test(resultsText) && /3/.test(resultsText) && /8/.test(resultsText),
   )
+
+  await host.getByRole('button', { name: copy.turnTrigger }).click()
+  await pickFromPopover(host, copy.turnDialog, copy.noOne)
+  await host.waitForTimeout(500)
+  await shoot(host, 'host', '13-turn-closed')
 
   await shoot(host, 'host', '12-new-card-confirm', {
     open: () => host.getByRole('button', { name: copy.newCard }).click(),
