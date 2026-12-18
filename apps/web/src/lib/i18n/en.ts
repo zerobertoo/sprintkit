@@ -219,6 +219,16 @@ export const en = {
     custom: 'Your own cards',
   },
   theme: { toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
+  reactions: {
+    names: {
+      agree: 'Agree',
+      love: 'Love',
+      funny: 'Funny',
+      celebrate: 'Celebrate',
+      look: 'Look',
+    },
+    reacted: (name: string, reaction: string) => `${name} reacted: ${reaction}`,
+  },
   motion: {
     calmOn: 'Switch to calm mode',
     calmOff: 'Switch to full motion',

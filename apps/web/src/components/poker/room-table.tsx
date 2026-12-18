@@ -6,6 +6,7 @@ import { useArrivals } from '../../hooks/use-arrivals.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
+import { useReactionBubbles } from '../../hooks/use-reaction-bubbles.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
 import { MOTION } from '../../lib/motion/tokens.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
@@ -295,7 +296,12 @@ export function RoomTable({
   ]
   const compact = viewerFirst.length >= COMPACT_SEATS_FROM
   const extremesVisible = revealed && !consensus ? extremes : null
+  const copy = useCopy()
   const arrivals = useArrivals(view.participants, view.viewerId)
+  const reactions = useReactionBubbles()
+  const reactorName = view.participants.find(
+    ({ id }) => id === reactions.latest?.participantId,
+  )?.name
   const renderSeat = (
     participant: (typeof viewerFirst)[number],
     index: number,
@@ -307,6 +313,8 @@ export function RoomTable({
       side={side}
       compact={compact}
       justArrived={arrivals.has(participant.id)}
+      bubbles={reactions.live.filter(({ participantId }) => participantId === participant.id)}
+      onBubbleDone={reactions.release}
       isViewer={participant.id === view.viewerId}
       isFacilitator={participant.id === view.facilitatorId}
       vote={votes[participant.id]}
@@ -341,6 +349,14 @@ export function RoomTable({
     (layoutWidth === null ||
       requiredTableLayoutWidth(sides, compact, WIDE_TABLE_MIN_WIDTH) <= layoutWidth)
 
+  const reactionStatus = (
+    <p role="status" aria-live="polite" className="sr-only">
+      {reactions.latest && reactorName
+        ? copy.reactions.reacted(reactorName, copy.reactions.names[reactions.latest.kind])
+        : ''}
+    </p>
+  )
+
   const center = (
     <TableCenter
       view={view}
@@ -359,6 +375,7 @@ export function RoomTable({
   if (!fitsAroundTable) {
     return (
       <div ref={measureRef} className="w-full">
+        {reactionStatus}
         <div
           className={`table-surface relative rounded-[2rem] px-3 ${narrow ? 'py-5' : 'py-4'} ${ringClasses}`}
         >
@@ -402,6 +419,7 @@ export function RoomTable({
   // the grid areas keep it in the middle on screen.
   return (
     <div ref={measureRef} className="w-full">
+      {reactionStatus}
       <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] items-center justify-center gap-x-4 gap-y-3">
         <div
           className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${

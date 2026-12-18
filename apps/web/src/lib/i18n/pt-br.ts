@@ -223,6 +223,16 @@ export const ptBR: Copy = {
     custom: 'Suas próprias cartas',
   },
   theme: { toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro' },
+  reactions: {
+    names: {
+      agree: 'Concordo',
+      love: 'Amei',
+      funny: 'Engraçado',
+      celebrate: 'Comemorar',
+      look: 'Olha só',
+    },
+    reacted: (name: string, reaction: string) => `${name} reagiu: ${reaction}`,
+  },
   motion: {
     calmOn: 'Ativar o modo calmo',
     calmOff: 'Voltar ao movimento completo',

@@ -5,9 +5,11 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
 import { MOTION } from '../../lib/motion/tokens.ts'
+import type { Bubble } from '../../lib/reaction-bubbles.ts'
 import type { SeatSide } from '../../lib/seat-layout.ts'
 import { Avatar } from '../ui/avatar.tsx'
 import { PlayingCard } from './playing-card.tsx'
+import { ReactionBubbles } from './reaction-bubbles.tsx'
 import { SeatMenu } from './seat-menu.tsx'
 
 export type ExtremeKind = 'lowest' | 'highest' | null
@@ -20,6 +22,8 @@ interface SeatProps {
   compact?: boolean
   // True for a moment after the person joined or came back, so the avatar waves once.
   justArrived?: boolean
+  bubbles?: readonly Bubble[]
+  onBubbleDone?: (id: string) => void
   isViewer: boolean
   isFacilitator: boolean
   vote: string | undefined
@@ -96,6 +100,8 @@ export function Seat({
   side = 'bottom',
   compact = false,
   justArrived = false,
+  bubbles = [],
+  onBubbleDone = () => {},
   isViewer,
   isFacilitator,
   vote,
@@ -158,6 +164,7 @@ export function Seat({
       <div className={`relative flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
         {cardSlot}
         <div className="relative size-11">
+          <ReactionBubbles bubbles={bubbles} onDone={onBubbleDone} />
           {onRegenerateAvatar ? (
             <button
               type="button"

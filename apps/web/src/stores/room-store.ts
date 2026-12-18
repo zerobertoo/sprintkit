@@ -3,6 +3,7 @@ import type {
   AddRetroActionItemPayload,
   Deck,
   ErrorCode,
+  ReactionKind,
   RetroColumnTone,
   RetroStage,
   RetroStickerKind,
@@ -55,6 +56,8 @@ interface RoomStore {
   setRetroSticker: (cardId: string, kind: RetroStickerKind, on: boolean) => Promise<void>
   setRetroThrowsEnabled: (enabled: boolean) => Promise<void>
   throwRetroObject: (input: RetroThrowPayload) => Promise<ErrorCode | 'NETWORK' | null>
+  sendReaction: (kind: ReactionKind) => Promise<ErrorCode | 'NETWORK' | null>
+  setReactionsEnabled: (enabled: boolean) => Promise<void>
   updateRetroDraft: (column: string, text: string, anonymous: boolean) => Promise<void>
   clearRetroDraft: (column: string) => Promise<void>
   setRetroStage: (stage: RetroStage) => Promise<void>
@@ -229,6 +232,15 @@ export const useRoomStore = create<RoomStore>((set, get) => {
         return 'NETWORK'
       }
     },
+    async sendReaction(kind) {
+      try {
+        const result = await socket.emitWithAck('reaction:send', { kind })
+        return result.ok ? null : result.error
+      } catch {
+        return 'NETWORK'
+      }
+    },
+    setReactionsEnabled: (enabled) => act(() => socket.emitWithAck('reactions:set', { enabled })),
     setRetroStage: (stage) => act(() => socket.emitWithAck('retro:stage:set', { stage })),
     addRetroColumn: (title, tone) =>
       act(() => socket.emitWithAck('retro:column:add', { title, tone })),
