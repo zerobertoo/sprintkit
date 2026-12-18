@@ -397,6 +397,7 @@ export function RoomTable({
         ambient && mood === TABLE_MOOD.waiting && participant.connected && !participant.hasVoted
       }
       seatCount={viewerFirst.length}
+      ownVote={participant.id === view.viewerId ? view.viewerVote : null}
       bubbles={reactions.live.filter(({ participantId }) => participantId === participant.id)}
       onBubbleDone={reactions.release}
       isViewer={participant.id === view.viewerId}
