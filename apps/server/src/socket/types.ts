@@ -55,6 +55,8 @@ export interface ServerLimits {
   reactionCooldownLimiter: RateLimiter
   reactionMinuteLimiter: RateLimiter
   roomReactionLimiter: RateLimiter
+  // Signal changes, keyed like the per-person reaction limiters; each one re-sends the room state to everybody.
+  signalCooldownLimiter: RateLimiter
   // When set, creating a room requires this code. Joining by link stays open.
   accessCode: string | undefined
 }

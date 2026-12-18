@@ -7,6 +7,7 @@ import type {
   Session,
   SignalKind,
 } from '@sprintkit/shared'
+import { REACTION_COOLDOWN_MS, SIGNAL_COOLDOWN_MS } from '@sprintkit/shared'
 import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildApp } from '../app.ts'
@@ -207,6 +208,46 @@ describe('reactions over the wire', () => {
     await ana.createRetro('Ana')
     expect(await ana.react('love')).toEqual({ ok: false, error: 'WRONG_MODE' })
     expect(await ana.signal('hand')).toEqual({ ok: false, error: 'WRONG_MODE' })
+    expect(await ana.setReactionsEnabled(false)).toEqual({ ok: false, error: 'WRONG_MODE' })
+  })
+
+  it('stops one person at the per-minute budget, even after the cooldown has passed', async () => {
+    let clock = 1_000_000
+    const server = await startServer({
+      now: () => clock,
+      personReactionsPerMinute: 3,
+      eventsPerTenSeconds: 1_000,
+    })
+    const ana = await server.connectClient()
+    await ana.createPoker('Ana')
+    const sent = []
+    for (let index = 0; index < 4; index++) {
+      sent.push(await ana.react('agree'))
+      clock += REACTION_COOLDOWN_MS + 1
+    }
+
+    expect(sent.map(({ ok }) => ok)).toEqual([true, true, true, false])
+    expect(sent[3]).toEqual({ ok: false, error: 'RATE_LIMITED' })
+    await vi.waitFor(() => expect(ana.reactions).toHaveLength(3))
+
+    clock += 60_000
+    expect((await ana.react('agree')).ok).toBe(true)
+  })
+
+  it('stops the whole room at the per-room budget, whoever sends', async () => {
+    let clock = 1_000_000
+    const server = await startServer({ now: () => clock, roomReactionsPerMinute: 2 })
+    const ana = await server.connectClient()
+    const bia = await server.connectClient()
+    await ana.createPoker('Ana')
+    await bia.joinRoom(ana.session?.roomId ?? '', 'Bia')
+
+    expect((await ana.react('love')).ok).toBe(true)
+    expect((await bia.react('love')).ok).toBe(true)
+    clock += REACTION_COOLDOWN_MS + 1
+    expect(await ana.react('love')).toEqual({ ok: false, error: 'RATE_LIMITED' })
+    expect(await bia.react('love')).toEqual({ ok: false, error: 'RATE_LIMITED' })
+    await vi.waitFor(() => expect(ana.reactions).toHaveLength(2))
   })
 })
 
@@ -244,6 +285,39 @@ describe('signals over the wire', () => {
     await late.joinRoom(ana.session?.roomId ?? '', 'Dani')
     await vi.waitFor(() => expect(late.signalOf(biaId)).toBe('hand'))
     expect(late.reactions).toHaveLength(0)
+  })
+
+  it('answers RATE_LIMITED to signal changes inside the cooldown and keeps the accepted one', async () => {
+    let clock = 1_000_000
+    const server = await startServer({ now: () => clock, eventsPerTenSeconds: 1_000 })
+    const ana = await server.connectClient()
+    await ana.createPoker('Ana')
+    const anaId = ana.session?.participantId ?? ''
+
+    expect((await ana.signal('hand')).ok).toBe(true)
+    expect(await ana.signal(null)).toEqual({ ok: false, error: 'RATE_LIMITED' })
+    await vi.waitFor(() => expect(ana.signalOf(anaId)).toBe('hand'))
+
+    clock += SIGNAL_COOLDOWN_MS + 1
+    expect((await ana.signal(null)).ok).toBe(true)
+    await vi.waitFor(() => expect(ana.signalOf(anaId)).toBeNull())
+  })
+
+  it('does not send the room the same state again when the signal did not change', async () => {
+    let clock = 1_000_000
+    const server = await startServer({ now: () => clock })
+    const ana = await server.connectClient()
+    const bia = await server.connectClient()
+    await ana.createPoker('Ana')
+    await bia.joinRoom(ana.session?.roomId ?? '', 'Bia')
+    await bia.signal('time')
+    await vi.waitFor(() => expect(ana.signalOf(bia.session?.participantId ?? '')).toBe('time'))
+    const statesBefore = ana.states.length
+
+    clock += SIGNAL_COOLDOWN_MS + 1
+    expect((await bia.signal('time')).ok).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(ana.states).toHaveLength(statesBefore)
   })
 
   it('refuses a signal that is not in the catalog', async () => {

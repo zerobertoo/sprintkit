@@ -20,6 +20,7 @@ export async function runMaintenance(dependencies: SocketDependencies): Promise<
   limits.reactionCooldownLimiter.sweep()
   limits.reactionMinuteLimiter.sweep()
   limits.roomReactionLimiter.sweep()
+  limits.signalCooldownLimiter.sweep()
 
   for (const { id } of await store.list()) {
     await mutex.run(id, async () => {

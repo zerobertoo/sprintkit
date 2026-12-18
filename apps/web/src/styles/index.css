@@ -185,9 +185,7 @@
     inset: 14px;
     border-radius: inherit;
     pointer-events: none;
-    background:
-      radial-gradient(40% 60% at 50% 50%, var(--table-lit), transparent) 0% 50% / 200% 100%
-      no-repeat;
+    background: radial-gradient(30% 60% at 50% 50%, var(--table-lit), transparent);
     opacity: 0.35;
     animation: felt-drift 32s ease-in-out infinite alternate;
   }
@@ -202,8 +200,11 @@
 }
 
 @keyframes felt-drift {
+  from {
+    transform: translateX(-10%);
+  }
   to {
-    background-position: 100% 50%;
+    transform: translateX(10%);
   }
 }
 
@@ -220,10 +221,11 @@
   }
 }
 
+/* The ambient pieces are already gated by the motion level, so a person who chose full motion keeps them. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *:not(.ambient-breathe),
+  *:not(.table-surface[data-ambient='true'])::before,
+  *:not(.table-surface[data-ambient='true'])::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

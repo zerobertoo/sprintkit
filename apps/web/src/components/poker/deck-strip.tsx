@@ -68,7 +68,7 @@ export function DeckStrip({
 
   const heading = (
     <div className="relative flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 min-[480px]:px-12">
-      <div className="absolute -top-3 right-0 min-[480px]:top-1/2 min-[480px]:-translate-y-1/2">
+      <div className="absolute -top-5 right-0 min-[480px]:top-1/2 min-[480px]:-translate-y-1/2">
         <ReactionPopover
           reactionsEnabled={reactionsEnabled}
           signal={signal}
@@ -106,7 +106,7 @@ export function DeckStrip({
   return (
     <section
       ref={sectionRef}
-      className="sticky bottom-0 z-30 order-last mt-auto max-h-[45svh] overflow-y-auto border-t border-border bg-background pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      className="sticky bottom-0 z-30 order-last mt-auto max-h-[45svh] overflow-y-auto border-t border-border bg-background pt-5 min-[480px]:pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
       aria-labelledby="deck-title"
     >
       {heading}

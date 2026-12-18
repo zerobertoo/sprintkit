@@ -5,6 +5,7 @@ import {
   ARRIVAL_PRESENCE_KINDS,
   announcementOf,
   presenceChanges,
+  settleReturns,
 } from './presence-changes.ts'
 
 function person(id: string, connected = true): BaseParticipantView {
@@ -34,13 +35,14 @@ describe('presenceChanges', () => {
     ).toEqual([{ id: 'b', name: 'B', kind: 'disconnected' }])
   })
 
-  it('reports a person who left the list as removed, connected or not', () => {
+  it('reports a connected person who left the list as removed', () => {
     expect(presenceChanges([person('a'), person('b')], [person('a')], 'a')).toEqual([
       { id: 'b', name: 'B', kind: 'removed' },
     ])
-    expect(presenceChanges([person('a'), person('b', false)], [person('a')], 'a')).toEqual([
-      { id: 'b', name: 'B', kind: 'removed' },
-    ])
+  })
+
+  it('stays silent when someone already shown as disconnected is pruned', () => {
+    expect(presenceChanges([person('a'), person('b', false)], [person('a')], 'a')).toEqual([])
   })
 
   it('never reports the viewer', () => {
@@ -50,6 +52,35 @@ describe('presenceChanges', () => {
 
   it('ignores a newcomer who is already disconnected', () => {
     expect(presenceChanges([person('a')], [person('a'), person('b', false)], 'a')).toEqual([])
+  })
+})
+
+describe('settleReturns', () => {
+  const dropped = { id: 'b', name: 'B', kind: 'disconnected' } as const
+  const returned = { id: 'b', name: 'B', kind: 'returned' } as const
+
+  it('drops a return that follows a short blip', () => {
+    const droppedAt = new Map<string, number>()
+    settleReturns([dropped], droppedAt, 1_000, 5_000)
+    expect(settleReturns([returned], droppedAt, 2_000, 5_000)).toEqual([])
+  })
+
+  it('keeps a return after a real absence', () => {
+    const droppedAt = new Map<string, number>()
+    settleReturns([dropped], droppedAt, 1_000, 5_000)
+    expect(settleReturns([returned], droppedAt, 9_000, 5_000)).toEqual([returned])
+  })
+
+  it('keeps a return it never saw the drop of', () => {
+    expect(settleReturns([returned], new Map(), 9_000, 5_000)).toEqual([returned])
+  })
+
+  it('passes every other change through and forgets the drop once the person is back', () => {
+    const droppedAt = new Map<string, number>()
+    const joined = { id: 'c', name: 'C', kind: 'joined' } as const
+    expect(settleReturns([dropped, joined], droppedAt, 1_000, 5_000)).toEqual([dropped, joined])
+    settleReturns([returned], droppedAt, 9_000, 5_000)
+    expect(droppedAt.has('b')).toBe(false)
   })
 })
 

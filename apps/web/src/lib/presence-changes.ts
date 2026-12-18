@@ -49,10 +49,33 @@ export function presenceChanges(
   const stillListed = new Set(current.map((person) => person.id))
   for (const person of previous) {
     if (person.id === viewerId || stillListed.has(person.id)) continue
-    changes.push({ id: person.id, name: person.name, kind: 'removed' })
+    // A person already shown as disconnected was announced when the connection dropped; pruning them later is not news.
+    if (person.connected) changes.push({ id: person.id, name: person.name, kind: 'removed' })
   }
 
   return changes
+}
+
+export const BLIP_MS = 5000
+
+/**
+ * Drops a "returned" that follows a short blip of the connection, so a flaky network does not announce "is back" over and over.
+ *
+ * @param droppedAt - when each person's connection last dropped; updated in place
+ */
+export function settleReturns(
+  changes: readonly PresenceChange[],
+  droppedAt: Map<string, number>,
+  now: number,
+  blipMs: number = BLIP_MS,
+): PresenceChange[] {
+  return changes.filter((change) => {
+    if (change.kind === 'disconnected') droppedAt.set(change.id, now)
+    if (change.kind !== 'returned') return true
+    const since = droppedAt.get(change.id)
+    droppedAt.delete(change.id)
+    return since === undefined || now - since >= blipMs
+  })
 }
 
 /** The last change of a kind the screen wants to announce, or null. */

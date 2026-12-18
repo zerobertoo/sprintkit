@@ -21,7 +21,6 @@ export function CalmModeToggle() {
       variant="outline"
       size="icon"
       className="rounded-full"
-      aria-pressed={calm}
       aria-label={label}
       title={label}
       onClick={() => setChoice(calm ? 'full' : 'calm')}

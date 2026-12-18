@@ -5,6 +5,7 @@ export const SIGNAL_KINDS = ['hand', 'context', 'time'] as const
 export type SignalKind = (typeof SIGNAL_KINDS)[number]
 
 export const REACTION_COOLDOWN_MS = 800
+export const SIGNAL_COOLDOWN_MS = 500
 export const MAX_REACTIONS_PER_PERSON_PER_MINUTE = 20
 export const MAX_REACTIONS_PER_ROOM_PER_MINUTE = 80
 

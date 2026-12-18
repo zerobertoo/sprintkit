@@ -185,7 +185,10 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
           selected={view.viewerVote}
           onVote={(card) => void vote(card)}
           reactionsEnabled={view.reactionsEnabled}
-          signal={view.participants.find((p) => p.id === view.viewerId)?.signal ?? null}
+          signal={
+            view.participants.find((participant) => participant.id === view.viewerId)?.signal ??
+            null
+          }
           isFacilitator={isFacilitator}
           onReact={sendReaction}
           onSignal={(signal) => void setSignal(signal)}

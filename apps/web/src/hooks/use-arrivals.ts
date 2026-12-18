@@ -1,6 +1,6 @@
 import type { BaseParticipantView } from '@sprintkit/shared'
 import { useEffect, useRef, useState } from 'react'
-import { ARRIVAL_PRESENCE_KINDS, presenceChanges } from '../lib/presence-changes.ts'
+import { ARRIVAL_PRESENCE_KINDS, presenceChanges, settleReturns } from '../lib/presence-changes.ts'
 
 const ARRIVAL_MS = 1200
 const NOBODY: ReadonlySet<string> = new Set()
@@ -12,10 +12,15 @@ export function useArrivals(
 ): ReadonlySet<string> {
   const previous = useRef<readonly BaseParticipantView[] | null>(null)
   const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const droppedAt = useRef(new Map<string, number>())
   const [arrivals, setArrivals] = useState<ReadonlySet<string>>(NOBODY)
 
   useEffect(() => {
-    const arrived = presenceChanges(previous.current, participants, viewerId)
+    const arrived = settleReturns(
+      presenceChanges(previous.current, participants, viewerId),
+      droppedAt.current,
+      Date.now(),
+    )
       .filter(({ kind }) => ARRIVAL_PRESENCE_KINDS.includes(kind))
       .map(({ id }) => id)
     previous.current = participants

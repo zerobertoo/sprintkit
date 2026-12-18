@@ -385,7 +385,7 @@ export function RoomTable({
       requiredTableLayoutWidth(sides, compact, WIDE_TABLE_MIN_WIDTH) <= layoutWidth)
 
   const reactionStatus = (
-    <p role="status" aria-live="polite" className="sr-only">
+    <p key={reactions.latest?.id} role="status" aria-live="polite" className="sr-only">
       {reactions.latest && reactorName
         ? copy.reactions.reacted(reactorName, copy.reactions.names[reactions.latest.kind])
         : ''}

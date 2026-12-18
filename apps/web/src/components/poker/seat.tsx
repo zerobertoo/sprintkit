@@ -48,15 +48,23 @@ const FACE_HIDDEN = { backfaceVisibility: 'hidden' } as const
 // True for a moment after the vote lands; a seat that already voted on arrival does not hop.
 function useHopOnVote(hasVoted: boolean, enabled: boolean): boolean {
   const previous = useRef(hasVoted)
+  // Outside the effect's cleanup, so a re-render or a vote flipping back cannot cancel the reset and leave the seat hopping.
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [hopped, setHopped] = useState(false)
   useEffect(() => {
     const justVoted = hasVoted && !previous.current
     previous.current = hasVoted
     if (!justVoted || !enabled) return
     setHopped(true)
-    const timer = window.setTimeout(() => setHopped(false), 600)
-    return () => window.clearTimeout(timer)
+    if (resetTimer.current) clearTimeout(resetTimer.current)
+    resetTimer.current = setTimeout(() => setHopped(false), 600)
   }, [hasVoted, enabled])
+  useEffect(
+    () => () => {
+      if (resetTimer.current) clearTimeout(resetTimer.current)
+    },
+    [],
+  )
   return hopped
 }
 

@@ -42,16 +42,30 @@ export function ReactionPopover({
   // The deck strip scrolls and sits in its own stacking context, so the panel lives in the body, fixed above the trigger.
   const [anchor, setAnchor] = useState<{ bottom: number; right: number }>({ bottom: 0, right: 0 })
 
-  function toggle() {
+  const measureAnchor = useCallback(() => {
     const rect = triggerRef.current?.getBoundingClientRect()
-    if (rect) {
-      setAnchor({
-        bottom: window.innerHeight - rect.top + 8,
-        right: Math.max(8, window.innerWidth - rect.right),
-      })
-    }
+    if (!rect) return
+    const bottom = window.innerHeight - rect.top + 8
+    const right = Math.max(8, window.innerWidth - rect.right)
+    setAnchor((current) =>
+      current.bottom === bottom && current.right === right ? current : { bottom, right },
+    )
+  }, [])
+
+  function toggle() {
+    measureAnchor()
     setOpen((current) => !current)
   }
+
+  // The trigger moves when the deck collapses on reveal, or when the window resizes or the phone keyboard opens.
+  useEffect(() => {
+    if (!open) return
+    let frame = requestAnimationFrame(function follow() {
+      measureAnchor()
+      frame = requestAnimationFrame(follow)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [open, measureAnchor])
 
   const close = useCallback(() => {
     setOpen(false)
@@ -92,7 +106,7 @@ export function ReactionPopover({
   }
 
   const optionClass =
-    'flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50'
+    'flex min-h-11 min-w-11 cursor-pointer items-center rounded-md hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50'
 
   return (
     <div ref={containerRef} className="relative">
@@ -132,7 +146,7 @@ export function ReactionPopover({
                     reactionsEnabled ? copy.reactions.names[kind] : copy.reactions.switchedOffReason
                   }
                   onClick={() => react(kind)}
-                  className={optionClass}
+                  className={`${optionClass} justify-center`}
                 >
                   <StickerIcon kind={kind} className="size-6" />
                 </button>

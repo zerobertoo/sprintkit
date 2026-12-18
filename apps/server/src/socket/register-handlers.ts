@@ -809,6 +809,13 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         throttled(async () => {
           const parsed = setSignalPayloadSchema.safeParse(payload)
           if (!parsed.success) return fail('INVALID_PAYLOAD')
+          const session = socket.data.session
+          if (
+            session &&
+            !limits.signalCooldownLimiter.allow(`${session.roomId}:${session.participantId}`)
+          ) {
+            return fail('RATE_LIMITED')
+          }
           return applyRule(socket, (room, participantId) =>
             setParticipantSignal(room, participantId, parsed.data.signal),
           )

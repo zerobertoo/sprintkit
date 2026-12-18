@@ -27,9 +27,9 @@ export function SignalBadge({ signal }: SignalBadgeProps) {
           exit={{ opacity: 0 }}
           transition={calm ? { duration: MOTION.duration.fade } : MOTION.spring.pop}
           title={copy.signals.badge[signal]}
-          className="absolute -top-1 -left-1 grid size-5 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground"
+          className="absolute -top-1 -left-1 grid size-6 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground"
         >
-          <Icon className="size-2.5" aria-hidden="true" />
+          <Icon className="size-3.5" aria-hidden="true" />
           <span className="sr-only">{copy.signals.badge[signal]}</span>
         </motion.span>
       )}
