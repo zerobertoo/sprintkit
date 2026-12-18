@@ -156,14 +156,14 @@ A planning meeting seen from above: a felt-green table on light paper, cards fac
 
 The palette is felt green and paper, with olive as a second tone. Headings use a serif (a notebook voice), body text uses a sans, and anything that is a number, label or card value uses a monospace. The same structure holds in light and dark: dark is the table at night, not an inversion. In dark the room is a near-neutral warm graphite and only the felt, the primary and the olive stay green, so the green table is what stands out; a green-tinted page background made the whole screen look muddy.
 
-Motion is part of the product, not decoration: the owner asked for an interface that is lively and interactive. So every animation has a clear role (vote, reveal, result, reset, presence) with a beginning and an end. Nothing pulses or floats without reason once a round has started.
+Motion is the product's identity, within limits: the table is meant to feel alive, because a remote team has little contact and the room is where it meets. Votes, reveals, reactions, signals, arrivals and a faint ambient life all move; what bounds them is that nothing shifts the layout, nothing carries meaning that is not also written, and a calm mode is always one tap away.
 
 **Key Characteristics:**
 - Light paper, felt green and olive; the `#2f6f5e` accent on roughly 10% of a screen at most.
 - Flat surfaces with a thin border; shadow only on cards and on things that lift.
 - Three families with fixed jobs: serif for voice, sans for reading, mono for data.
 - Physical cards as the main component, with front, back and flip.
-- Rich, event-driven motion; honors `prefers-reduced-motion`.
+- Lively, layered motion in two levels (full and calm); calm starts by itself when the system asks for reduced motion.
 - State is never conveyed by color alone: an icon, text or shape always accompanies it.
 
 ## Colors
@@ -276,7 +276,10 @@ A rectangle with 8px radius, an index in two corners (mono value plus suit) and 
 - **Accessibility:** the visual is `aria-hidden`; each button has an `aria-label` ("Vote 5", "Remove vote 5") and `aria-pressed`.
 
 ### Table & Seats
-A stadium-shaped table with lit felt, a printed line and a wooden rail; at the center, a title, the vote count ("3/5 voted") and the facilitator action (Reveal or New round). Each seat has an avatar with a check badge once voted, a name, a mono status and the voted card. Disconnected: reduced opacity plus the text "Disconnected" (the reference uses 0.53 opacity, which gives 1.74:1 and is unreadable; name and status must stay legible).
+A stadium-shaped table with lit felt, a printed line and a wooden rail; at the center, a title, the vote count ("3/5 voted") and the facilitator action (Reveal or New round). Each seat has an avatar with a check badge once voted, a name, a mono status and the voted card. A raised signal ("Wants to talk", "Needs context", "Needs more time") is a small round badge on the avatar's top-left corner with a screen-reader label, and the table center keeps one fixed-height line that sums the signals up in words. Reactions rise from the avatar and never take layout space. Disconnected: reduced opacity plus the text "Disconnected" (the reference uses 0.53 opacity, which gives 1.74:1 and is unreadable; name and status must stay legible).
+
+### Reaction Popover
+A 44px icon button at the right end of the deck heading (present in every phase) opens a panel above it, rendered in the page body so the scrolling deck never clips it. It holds five reaction stickers, three signal toggles (`aria-pressed`) and, for the facilitator only, a switch that turns reactions off for the room. With reactions off the sticker buttons are disabled and the panel says why. Too many reactions in a row show a short "slow down" line instead of failing silently. It closes on Escape or an outside press and returns focus to its button.
 
 ### Results Panel
 Empty: three tilted cards and "Ready when you are". After reveal: a title (consensus or divergence), a description, mean and median in large serif, and a horizontal bar distribution with mono counts. On the T-shirt deck, distribution only. Bars alternate `primary` and `olive`; the value and count are always also shown as text.
@@ -289,7 +292,7 @@ A badge with 4px radius, a status dot and text ("Voting", "Revealing…", "Cards
 
 ## Motion
 
-Rich, event-driven motion; every animation has a role and ends. Everything honors `prefers-reduced-motion` (the reference already uses `MotionConfig reducedMotion="user"` and `useReducedMotion`): in reduced mode, transforms are swapped for a short fade or no transition.
+Motion has two levels, chosen per browser. **Full** is the default. **Calm** is the reduced-motion equivalent: transforms become a short fade and all ambient motion stops. If the system asks for reduced motion the page starts in calm and says so in the toggle's label; an explicit choice, stored in the browser, always wins over the system. Both levels use the tokens in `lib/motion/tokens.ts`.
 
 | Role | Behavior |
 | --- | --- |
@@ -301,13 +304,20 @@ Rich, event-driven motion; every animation has a role and ends. Everything honor
 | Consensus | The table ring turns `primary` and a single confetti burst fires with the theme colors. |
 | Divergence | The extreme cards shake once (450ms). |
 | Reset | Cards leave spinning and falling (550ms) and the deck does a short wave. |
-| Presence | Connection status changes with a fade; the phase dot pulses over 2s while voting. In the retrospective, an avatar scales and fades in or out (200ms) when someone joins or leaves, with a short text notice for 3s. |
+| Presence | Someone joining, or coming back after more than 5s away (a blip of the connection is silent), pops into their seat with a spring, the avatar waves once, and a floating line under the header announces it for a few seconds. A dropped connection is silent: the seat stays, dimmed, with its text. A removed person fades out. The phase dot pulses over 2s while voting. In the retrospective, an avatar scales and fades in or out (200ms) with a short text notice. |
+| Reaction | A sticker rises about 40px from the sender's avatar over 1.6s and fades; at most 12 live at once; in calm it fades in place. A screen-reader line says who reacted. |
+| Signal | The badge pops onto the avatar with a spring (a fade in calm) and leaves with a fade; the center line changes text without moving anything. |
+| Ambient | Avatars breathe about 2% over 4s with evenly spread phases, a faint patch of light drifts over the felt (32s), and a seat hops once when its vote lands. All of it stops in calm, with more than 12 seats, and while the tab is hidden. |
 | Home | Cards float in 4.5 to 6.5s cycles and the art follows the pointer (soft spring parallax); off on touch and with reduced motion. |
 
 ### Named Rules
-**The Motion With A Reason Rule.** Every animation answers an event from the user or the team (vote, reveal, consensus, reset, join). No continuous motion inside the room apart from the phase dot. Infinite floating is for the home screen only.
+**The Nothing Shifts Rule.** Motion happens inside boxes that already exist. A reaction, a signal, an arrival or the breathing never changes the size or position of a seat, the table center or the deck heading; announcements float out of the flow. The deck heading never gains a line at 390px.
 
-**The Still Floating Button Rule.** The one deliberate exception to "nothing floats" is the round button for throws in the retrospective, fixed to the bottom-right corner. It floats only in position: it never pulses, bobs or animates at rest, and it disappears when the facilitator turns throws off. Anything else that is fixed over the page needs the same justification.
+**The Calm Is Always There Rule.** Every moving thing stops in calm mode, and the toggle is in the header of every room. Ambient motion is capped (12 seats, visible tab only) and uses transforms and opacity so it stays cheap.
+
+**The Words Come Along Rule.** An animation never carries meaning alone: reactions, signals and arrivals each have text (visible or for screen readers), and touch targets stay at 44px with text at 12px or more.
+
+**The Round Button Rule.** The round button for throws in the retrospective is fixed to the bottom-right corner and only appears while the facilitator allows throws. Anything else fixed over the page needs the same justification.
 
 **The Countdown That Does Not Delay Rule.** The 3-2-1 countdown lasts about 2.4s and never blocks the facilitator from starting a new round afterward.
 
@@ -319,7 +329,7 @@ Rich, event-driven motion; every animation has a role and ends. Everything honor
 - **Do** use serif for voice, sans for reading and mono for data, without mixing the roles.
 - **Do** keep all text at 12px or more and every touch target at 44px or more.
 - **Do** accompany color with an icon or text for voted, disconnected, consensus and extremes.
-- **Do** animate events (vote, reveal, result, consensus, reset) with a clear purpose and end.
+- **Do** let the table feel alive (reactions, arrivals, breathing), and keep every one of those motions out of the layout and off in calm mode.
 
 ### Don't:
 - **Don't** copy the fixed 6-seat table: placing seats at hand-written coordinates cannot support 30 participants.
@@ -327,4 +337,5 @@ Rich, event-driven motion; every animation has a role and ends. Everything honor
 - **Don't** put shadows on panels, header or fields; shadow belongs to the card.
 - **Don't** repeat the reference's scattered values (radii of 3, 4, 5, 6 and 8px, several button sizes, mixed `ring-1` and `outline` focus, 1.37:1 control borders).
 - **Don't** write long playful copy; the voice is direct, with personality only on consensus and divergence.
-- **Don't** make anything float or pulse continuously inside the room (the still throws button is the only fixed element; see The Still Floating Button Rule).
+- **Don't** let motion move a box: no animation may change a seat's, the table center's or the deck heading's size or position.
+- **Don't** add ambient motion that ignores calm mode, a hidden tab or a crowded table.

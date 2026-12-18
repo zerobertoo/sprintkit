@@ -223,6 +223,45 @@ export const ptBR: Copy = {
     custom: 'Suas próprias cartas',
   },
   theme: { toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro' },
+  reactions: {
+    names: {
+      agree: 'Concordo',
+      love: 'Amei',
+      funny: 'Engraçado',
+      celebrate: 'Comemorar',
+      look: 'Olha só',
+    },
+    reacted: (name: string, reaction: string) => `${name} reagiu: ${reaction}`,
+    open: 'Reações e sinais',
+    reactionsTitle: 'Reagir',
+    signalsTitle: 'Avise a sala',
+    switchLabel: 'Reações na mesa',
+    switchedOffReason: 'A facilitação desligou as reações',
+    tooFast: 'Calma, mais devagar',
+    failed: 'Não foi possível enviar. Tente de novo.',
+  },
+  signals: {
+    names: {
+      hand: 'Quero falar',
+      context: 'Preciso de contexto',
+      time: 'Preciso de mais tempo',
+    },
+    badge: {
+      hand: 'Quer falar',
+      context: 'Precisa de contexto',
+      time: 'Precisa de mais tempo',
+    },
+    summary: {
+      hand: (count: number) => `${count} ${count === 1 ? 'quer' : 'querem'} falar`,
+      context: (count: number) => `${count} ${count === 1 ? 'precisa' : 'precisam'} de contexto`,
+      time: (count: number) => `${count} ${count === 1 ? 'precisa' : 'precisam'} de mais tempo`,
+    },
+  },
+  motion: {
+    calmOn: 'Ativar o modo calmo',
+    calmOff: 'Voltar ao movimento completo',
+    calmFromSystem: 'Modo calmo (seu sistema pede menos movimento). Voltar ao movimento completo',
+  },
   language: { label: 'Idioma' },
   header: {
     round: 'Rodada',
@@ -255,6 +294,10 @@ export const ptBR: Copy = {
     newRoundShortcut: 'Nova rodada (N)',
     waitingForVotes: 'Aguardando votos',
     waitingForFacilitator: (name: string) => `Aguardando ${name} revelar`,
+    presence: {
+      joined: (name: string) => `${name} entrou`,
+      returned: (name: string) => `${name} voltou`,
+    },
   },
   seat: {
     you: 'você',

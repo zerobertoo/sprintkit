@@ -22,8 +22,11 @@ import {
   removeRetroColumn,
   renameRetroColumn,
   resetRound,
+  resolveReaction,
   resolveRetroThrow,
   revealRound,
+  setParticipantSignal,
+  setReactionsEnabled,
   setRetroCardVisibility,
   setRetroColumnTone,
   setRetroSong,
@@ -64,7 +67,10 @@ import {
   removeRetroColumnPayloadSchema,
   renameRetroColumnPayloadSchema,
   retroThrowPayloadSchema,
+  type SendReactionPayload,
   type Session,
+  sendReactionPayloadSchema,
+  setReactionsEnabledPayloadSchema,
   setRetroCardVisibilityPayloadSchema,
   setRetroColumnTonePayloadSchema,
   setRetroSongPayloadSchema,
@@ -72,6 +78,7 @@ import {
   setRetroStagePayloadSchema,
   setRetroStickerPayloadSchema,
   setRetroThrowsEnabledPayloadSchema,
+  setSignalPayloadSchema,
   startTimerPayloadSchema,
   transferFacilitatorPayloadSchema,
   updateRetroActionItemPayloadSchema,
@@ -301,6 +308,40 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         const otherSession = other.data.session
         if (otherSession && room.participants[otherSession.participantId]) {
           other.emit('retro:thrown', event)
+        }
+      }
+      return { ok: true } as const
+    })
+  }
+
+  // A reaction is only relayed: nothing is saved or logged, and a late joiner never sees it.
+  async function relayReaction(socket: PokerSocket, payload: SendReactionPayload): Promise<Ack> {
+    const session = socket.data.session
+    if (!session) return fail('FORBIDDEN')
+
+    // Under the room lock, so a reaction cannot slip out after the facilitator switched them off or removed the sender.
+    return mutex.run(session.roomId, async () => {
+      const room = await store.get(session.roomId)
+      if (!room) return fail('ROOM_NOT_FOUND')
+      const resolved = resolveReaction(room, session.participantId)
+      if (!resolved.ok) return fail(resolved.error)
+
+      const personKey = `${session.roomId}:${session.participantId}`
+      const allowed =
+        limits.reactionCooldownLimiter.allow(personKey) &&
+        limits.reactionMinuteLimiter.allow(personKey) &&
+        limits.roomReactionLimiter.allow(session.roomId)
+      if (!allowed) return fail('RATE_LIMITED')
+
+      const event = {
+        id: dependencies.newToken(),
+        participantId: resolved.value.participantId,
+        kind: payload.kind,
+      }
+      for (const other of await io.in(room.id).fetchSockets()) {
+        const otherSession = other.data.session
+        if (otherSession && room.participants[otherSession.participantId]) {
+          other.emit('reaction:sent', event)
         }
       }
       return { ok: true } as const
@@ -750,6 +791,47 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
             regenerateAvatar(room, participantId, dependencies.newParticipantId()),
           ),
         ),
+      ),
+    )
+    socket.on('reaction:send', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = sendReactionPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return relayReaction(socket, parsed.data)
+        }),
+      ),
+    )
+    socket.on('signal:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setSignalPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          const session = socket.data.session
+          if (
+            session &&
+            !limits.signalCooldownLimiter.allow(`${session.roomId}:${session.participantId}`)
+          ) {
+            return fail('RATE_LIMITED')
+          }
+          return applyRule(socket, (room, participantId) =>
+            setParticipantSignal(room, participantId, parsed.data.signal),
+          )
+        }),
+      ),
+    )
+    socket.on('reactions:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setReactionsEnabledPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          return applyRule(socket, (room, participantId) =>
+            setReactionsEnabled(room, participantId, parsed.data.enabled),
+          )
+        }),
       ),
     )
     socket.on('disconnect', () => {

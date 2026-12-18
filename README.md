@@ -15,6 +15,7 @@ Open source toolkit for sprint ceremonies, starting with planning poker. Create 
 - The facilitator can hand the room over to anyone who is connected.
 - The facilitator can start a round timer (30 s to 5 min). Everyone sees the same countdown, kept in step with the server clock, and is warned at ten seconds and at zero. It only announces the end: it never reveals the cards or locks voting.
 - The facilitator reveals the cards and starts a new round.
+- Reactions (agree, love, funny, celebrate, look) rise from your seat, and signals ("I want to talk", "I need context", "I need more time") show on it until the round ends. The facilitator can turn reactions off for the room. Rate limits keep them from becoming noise.
 - After the reveal: vote distribution, average, median and a consensus indication. The T-shirt deck shows the distribution only.
 - The facilitator can lock the room to newcomers and remove (ban) someone from it, for example a bot or an unknown person.
 - **Retrospective room**: the facilitator defines the columns (start from a template such as "what went well / what can improve", Start / Stop / Continue or 4Ls, then rename, add, reorder and remove them) and everyone sees the short cards, and the drafts, as they are typed. Cards are anonymous by default and the author can show or hide their name at any time: the server keeps the author only so people can edit their own cards and never sends it for an anonymous one. The facilitator moves the room through four stages, one step at a time: write, vote, review and discuss. Each person has three votes, one per card, only while voting; the server never says who voted for what. The review stage shows a summary computed from the votes (top three themes, top strength, top friction), and the discussion stage lists the most voted cards first. Each column has a tone (good, to improve or neutral), set by the template and editable with the columns, which feeds the summary. For some fun, people paste anonymous stickers on cards and throw a paper plane, a paper ball, a tomato or confetti across the screen: throws have no target, nothing about them is stored, they are anonymous unless the thrower chooses to show their name, and the facilitator can switch them off (each person can also mute them).
@@ -26,7 +27,7 @@ Open source toolkit for sprint ceremonies, starting with planning poker. Create 
 - Reloading the page or reconnecting keeps your identity and your vote.
 - Copy the room link with one click. Pasted in a chat, it unfurls as a preview card (set `PUBLIC_URL`, see [`docs/DEPLOY.md`](docs/DEPLOY.md)).
 - English and Brazilian Portuguese interface, picked from the browser language and switchable in the header.
-- Light and dark themes, keyboard friendly, `prefers-reduced-motion` respected.
+- Light and dark themes, keyboard friendly. Animated table with a calm mode (starts on its own when your system asks for reduced motion; switch it in the header).
 
 Votes stay hidden for real: before the reveal the server never sends the value of a vote to any other client, and an integration test with two Socket.IO clients proves it.
 

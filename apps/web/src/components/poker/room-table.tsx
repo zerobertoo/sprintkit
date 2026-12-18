@@ -1,11 +1,17 @@
 import type { PokerRoomView } from '@sprintkit/shared'
 import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useCallback, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import { useArrivals } from '../../hooks/use-arrivals.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
+import { useReactionBubbles } from '../../hooks/use-reaction-bubbles.ts'
+import { useTabVisible } from '../../hooks/use-tab-visible.ts'
+import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
+import { seatExitMotion } from '../../lib/seat-exit.ts'
 import {
   COMPACT_SEATS_FROM,
   MAX_SEATS_AROUND_TABLE_ON_DESKTOP,
@@ -15,6 +21,7 @@ import {
   tableFitsViewportHeight,
   WIDE_TABLE_MIN_WIDTH,
 } from '../../lib/seat-layout.ts'
+import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts'
 import { Button } from '../ui/button.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
@@ -56,6 +63,31 @@ interface RoomTableProps {
   onRemoveParticipant: (participantId: string) => void
   onSetLocked: (locked: boolean) => void
   onRegenerateAvatar: () => void
+}
+
+// The direct child of AnimatePresence: a seat that leaves the list fades out instead of vanishing.
+function SeatSlot({
+  id,
+  children,
+  className = '',
+}: {
+  id: string
+  children: ReactNode
+  className?: string
+}) {
+  const { level } = useMotionLevel()
+  // AnimatePresence hands its `custom` (who is still at the table) to the exit of a seat that is leaving its list.
+  const variants = {
+    gone: (seatedIds: ReadonlySet<string>) => {
+      const { duration, ...target } = seatExitMotion({ stillSeated: seatedIds.has(id), level })
+      return { ...target, transition: { duration } }
+    },
+  }
+  return (
+    <motion.li className={`list-none ${className}`} variants={variants} exit="gone">
+      {children}
+    </motion.li>
+  )
 }
 
 function extremeKindOf(vote: string | undefined, extremes: ExtremeCards | null): ExtremeKind {
@@ -126,6 +158,7 @@ function TableCenter({
   const nobodyVoted = view.participants.every((participant) => !participant.hasVoted)
   const everyoneVoted = connectedCount > 0 && votedCount === connectedCount
   const counting = countdown !== null
+  const signalSummary = signalSummaryText(summarizeSignals(view.participants), copy)
   const facilitatorName =
     view.participants.find((participant) => participant.id === view.facilitatorId)?.name ?? ''
 
@@ -165,7 +198,14 @@ function TableCenter({
               {copy.room.votedCount(votedCount, connectedCount)}
             </span>
           </p>
-          <div className="mt-2 flex h-10 items-center">
+          <p
+            aria-live="polite"
+            title={signalSummary ?? undefined}
+            className="mt-1 h-4 max-w-[20rem] truncate text-xs text-on-table-primary"
+          >
+            {signalSummary}
+          </p>
+          <div className="mt-1 flex h-10 items-center">
             {revealed && view.phase === 'revealed' ? (
               <p className="max-w-[20rem] text-xs text-balance text-on-table-muted">
                 {describeVerdict(view, copy).detail}
@@ -278,6 +318,23 @@ export function RoomTable({
   ]
   const compact = viewerFirst.length >= COMPACT_SEATS_FROM
   const extremesVisible = revealed && !consensus ? extremes : null
+  const copy = useCopy()
+  const arrivals = useArrivals(view.participants, view.viewerId)
+  const seatedIds = useMemo(
+    () => new Set(view.participants.map((participant) => participant.id)),
+    [view.participants],
+  )
+  const motionLevel = useMotionLevel().level
+  const tabVisible = useTabVisible()
+  const ambient = isAmbientActive({
+    level: motionLevel,
+    seatCount: viewerFirst.length,
+    tabVisible,
+  })
+  const reactions = useReactionBubbles()
+  const reactorName = view.participants.find(
+    ({ id }) => id === reactions.latest?.participantId,
+  )?.name
   const renderSeat = (
     participant: (typeof viewerFirst)[number],
     index: number,
@@ -288,6 +345,11 @@ export function RoomTable({
       index={index}
       side={side}
       compact={compact}
+      justArrived={arrivals.has(participant.id)}
+      ambient={ambient}
+      seatCount={viewerFirst.length}
+      bubbles={reactions.live.filter(({ participantId }) => participantId === participant.id)}
+      onBubbleDone={reactions.release}
       isViewer={participant.id === view.viewerId}
       isFacilitator={participant.id === view.facilitatorId}
       vote={votes[participant.id]}
@@ -322,6 +384,14 @@ export function RoomTable({
     (layoutWidth === null ||
       requiredTableLayoutWidth(sides, compact, WIDE_TABLE_MIN_WIDTH) <= layoutWidth)
 
+  const reactionStatus = (
+    <p key={reactions.latest?.id} role="status" aria-live="polite" className="sr-only">
+      {reactions.latest && reactorName
+        ? copy.reactions.reacted(reactorName, copy.reactions.names[reactions.latest.kind])
+        : ''}
+    </p>
+  )
+
   const center = (
     <TableCenter
       view={view}
@@ -340,25 +410,29 @@ export function RoomTable({
   if (!fitsAroundTable) {
     return (
       <div ref={measureRef} className="w-full">
+        {reactionStatus}
         <div
+          data-ambient={ambient}
           className={`table-surface relative rounded-[2rem] px-3 ${narrow ? 'py-5' : 'py-4'} ${ringClasses}`}
         >
           <div className="relative z-20 flex justify-center pb-4">{center}</div>
           <ul className="relative z-10 m-0 flex flex-wrap justify-center gap-y-3 p-0">
-            {/* The viewer goes last, so the closing row is centred under everybody else. */}
-            {[
-              ...viewerFirst
-                .slice(1)
-                .map((participant, offset) => [participant, offset + 1] as const),
-              [viewerFirst[0], 0] as const,
-            ].map(
-              ([participant, index]) =>
-                participant && (
-                  <li key={participant.id} className="list-none px-3">
-                    {renderSeat(participant, index, 'bottom')}
-                  </li>
-                ),
-            )}
+            <AnimatePresence custom={seatedIds}>
+              {/* The viewer goes last, so the closing row is centred under everybody else. */}
+              {[
+                ...viewerFirst
+                  .slice(1)
+                  .map((participant, offset) => [participant, offset + 1] as const),
+                [viewerFirst[0], 0] as const,
+              ].map(
+                ([participant, index]) =>
+                  participant && (
+                    <SeatSlot key={participant.id} id={participant.id} className="px-3">
+                      {renderSeat(participant, index, 'bottom')}
+                    </SeatSlot>
+                  ),
+              )}
+            </AnimatePresence>
           </ul>
         </div>
       </div>
@@ -367,15 +441,17 @@ export function RoomTable({
 
   const renderSide = (side: SeatSide, className: string) => (
     <ul className={`m-0 flex list-none gap-x-3 gap-y-2 p-0 ${className}`}>
-      {sides[side].map((index) => {
-        const participant = viewerFirst[index]
-        if (!participant) return null
-        return (
-          <li key={participant.id} className="list-none">
-            {renderSeat(participant, index, side)}
-          </li>
-        )
-      })}
+      <AnimatePresence custom={seatedIds}>
+        {sides[side].map((index) => {
+          const participant = viewerFirst[index]
+          if (!participant) return null
+          return (
+            <SeatSlot key={participant.id} id={participant.id}>
+              {renderSeat(participant, index, side)}
+            </SeatSlot>
+          )
+        })}
+      </AnimatePresence>
     </ul>
   )
 
@@ -383,8 +459,10 @@ export function RoomTable({
   // the grid areas keep it in the middle on screen.
   return (
     <div ref={measureRef} className="w-full">
+      {reactionStatus}
       <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] items-center justify-center gap-x-4 gap-y-3">
         <div
+          data-ambient={ambient}
           className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${
             sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
           }`}

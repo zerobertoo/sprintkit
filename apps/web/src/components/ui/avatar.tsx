@@ -18,7 +18,7 @@ export function Avatar({ seed, size = 'small', dimmed = false, className = '' }:
       width={size === 'small' ? 32 : 44}
       height={size === 'small' ? 32 : 44}
       draggable={false}
-      className={`${SIZE_CLASSES[size]} shrink-0 rounded-full ${dimmed ? 'grayscale' : ''} ${className}`}
+      className={`${SIZE_CLASSES[size]} shrink-0 rounded-full transition-[filter] duration-300 ${dimmed ? 'grayscale' : ''} ${className}`}
     />
   )
 }

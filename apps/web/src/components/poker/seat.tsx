@@ -1,12 +1,19 @@
 import type { ParticipantView } from '@sprintkit/shared'
 import { Check, Crown, Shuffle, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useMotionLevel } from '../../hooks/use-motion-level.ts'
+import { breathingDelayFor } from '../../lib/ambient-life.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
+import { MOTION } from '../../lib/motion/tokens.ts'
+import type { Bubble } from '../../lib/reaction-bubbles.ts'
 import type { SeatSide } from '../../lib/seat-layout.ts'
 import { Avatar } from '../ui/avatar.tsx'
 import { PlayingCard } from './playing-card.tsx'
+import { ReactionBubbles } from './reaction-bubbles.tsx'
 import { SeatMenu } from './seat-menu.tsx'
+import { SignalBadge } from './signal-badge.tsx'
 
 export type ExtremeKind = 'lowest' | 'highest' | null
 
@@ -16,6 +23,13 @@ interface SeatProps {
   // Seats on the left of the table hold the card on the right of the avatar, toward the table; all others on the left.
   side?: SeatSide
   compact?: boolean
+  // True for a moment after the person joined or came back, so the avatar waves once.
+  justArrived?: boolean
+  // Breathing and the vote hop; the table decides, so every seat stops together.
+  ambient?: boolean
+  seatCount?: number
+  bubbles?: readonly Bubble[]
+  onBubbleDone?: (id: string) => void
   isViewer: boolean
   isFacilitator: boolean
   vote: string | undefined
@@ -30,6 +44,29 @@ interface SeatProps {
 }
 
 const FACE_HIDDEN = { backfaceVisibility: 'hidden' } as const
+
+// True for a moment after the vote lands; a seat that already voted on arrival does not hop.
+function useHopOnVote(hasVoted: boolean, enabled: boolean): boolean {
+  const previous = useRef(hasVoted)
+  // Outside the effect's cleanup, so a re-render or a vote flipping back cannot cancel the reset and leave the seat hopping.
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [hopped, setHopped] = useState(false)
+  useEffect(() => {
+    const justVoted = hasVoted && !previous.current
+    previous.current = hasVoted
+    if (!justVoted || !enabled) return
+    setHopped(true)
+    if (resetTimer.current) clearTimeout(resetTimer.current)
+    resetTimer.current = setTimeout(() => setHopped(false), 600)
+  }, [hasVoted, enabled])
+  useEffect(
+    () => () => {
+      if (resetTimer.current) clearTimeout(resetTimer.current)
+    },
+    [],
+  )
+  return hopped
+}
 
 function statusOf(participant: ParticipantView, copy: Copy): string {
   if (!participant.connected) return copy.seat.disconnected
@@ -91,6 +128,11 @@ export function Seat({
   index,
   side = 'bottom',
   compact = false,
+  justArrived = false,
+  ambient = false,
+  seatCount = 1,
+  bubbles = [],
+  onBubbleDone = () => {},
   isViewer,
   isFacilitator,
   vote,
@@ -101,7 +143,7 @@ export function Seat({
   onRemove,
 }: SeatProps) {
   const copy = useCopy()
-  const reduced = useReducedMotion()
+  const calm = useMotionLevel().level === 'calm'
   const showCard = participant.hasVoted
 
   // Out of the flow, so a seat is as tall with or without a vote and nothing shifts when the cards land.
@@ -126,25 +168,44 @@ export function Seat({
     </div>
   )
 
+  const hopped = useHopOnVote(participant.hasVoted, ambient)
+
   const avatar = (
-    <Avatar
-      seed={participant.avatarSeed}
-      size="medium"
-      dimmed={!participant.connected}
-      className={onRegenerateAvatar ? 'transition-transform group-hover:scale-105' : undefined}
-    />
+    <motion.span
+      className="block rounded-full"
+      animate={{
+        rotate: justArrived && !calm ? [0, -14, 12, -8, 0] : 0,
+        y: hopped ? [0, -7, 0] : 0,
+      }}
+      transition={{ duration: hopped ? 0.45 : 0.9 }}
+    >
+      <span
+        className={`block rounded-full ${ambient ? 'ambient-breathe' : ''}`}
+        style={ambient ? { animationDelay: `-${breathingDelayFor(index, seatCount)}s` } : undefined}
+      >
+        <Avatar
+          seed={participant.avatarSeed}
+          size="medium"
+          dimmed={!participant.connected}
+          className={onRegenerateAvatar ? 'transition-transform group-hover:scale-105' : undefined}
+        />
+      </span>
+    </motion.span>
   )
 
   return (
     <motion.div
       className="seat flex items-center text-center"
-      initial={{ opacity: 0, y: reduced ? 0 : 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: reduced ? 0 : index * 0.08 }}
+      initial={{ opacity: 0, y: calm ? 0 : 15, scale: calm ? 1 : 0.85 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={
+        calm ? { duration: MOTION.duration.fade } : { ...MOTION.spring.pop, delay: index * 0.08 }
+      }
     >
       <div className={`relative flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
         {cardSlot}
         <div className="relative size-11">
+          <ReactionBubbles bubbles={bubbles} onDone={onBubbleDone} />
           {onRegenerateAvatar ? (
             <button
               type="button"
@@ -169,6 +230,7 @@ export function Seat({
           ) : (
             avatar
           )}
+          <SignalBadge signal={participant.signal} />
           {isFacilitator && (
             <span
               className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-background bg-olive text-olive-foreground"

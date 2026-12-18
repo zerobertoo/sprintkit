@@ -8,10 +8,14 @@ import {
   type TeamStore,
 } from '@sprintkit/room-rules'
 import {
+  MAX_REACTIONS_PER_PERSON_PER_MINUTE,
+  MAX_REACTIONS_PER_ROOM_PER_MINUTE,
   MAX_RETRO_DRAFT_UPDATES_PER_TEN_SECONDS,
   MAX_RETRO_THROWS_PER_PERSON_PER_MINUTE,
   MAX_RETRO_THROWS_PER_ROOM_PER_MINUTE,
+  REACTION_COOLDOWN_MS,
   RETRO_THROW_COOLDOWN_MS,
+  SIGNAL_COOLDOWN_MS,
 } from '@sprintkit/shared'
 import Fastify, { type FastifyReply } from 'fastify'
 import { Server } from 'socket.io'
@@ -52,6 +56,8 @@ export interface AppOptions {
   draftUpdatesPerTenSeconds?: number
   personThrowsPerMinute?: number
   roomThrowsPerMinute?: number
+  personReactionsPerMinute?: number
+  roomReactionsPerMinute?: number
 }
 
 const DEFAULT_MAX_ROOMS = 1_000
@@ -118,6 +124,18 @@ export function buildApp(options: AppOptions = {}) {
         60_000,
         now,
       ),
+      reactionCooldownLimiter: new RateLimiter(1, REACTION_COOLDOWN_MS, now),
+      reactionMinuteLimiter: new RateLimiter(
+        options.personReactionsPerMinute ?? MAX_REACTIONS_PER_PERSON_PER_MINUTE,
+        60_000,
+        now,
+      ),
+      roomReactionLimiter: new RateLimiter(
+        options.roomReactionsPerMinute ?? MAX_REACTIONS_PER_ROOM_PER_MINUTE,
+        60_000,
+        now,
+      ),
+      signalCooldownLimiter: new RateLimiter(1, SIGNAL_COOLDOWN_MS, now),
       accessCode: options.accessCode || undefined,
     },
   }

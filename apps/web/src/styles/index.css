@@ -178,8 +178,39 @@
     pointer-events: none;
   }
 
+  /* A slow patch of light wandering over the felt; only while the table is allowed ambient motion. */
+  .table-surface[data-ambient='true']::after {
+    content: '';
+    position: absolute;
+    inset: 14px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(30% 60% at 50% 50%, var(--table-lit), transparent);
+    opacity: 0.35;
+    animation: felt-drift 32s ease-in-out infinite alternate;
+  }
+
+  .ambient-breathe {
+    animation: ambient-breathe 4s ease-in-out infinite;
+  }
+
   .note-in {
     animation: note-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes felt-drift {
+  from {
+    transform: translateX(-10%);
+  }
+  to {
+    transform: translateX(10%);
+  }
+}
+
+@keyframes ambient-breathe {
+  50% {
+    transform: scale(1.02);
   }
 }
 
@@ -190,10 +221,11 @@
   }
 }
 
+/* The ambient pieces are already gated by the motion level, so a person who chose full motion keeps them. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *:not(.ambient-breathe),
+  *:not(.table-surface[data-ambient='true'])::before,
+  *:not(.table-surface[data-ambient='true'])::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

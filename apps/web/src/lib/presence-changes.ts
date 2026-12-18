@@ -1,13 +1,24 @@
 import type { BaseParticipantView } from '@sprintkit/shared'
 
+export type PresenceKind = 'joined' | 'returned' | 'disconnected' | 'removed'
+
 export interface PresenceChange {
   id: string
   name: string
-  kind: 'joined' | 'left'
+  kind: PresenceKind
 }
 
+// The poker table announces only arrivals: a flaky connection must not spam it, and nobody is named when removed.
+export const ARRIVAL_PRESENCE_KINDS: readonly PresenceKind[] = ['joined', 'returned']
+export const ALL_PRESENCE_KINDS: readonly PresenceKind[] = [
+  'joined',
+  'returned',
+  'disconnected',
+  'removed',
+]
+
 /**
- * Compares two consecutive participant lists and says who arrived or went away.
+ * Compares two consecutive participant lists and says who arrived, came back, dropped or was removed.
  *
  * @param previous - the list from the last view, or null for the first one (nothing is announced then)
  * @param current - the list from the new view
@@ -20,24 +31,57 @@ export function presenceChanges(
 ): PresenceChange[] {
   if (!previous) return []
 
-  const wasHere = new Map(previous.map((person) => [person.id, person.connected]))
+  const before = new Map(previous.map((person) => [person.id, person.connected]))
   const changes: PresenceChange[] = []
 
   for (const person of current) {
     if (person.id === viewerId) continue
-    const before = wasHere.get(person.id)
-    if (person.connected && !before) {
-      changes.push({ id: person.id, name: person.name, kind: 'joined' })
-    } else if (!person.connected && before) {
-      changes.push({ id: person.id, name: person.name, kind: 'left' })
+    const wasConnected = before.get(person.id)
+    if (wasConnected === undefined) {
+      if (person.connected) changes.push({ id: person.id, name: person.name, kind: 'joined' })
+    } else if (person.connected && !wasConnected) {
+      changes.push({ id: person.id, name: person.name, kind: 'returned' })
+    } else if (!person.connected && wasConnected) {
+      changes.push({ id: person.id, name: person.name, kind: 'disconnected' })
     }
   }
 
   const stillListed = new Set(current.map((person) => person.id))
   for (const person of previous) {
-    if (person.id === viewerId || stillListed.has(person.id) || !person.connected) continue
-    changes.push({ id: person.id, name: person.name, kind: 'left' })
+    if (person.id === viewerId || stillListed.has(person.id)) continue
+    // A person already shown as disconnected was announced when the connection dropped; pruning them later is not news.
+    if (person.connected) changes.push({ id: person.id, name: person.name, kind: 'removed' })
   }
 
   return changes
+}
+
+export const BLIP_MS = 5000
+
+/**
+ * Drops a "returned" that follows a short blip of the connection, so a flaky network does not announce "is back" over and over.
+ *
+ * @param droppedAt - when each person's connection last dropped; updated in place
+ */
+export function settleReturns(
+  changes: readonly PresenceChange[],
+  droppedAt: Map<string, number>,
+  now: number,
+  blipMs: number = BLIP_MS,
+): PresenceChange[] {
+  return changes.filter((change) => {
+    if (change.kind === 'disconnected') droppedAt.set(change.id, now)
+    if (change.kind !== 'returned') return true
+    const since = droppedAt.get(change.id)
+    droppedAt.delete(change.id)
+    return since === undefined || now - since >= blipMs
+  })
+}
+
+/** The last change of a kind the screen wants to announce, or null. */
+export function announcementOf(
+  changes: readonly PresenceChange[],
+  announced: readonly PresenceKind[],
+): PresenceChange | null {
+  return changes.filter(({ kind }) => announced.includes(kind)).at(-1) ?? null
 }

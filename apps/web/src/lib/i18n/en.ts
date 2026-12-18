@@ -219,6 +219,45 @@ export const en = {
     custom: 'Your own cards',
   },
   theme: { toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
+  reactions: {
+    names: {
+      agree: 'Agree',
+      love: 'Love',
+      funny: 'Funny',
+      celebrate: 'Celebrate',
+      look: 'Look',
+    },
+    reacted: (name: string, reaction: string) => `${name} reacted: ${reaction}`,
+    open: 'Reactions and signals',
+    reactionsTitle: 'React',
+    signalsTitle: 'Let the room know',
+    switchLabel: 'Reactions on the table',
+    switchedOffReason: 'The facilitator turned reactions off',
+    tooFast: 'Slow down a little',
+    failed: 'Could not send that. Try again.',
+  },
+  signals: {
+    names: {
+      hand: 'I want to talk',
+      context: 'I need context',
+      time: 'I need more time',
+    },
+    badge: {
+      hand: 'Wants to talk',
+      context: 'Needs context',
+      time: 'Needs more time',
+    },
+    summary: {
+      hand: (count: number) => `${count} ${count === 1 ? 'wants' : 'want'} to talk`,
+      context: (count: number) => `${count} ${count === 1 ? 'needs' : 'need'} context`,
+      time: (count: number) => `${count} ${count === 1 ? 'needs' : 'need'} more time`,
+    },
+  },
+  motion: {
+    calmOn: 'Switch to calm mode',
+    calmOff: 'Switch to full motion',
+    calmFromSystem: 'Calm mode (your system asks for reduced motion). Switch to full motion',
+  },
   language: { label: 'Language' },
   header: {
     round: 'Round',
@@ -250,6 +289,10 @@ export const en = {
     newRoundShortcut: 'New round (N)',
     waitingForVotes: 'Waiting for votes',
     waitingForFacilitator: (name: string) => `Waiting for ${name} to reveal`,
+    presence: {
+      joined: (name: string) => `${name} joined`,
+      returned: (name: string) => `${name} is back`,
+    },
   },
   seat: {
     you: 'you',

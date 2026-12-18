@@ -37,6 +37,7 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
   const participants: ParticipantView[] = sortedBaseParticipants(room).map((participant) => ({
     ...participant,
     hasVoted: participant.id in room.votes,
+    signal: room.participants[participant.id]?.signal ?? null,
   }))
 
   const base = {
@@ -46,6 +47,7 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
     deck: room.deck,
     cards: room.cards,
     round: room.round,
+    reactionsEnabled: room.reactionsEnabled,
     facilitatorId: room.facilitatorId,
     participants,
     viewerId,
