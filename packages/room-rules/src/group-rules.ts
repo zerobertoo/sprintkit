@@ -37,16 +37,18 @@ export function setGroups<Kind extends Room>(
 
   const existingIds = new Set(room.groups.map(({ id }) => id))
   const seenNames = new Set<string>()
+  const seenIds = new Set<string>()
   const groups: RoomGroup[] = []
   for (const entry of entries) {
     const name = entry.name.trim()
     const nameKey = name.toLowerCase()
     if (name === '' || seenNames.has(nameKey))
       return { ok: false, error: ERROR_CODE.invalidPayload }
-    if (entry.id !== null && !existingIds.has(entry.id)) {
+    if (entry.id !== null && (!existingIds.has(entry.id) || seenIds.has(entry.id))) {
       return { ok: false, error: ERROR_CODE.invalidPayload }
     }
     seenNames.add(nameKey)
+    if (entry.id !== null) seenIds.add(entry.id)
     groups.push({ id: entry.id ?? newGroupId(), name })
   }
 

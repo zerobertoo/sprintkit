@@ -98,6 +98,20 @@ describe('setGroups', () => {
     expect(result).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
   })
 
+  it('refuses the same existing id twice', () => {
+    const room = withGroups(buildTable())
+    const result = setGroups(
+      room,
+      'p1',
+      [
+        { id: 'g1', name: 'Dev' },
+        { id: 'g1', name: 'Ops' },
+      ],
+      idGenerator(),
+    )
+    expect(result).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
+  })
+
   it('refuses a ninth group', () => {
     const entries = Array.from({ length: 9 }, (_, index) => ({ id: null, name: `G${index}` }))
     expect(setGroups(buildTable(), 'p1', entries, idGenerator())).toEqual({
