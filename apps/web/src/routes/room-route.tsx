@@ -137,7 +137,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
         onCopyLink={() => void copyRoomLink()}
         compact
       />
-      <main className="page-width flex-1">
+      <main className="page-width flex flex-1 flex-col">
         {!online && (
           <p
             role="status"
@@ -164,7 +164,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             {phaseLabel}
           </span>
         </div>
-        <div className="grid items-center gap-6 py-4 min-[800px]:grid-cols-[minmax(0,1fr)_15rem]">
+        <div className="my-auto grid items-center gap-6 py-4 min-[800px]:grid-cols-[minmax(0,1fr)_15rem]">
           <RoomTable
             view={view}
             revealed={revealed}

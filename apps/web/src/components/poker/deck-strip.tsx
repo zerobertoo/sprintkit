@@ -20,7 +20,7 @@ export function DeckStrip({ deck, cards, phase, selected, onVote }: DeckStripPro
 
   return (
     <section
-      className="z-20 border-t border-border bg-background pt-3 pb-4 min-[800px]:sticky min-[800px]:bottom-0 min-[800px]:max-h-[45svh] min-[800px]:overflow-y-auto"
+      className="z-20 mt-auto border-t border-border bg-background pt-3 pb-4 min-[800px]:sticky min-[800px]:bottom-0 min-[800px]:max-h-[45svh] min-[800px]:overflow-y-auto"
       aria-labelledby="deck-title"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
