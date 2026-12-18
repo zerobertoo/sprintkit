@@ -13,8 +13,15 @@ const outputDir = process.argv[3] ?? join(tmpdir(), 'sprintkit-group-shots')
 mkdirSync(outputDir, { recursive: true })
 
 const MIN_FONT_PX = 12
-// The facilitator has no group: the deck must not change size while a turn is open, closed or never opened.
-const DECK_COMPARED_STATES = new Set(['3-groups-no-turn', '6-first-turn', '13-turn-closed'])
+// Every viewer (host, member in turn, member waiting, observer) must see the same deck height in every turn state.
+const DECK_COMPARED_STATES = new Set([
+  '3-groups-no-turn',
+  '6-first-turn',
+  '6-first-turn-in-turn',
+  '7-first-turn-waiting',
+  '8-first-turn-observer',
+  '13-turn-closed',
+])
 const WIDTHS = [
   { name: '390', width: 390, height: 844 },
   { name: '800', width: 800, height: 900 },
@@ -100,7 +107,9 @@ async function measureLayout(page) {
       return { width, height }
     }
     const deck = document.querySelector('section[aria-labelledby="deck-title"]')
-    return { table: box(table), hint: box(hint), deck: box(deck) }
+    const hintText = hint?.querySelector('p')
+    const hintClipped = hintText ? hintText.scrollHeight > hintText.clientHeight : false
+    return { table: box(table), hint: box(hint), deck: box(deck), hintClipped }
   })
 }
 
@@ -135,12 +144,16 @@ function createLayoutLedger() {
     async record(page, viewer, viewport, state) {
       const key = `${viewer}@${viewport.name}`
       const measured = await measureLayout(page)
-      if (viewer === 'host' && DECK_COMPARED_STATES.has(state)) {
-        const deckExpected = deckReferences.get(key)
-        if (!deckExpected) deckReferences.set(key, { deck: measured.deck, state })
+      if (viewport.width <= 390) {
+        check(`${key} hint text is not clipped in "${state}"`, !measured.hintClipped)
+      }
+      if (DECK_COMPARED_STATES.has(state)) {
+        const deckKey = viewport.name
+        const deckExpected = deckReferences.get(deckKey)
+        if (!deckExpected) deckReferences.set(deckKey, { deck: measured.deck, state, viewer })
         else {
           check(
-            `${key} deck ${sizeOf(measured.deck)} in "${state}" equals "${deckExpected.state}" (${sizeOf(deckExpected.deck)})`,
+            `${key} deck ${sizeOf(measured.deck)} in "${state}" equals ${deckExpected.viewer} "${deckExpected.state}" (${sizeOf(deckExpected.deck)})`,
             sizeOf(measured.deck) === sizeOf(deckExpected.deck),
           )
         }
@@ -156,6 +169,17 @@ function createLayoutLedger() {
           heightOf(measured.hint) === heightOf(expected.hint),
       )
     },
+  }
+}
+
+async function focusLandsOn(page, elementId) {
+  try {
+    await page.waitForFunction((id) => document.activeElement?.id === id, elementId, {
+      timeout: 3000,
+    })
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -247,7 +271,7 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
   await host.getByRole('button', { name: copy.pickTrigger }).waitFor()
   check(
     `${prefix} focus lands on the Groups button once the first group exists`,
-    await host.evaluate(() => document.activeElement?.id === 'groups-editor-trigger'),
+    await focusLandsOn(host, 'groups-editor-trigger'),
   )
   check(
     `${prefix} New card announces no popup while there is nothing to confirm`,
@@ -298,7 +322,16 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
   await host
     .getByRole('button', { name: copy.reveal })
     .waitFor({ state: 'detached', timeout: 10_000 })
+  check(
+    `${prefix} focus moves to Vote again when Reveal is replaced`,
+    await focusLandsOn(host, 'vote-again-button'),
+  )
   await host.waitForTimeout(1200)
+  check(
+    `${prefix} Vote again announces the N shortcut`,
+    (await host.getByRole('button', { name: copy.voteAgain }).getAttribute('aria-keyshortcuts')) ===
+      'N',
+  )
   check(
     `${prefix} a revealed round with groups has one reset button: Vote again, and no New round on the felt`,
     (await host.getByRole('button', { name: copy.newRound }).count()) === 0 &&
@@ -341,6 +374,9 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
   await pickFromPopover(host, copy.turnDialog, copy.noOne)
   await host.waitForTimeout(500)
   await shoot(host, 'host', '13-turn-closed')
+  await shoot(dev, 'dev', '13-turn-closed')
+  await shoot(qa, 'qa', '13-turn-closed')
+  await shoot(observer, 'observer', '13-turn-closed')
 
   check(
     `${prefix} New card announces its confirmation once results are kept`,

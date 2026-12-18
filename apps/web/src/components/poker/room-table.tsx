@@ -33,6 +33,7 @@ import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
 import { nobodyVotedInTurn, TABLE_MOOD, tableMoodOf, turnVoteCounts } from '../../lib/table-mood.ts'
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
 import { Button } from '../ui/button.tsx'
+import { ShortcutKey } from '../ui/shortcut-key.tsx'
 import { FeltDust } from './felt-dust.tsx'
 import { GroupsEditor } from './groups-editor.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
@@ -127,18 +128,6 @@ function extremeKindOf(vote: string | undefined, extremes: ExtremeCards | null):
   if (vote === extremes.lowest) return 'lowest'
   if (vote === extremes.highest) return 'highest'
   return null
-}
-
-// The key is shown only where there is a keyboard to press it.
-function ShortcutKey({ children }: { children: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="hidden rounded-sm border border-current px-1.5 font-mono text-xs font-normal opacity-80 [@media(pointer:fine)]:inline"
-    >
-      {children}
-    </span>
-  )
 }
 
 function CountdownOverlay({ countdown }: { countdown: number }) {

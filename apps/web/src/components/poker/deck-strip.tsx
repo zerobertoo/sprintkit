@@ -12,7 +12,11 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
 import { shortcutLabelOf, useVoteShortcuts } from '../../hooks/use-vote-shortcuts.ts'
-import { DECK_ACCESS_BY_TURN_STATE, type ViewerTurnState } from '../../lib/group-turn.ts'
+import {
+  DECK_ACCESS_BY_TURN_STATE,
+  VIEWER_TURN_STATE,
+  type ViewerTurnState,
+} from '../../lib/group-turn.ts'
 import { PlayingCard } from './playing-card.tsx'
 import { ReactionPopover } from './reaction-popover.tsx'
 
@@ -72,6 +76,7 @@ export function DeckStrip({
   const [reopened, setReopened] = useState(false)
   const open = phase === PHASE.voting
   const { cardsVisible, cardsEnabled } = DECK_ACCESS_BY_TURN_STATE[turnState]
+  const inGroupRoom = turnState !== VIEWER_TURN_STATE.noGroups
   // On a phone a cast vote folds the deck, so the table gets the screen back; "Change vote" opens it again.
   const folded = open && narrow && selected !== null && !reopened
   useVoteShortcuts(cards, selected, open && cardsEnabled, onVote)
@@ -102,12 +107,18 @@ export function DeckStrip({
       {open && !cardsEnabled && turnNotice ? (
         <span
           data-turn-notice
-          className="basis-full text-center text-[0.8125rem] font-medium text-foreground min-[480px]:truncate max-[479px]:min-h-11"
+          className="basis-full text-center text-[0.8125rem] font-medium text-foreground min-[480px]:h-6 min-[480px]:truncate max-[479px]:min-h-11"
         >
           {turnNotice}
         </span>
       ) : (
-        <span className="flex items-baseline gap-2 text-xs text-muted-foreground">
+        <span
+          className={
+            inGroupRoom
+              ? 'flex basis-full items-baseline justify-center gap-2 text-xs text-muted-foreground max-[479px]:min-h-11 min-[480px]:h-6'
+              : 'flex items-baseline gap-2 text-xs text-muted-foreground'
+          }
+        >
           {open ? copy.deck.yourVote : `${copy.deck.closed}. ${copy.deck.yourVote}`}
           <strong className="min-w-6 font-mono text-sm text-primary">
             {selected ?? copy.deck.noVote}

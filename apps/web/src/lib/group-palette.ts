@@ -9,7 +9,6 @@ export function groupColorOf(groups: readonly RoomGroup[], groupId: string | nul
   return GROUP_PALETTE[index % GROUP_PALETTE.length] ?? null
 }
 
-// Undefined while the room has no groups, so a plain room shows no badge at all.
 export function groupBadgeOf(
   groups: readonly RoomGroup[],
   groupId: string | null,

@@ -295,6 +295,7 @@ export const ptBR: Copy = {
     pickGroupLabel: 'Seu grupo',
     noGroup: 'Sem grupo',
     voteAgain: 'Votar de novo',
+    voteAgainShortcut: 'Votar de novo (N)',
     newCard: 'Novo card',
     confirmNewCard: 'Limpar os resultados guardados e começar um novo card?',
     totalLabel: 'Total',

@@ -1,12 +1,15 @@
-import { deckIsNumeric, type PokerRoomView } from '@sprintkit/shared'
+import { deckIsNumeric, PHASE, type PokerRoomView } from '@sprintkit/shared'
 import { ChevronDown, CircleDot, FilePlus2, RotateCcw, UserRound } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { activeGroup, hasKeptResults, viewerGroup } from '../../lib/group-turn.ts'
 import { Button } from '../ui/button.tsx'
+import { ShortcutKey } from '../ui/shortcut-key.tsx'
 import { GroupChoiceList } from './group-choice-list.tsx'
 import { GroupPopover } from './group-popover.tsx'
 import { GROUPS_EDITOR_TRIGGER_ID, GroupsEditor } from './groups-editor.tsx'
+
+const VOTE_AGAIN_BUTTON_ID = 'vote-again-button'
 
 export interface GroupControlActions {
   onSetGroups: (groups: { id: string | null; name: string }[]) => void
@@ -207,6 +210,15 @@ export function GroupControls({
     }
     hadNoGroups.current = false
   }, [hasGroups, isFacilitator])
+  const wasVoting = useRef(view.phase === PHASE.voting)
+  useEffect(() => {
+    const justRevealed = wasVoting.current && view.phase !== PHASE.voting
+    wasVoting.current = view.phase === PHASE.voting
+    // The focused Reveal button is replaced by a placeholder, so the focus would fall to the page.
+    if (justRevealed && isFacilitator && document.activeElement === document.body) {
+      document.getElementById(VOTE_AGAIN_BUTTON_ID)?.focus()
+    }
+  }, [view.phase, isFacilitator])
   if (!hasGroups) return null
 
   return (
@@ -219,9 +231,16 @@ export function GroupControls({
         <>
           <GroupsEditor view={view} onSave={onSetGroups} />
           <TurnPicker view={view} onOpenTurn={onOpenTurn} />
-          <Button variant="outline" onClick={onVoteAgain}>
+          <Button
+            id={VOTE_AGAIN_BUTTON_ID}
+            variant="outline"
+            onClick={onVoteAgain}
+            title={copy.groups.voteAgainShortcut}
+            aria-keyshortcuts="N"
+          >
             <RotateCcw className="size-4" aria-hidden="true" />
             {copy.groups.voteAgain}
+            <ShortcutKey>N</ShortcutKey>
           </Button>
           <NewCardButton needsConfirmation={hasKeptResults(view)} onConfirm={onNewCard} />
           {deckIsNumeric(view.cards) && (

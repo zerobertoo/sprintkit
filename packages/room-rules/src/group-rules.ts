@@ -33,7 +33,6 @@ export function startVotingRound<Kind extends PokerRoom>(room: Kind): Kind {
 
 const MAX_ID_ATTEMPTS = 8
 
-// A generated id must not reuse one the room already has or one handed out earlier in this call.
 function freshGroupId(
   newGroupId: () => string,
   existingIds: ReadonlySet<string>,

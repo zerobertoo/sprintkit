@@ -291,6 +291,7 @@ export const en = {
     pickGroupLabel: 'Your group',
     noGroup: 'No group',
     voteAgain: 'Vote again',
+    voteAgainShortcut: 'Vote again (N)',
     newCard: 'New card',
     confirmNewCard: 'Clear the kept results and start a new card?',
     totalLabel: 'Total',
