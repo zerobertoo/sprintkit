@@ -1,4 +1,4 @@
-import type { ParticipantView } from '@sprintkit/shared'
+import { type ParticipantView, PHASE, type Phase } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import { missingVoterCount, TABLE_MOOD, tableMoodOf } from './table-mood.ts'
 
@@ -6,13 +6,16 @@ function person(id: string, { connected = true, hasVoted = false } = {}): Partic
   return { id, name: id, connected, joinedAt: 1, avatarSeed: id, hasVoted, signal: null }
 }
 
-function room(participants: ParticipantView[], { round = 1, phase = 'voting' } = {}) {
+function room(
+  participants: ParticipantView[],
+  { round = 1, phase = PHASE.voting }: { round?: number; phase?: Phase } = {},
+) {
   return { participants, round, phase } as Parameters<typeof tableMoodOf>[0]
 }
 
 describe('tableMoodOf', () => {
   it('is revealed once the cards are shown, even with one person', () => {
-    expect(tableMoodOf(room([person('a')], { phase: 'revealed' }))).toBe(TABLE_MOOD.revealed)
+    expect(tableMoodOf(room([person('a')], { phase: PHASE.revealed }))).toBe(TABLE_MOOD.revealed)
   })
 
   it('is alone for one connected person', () => {

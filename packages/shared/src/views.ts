@@ -30,7 +30,13 @@ export type RetroStage = (typeof RETRO_STAGES)[number]
 
 export const RETRO_VOTE_LIMIT = 3
 
-export type Phase = 'voting' | 'revealed'
+export const PHASE = { voting: 'voting', revealed: 'revealed' } as const
+export type Phase = (typeof PHASE)[keyof typeof PHASE]
+
+/** The only place where a round phase is compared with its name. */
+export function isRevealedPhase(phase: Phase): boolean {
+  return phase === PHASE.revealed
+}
 
 export interface BaseParticipantView {
   id: string
@@ -88,12 +94,12 @@ interface PokerRoomViewBase extends RoomViewCommon {
 }
 
 export interface VotingRoomView extends PokerRoomViewBase {
-  phase: 'voting'
+  phase: typeof PHASE.voting
 }
 
 // Only a revealed room carries every vote and the round results.
 export interface RevealedRoomView extends PokerRoomViewBase {
-  phase: 'revealed'
+  phase: typeof PHASE.revealed
   votes: Record<string, string>
   results: RoundResults
 }
