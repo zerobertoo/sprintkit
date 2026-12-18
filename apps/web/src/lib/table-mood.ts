@@ -18,7 +18,7 @@ interface MoodCounts {
   voted: number
 }
 
-// Disconnected people never count: nobody waits for someone who is not there.
+// Disconnected people are never waited for.
 function countConnected({ participants }: Pick<PokerRoomView, 'participants'>): MoodCounts {
   const connected = participants.filter((participant) => participant.connected)
   return { connected: connected.length, voted: connected.filter(({ hasVoted }) => hasVoted).length }

@@ -211,7 +211,7 @@
     animation-delay: inherit;
   }
 
-  /* The light on the felt follows the mood; only opacity changes, so nothing moves. */
+  /* Opacity only, so the light never moves anything. */
   .table-surface[data-ambient='true']::after {
     transition: opacity 1.2s ease;
   }
