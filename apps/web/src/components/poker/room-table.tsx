@@ -74,6 +74,7 @@ interface RoomTableProps {
   onRemoveParticipant: (participantId: string) => void
   onSetLocked: (locked: boolean) => void
   onRegenerateAvatar: () => void
+  onMoveParticipantToGroup: (participantId: string, groupId: string | null) => void
 }
 
 // The direct child of AnimatePresence: a seat that leaves the list fades out instead of vanishing.
@@ -177,7 +178,11 @@ function TableCenter({
   moodHint,
 }: Omit<
   RoomTableProps,
-  'extremes' | 'onTransferFacilitator' | 'onRemoveParticipant' | 'onRegenerateAvatar'
+  | 'extremes'
+  | 'onTransferFacilitator'
+  | 'onRemoveParticipant'
+  | 'onRegenerateAvatar'
+  | 'onMoveParticipantToGroup'
 > & { horizontal: boolean; moodHint: string | null }) {
   const copy = useCopy()
   const isFacilitator = view.viewerId === view.facilitatorId
@@ -336,6 +341,7 @@ export function RoomTable({
   onRemoveParticipant,
   onSetLocked,
   onRegenerateAvatar,
+  onMoveParticipantToGroup,
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
   const viewportHeight = useViewportHeight()
@@ -425,6 +431,17 @@ export function RoomTable({
         participant.id !== view.viewerId &&
         participant.connected
           ? () => onTransferFacilitator(participant.id)
+          : undefined
+      }
+      moveToGroup={
+        view.viewerId === view.facilitatorId &&
+        participant.id !== view.viewerId &&
+        view.groups.length > 0
+          ? {
+              groups: view.groups,
+              groupId: participant.groupId,
+              onMove: (groupId) => onMoveParticipantToGroup(participant.id, groupId),
+            }
           : undefined
       }
       onRemove={

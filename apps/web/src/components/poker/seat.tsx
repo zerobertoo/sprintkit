@@ -1,4 +1,4 @@
-import type { ParticipantView } from '@sprintkit/shared'
+import type { ParticipantView, RoomGroup } from '@sprintkit/shared'
 import { Check, Crown, Shuffle, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
@@ -51,6 +51,12 @@ interface SeatProps {
   onMakeFacilitator?: () => void
   // Set only for the facilitator, on anyone else, connected or not.
   onRemove?: () => void
+  // Set only for the facilitator in a room with groups.
+  moveToGroup?: {
+    groups: RoomGroup[]
+    groupId: string | null
+    onMove: (groupId: string | null) => void
+  }
 }
 
 const FACE_HIDDEN = { backfaceVisibility: 'hidden' } as const
@@ -185,6 +191,7 @@ export function Seat({
   onRegenerateAvatar,
   onMakeFacilitator,
   onRemove,
+  moveToGroup,
 }: SeatProps) {
   const copy = useCopy()
   const { calm } = useMotionLevel()
@@ -266,9 +273,10 @@ export function Seat({
                 <Shuffle className="size-2.5" aria-hidden="true" />
               </span>
             </button>
-          ) : onMakeFacilitator || onRemove ? (
+          ) : onMakeFacilitator || onRemove || moveToGroup ? (
             <SeatMenu
               participantName={participant.name}
+              moveToGroup={moveToGroup}
               onMakeFacilitator={onMakeFacilitator}
               onRemove={onRemove}
             >

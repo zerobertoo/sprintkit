@@ -10,6 +10,7 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CardNoteStrip } from '../components/poker/card-note-strip.tsx'
 import { DeckStrip } from '../components/poker/deck-strip.tsx'
+import { GroupControls } from '../components/poker/group-controls.tsx'
 import { GroupResults } from '../components/poker/group-results.tsx'
 import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
 import { PresenceLine } from '../components/poker/presence-line.tsx'
@@ -140,6 +141,11 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const setSignal = useRoomStore((state) => state.setSignal)
   const setReactionsEnabled = useRoomStore((state) => state.setReactionsEnabled)
   const setCardNote = useRoomStore((state) => state.setCardNote)
+  const setGroups = useRoomStore((state) => state.setGroups)
+  const setParticipantGroup = useRoomStore((state) => state.setParticipantGroup)
+  const setGroupTurn = useRoomStore((state) => state.setGroupTurn)
+  const setTotalEnabled = useRoomStore((state) => state.setTotalEnabled)
+  const startNextCard = useRoomStore((state) => state.startNextCard)
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const presence = usePresenceAnnouncement(view.participants, view.viewerId, ARRIVAL_PRESENCE_KINDS)
 
@@ -205,6 +211,16 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             isFacilitator={isFacilitator}
             onSave={(note) => void setCardNote(note)}
           />
+          <GroupControls
+            view={view}
+            isFacilitator={isFacilitator}
+            onSetGroups={(groups) => void setGroups(groups)}
+            onPickOwnGroup={(groupId) => void setParticipantGroup(groupId)}
+            onOpenTurn={(groupId) => void setGroupTurn(groupId)}
+            onVoteAgain={() => void reset()}
+            onNewCard={() => void startNextCard()}
+            onSetTotalEnabled={(enabled) => void setTotalEnabled(enabled)}
+          />
           <RoomTable
             view={view}
             revealed={revealed}
@@ -219,6 +235,9 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             onRemoveParticipant={(participantId) => void removeParticipant(participantId)}
             onSetLocked={(locked) => void setLocked(locked)}
             onRegenerateAvatar={() => void regenerateAvatar()}
+            onMoveParticipantToGroup={(participantId, groupId) =>
+              void setParticipantGroup(groupId, participantId)
+            }
           />
           <GroupResults view={view} />
           <ResultsPanel view={revealedView} revealed={revealed} />
