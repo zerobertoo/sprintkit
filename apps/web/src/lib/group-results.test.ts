@@ -135,7 +135,7 @@ describe('historyLineOf', () => {
   }
 
   it('uses the card label as the title and marks unconfirmed values in text', () => {
-    expect(historyLineOf(entry, 'No card note', 'not confirmed', '—')).toEqual({
+    expect(historyLineOf(entry, 'No card link', 'not confirmed', '—')).toEqual({
       title: 'PROJ-1',
       url: 'https://example.com/1',
       parts: ['Dev 8', 'QA 3 (not confirmed)'],
@@ -146,7 +146,7 @@ describe('historyLineOf', () => {
   it('uses the link itself as the title when the card link has no name', () => {
     const line = historyLineOf(
       { ...entry, cardNote: { label: '', url: 'https://example.com/1' } },
-      'No card note',
+      'No card link',
       'not confirmed',
       '—',
     )
@@ -161,12 +161,12 @@ describe('historyLineOf', () => {
         total: null,
         entries: [{ groupName: 'Dev', value: null, confirmed: false }],
       },
-      'No card note',
+      'No card link',
       'not confirmed',
       '—',
     )
     expect(line).toEqual({
-      title: 'No card note',
+      title: 'No card link',
       url: null,
       parts: ['Dev —'],
       total: null,

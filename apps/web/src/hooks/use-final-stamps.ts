@@ -17,9 +17,11 @@ const STAMP_VISIBLE_MS = 600
 interface FinalStamps {
   groupIds: ReadonlySet<string>
   total: boolean
+  // Changes on every stamp: used as a key, it restarts the animation when a second stamp lands before the first ends.
+  version: number
 }
 
-const NO_STAMPS: FinalStamps = { groupIds: new Set(), total: false }
+const NO_STAMPS: FinalStamps = { groupIds: new Set(), total: false, version: 0 }
 
 /**
  * Tells which values were just confirmed so they can drop in, and plays the thud and the dust puff.
@@ -58,14 +60,18 @@ export function useFinalStamps(
     play(SOUND_CUE.gavelThud)
     if (calm) return
     useEffectsStore.getState().requestPuff()
-    setStamps({
+    setStamps((shown) => ({
+      version: shown.version + 1,
       groupIds: new Set(
         targets.flatMap((target) => (target.kind === STAMP_TARGET.group ? [target.groupId] : [])),
       ),
       total: targets.some((target) => target.kind === STAMP_TARGET.total),
-    })
+    }))
     if (hideTimer.current) clearTimeout(hideTimer.current)
-    hideTimer.current = setTimeout(() => setStamps(NO_STAMPS), STAMP_VISIBLE_MS)
+    hideTimer.current = setTimeout(
+      () => setStamps((shown) => ({ ...NO_STAMPS, version: shown.version })),
+      STAMP_VISIBLE_MS,
+    )
   }, [online, view, calm, play])
 
   return stamps

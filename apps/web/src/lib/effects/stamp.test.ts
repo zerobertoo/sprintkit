@@ -71,6 +71,18 @@ describe('stampsDue with groups that are not shown', () => {
   })
 })
 
+describe('stampsDue when the total would not be a number', () => {
+  it('does not stamp the total when the groups of the room changed in the same update', () => {
+    const targets = stampsDue(snapshot({ g1: '8', g2: null }), snapshot({ g1: '8' }))
+    expect(targets).toEqual([])
+  })
+
+  it('does not stamp a total that is still pending because a final is not a number', () => {
+    const targets = stampsDue(snapshot({ g1: '8', g2: null }), snapshot({ g1: '8', g2: '?' }))
+    expect(targets).toEqual([{ kind: STAMP_TARGET.group, groupId: 'g2' }])
+  })
+})
+
 describe('stampSnapshotOf', () => {
   it('reads the finals and whether a total is shown', () => {
     const view = {

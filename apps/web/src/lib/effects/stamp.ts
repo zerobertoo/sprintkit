@@ -1,4 +1,4 @@
-import { deckIsNumeric, type PokerRoomView } from '@sprintkit/shared'
+import { cardNumericValue, deckIsNumeric, type PokerRoomView } from '@sprintkit/shared'
 
 export const STAMP_TARGET = { group: 'group', total: 'total' } as const
 
@@ -31,6 +31,13 @@ function everyGroupHasFinal(snapshot: StampSnapshot): boolean {
   )
 }
 
+// A final like "?" closes the group but leaves the total as a dash, so there is nothing to stamp.
+function everyFinalIsNumber(snapshot: StampSnapshot): boolean {
+  return [...snapshot.finals.values()].every(
+    (card) => card !== null && cardNumericValue(card) !== null,
+  )
+}
+
 /** `previous` is null on the first state, and while offline: catching up never stamps. */
 export function stampsDue(previous: StampSnapshot | null, current: StampSnapshot): StampTarget[] {
   if (previous === null) return []
@@ -44,8 +51,10 @@ export function stampsDue(previous: StampSnapshot | null, current: StampSnapshot
     previous.groupCount > 0 && previous.finals.size === previous.groupCount
   if (
     current.hasTotal &&
+    previous.groupCount === current.groupCount &&
     previousWasComplete &&
     everyGroupHasFinal(current) &&
+    everyFinalIsNumber(current) &&
     !everyGroupHasFinal(previous)
   ) {
     targets.push({ kind: STAMP_TARGET.total })

@@ -410,13 +410,6 @@ async function runExtended({ locale, scheme, reducedMotion = 'no-preference' }, 
     await page.getByRole('button', { name: copy.pickTrigger }).filter({ hasText: 'Dev' }).waitFor()
   }
 
-  await host.getByRole('button', { name: copy.turnTrigger }).click()
-  await pickFromPopover(host, copy.turnDialog, 'Dev')
-  await dev.getByRole('button', { name: copy.vote('M'), exact: true }).click()
-  await host.getByRole('button', { name: copy.reveal }).click()
-  // Letter cards have no median, so the group has no proposal: the facilitator picks the value by hand.
-  await host.getByRole('button', { name: copy.finalDialog }).waitFor({ timeout: 8000 })
-
   const measureAt = async (state) => {
     const layouts = {}
     for (const viewport of WIDTHS) {
@@ -441,7 +434,16 @@ async function runExtended({ locale, scheme, reducedMotion = 'no-preference' }, 
     }
   }
 
+  await host.getByRole('button', { name: copy.turnTrigger }).click()
+  await pickFromPopover(host, copy.turnDialog, 'Dev')
+  const beforeRevealLayouts = await measureAt('before-reveal')
+  await dev.getByRole('button', { name: copy.vote('M'), exact: true }).click()
+  await host.getByRole('button', { name: copy.reveal }).click()
+  // Letter cards have no median, so the group has no proposal: the facilitator picks the value by hand.
+  await host.getByRole('button', { name: copy.finalDialog }).waitFor({ timeout: 8000 })
+
   const proposalLayouts = await measureAt('proposal')
+  sameLayout('proposal after the reveal', beforeRevealLayouts, proposalLayouts)
   const finalControl = host.getByRole('button', { name: copy.finalDialog })
   await finalControl.click()
   const popover = host.getByRole('dialog', { name: copy.finalDialog })

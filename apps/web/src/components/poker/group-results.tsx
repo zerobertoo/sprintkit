@@ -21,14 +21,17 @@ interface GroupResultsProps {
 // Both words share one grid cell, so the badge keeps its width whichever one is shown.
 function ValueStatusBadge({ status }: { status: GroupValueStatus }) {
   const copy = useCopy()
-  if (status === GROUP_VALUE_STATUS.none) return null
   const shown = status === GROUP_VALUE_STATUS.final ? copy.groups.final : copy.groups.proposal
   return (
-    <span className="inline-grid text-xs text-muted-foreground">
+    <span
+      className={`inline-grid text-xs text-muted-foreground ${status === GROUP_VALUE_STATUS.none ? 'invisible' : ''}`}
+    >
       <span aria-hidden="true" className="invisible col-start-1 row-start-1">
         {copy.groups.proposal}
       </span>
-      <span className="col-start-1 row-start-1">{shown}</span>
+      <span className="col-start-1 row-start-1">
+        {status === GROUP_VALUE_STATUS.none ? '' : shown}
+      </span>
     </span>
   )
 }
@@ -67,6 +70,7 @@ export function GroupResults({ view, isFacilitator, onSetFinal }: GroupResultsPr
                 />
                 <span className="font-medium">{group.name}</span>
                 <span
+                  key={stamps.groupIds.has(group.id) ? stamps.version : 0}
                   className={`font-mono ${stamps.groupIds.has(group.id) ? 'stamp-drop' : ''}`}
                   data-group-value={group.id}
                 >
@@ -99,7 +103,11 @@ export function GroupResults({ view, isFacilitator, onSetFinal }: GroupResultsPr
             </span>
             <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
               {copy.groups.totalLabel}
-              <span className={`font-mono ${stamps.total ? 'stamp-drop' : ''}`} data-group-total>
+              <span
+                key={stamps.total ? stamps.version : 0}
+                className={`font-mono ${stamps.total ? 'stamp-drop' : ''}`}
+                data-group-total
+              >
                 {summary.total.value === null ? pending : format.format(summary.total.value)}
               </span>
             </span>
