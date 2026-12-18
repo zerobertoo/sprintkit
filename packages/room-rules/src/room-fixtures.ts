@@ -23,8 +23,8 @@ export function buildRoom(deck: PresetDeck = 'fibonacci', now = 1000): PokerRoom
   })
 }
 
-export function buildTable(): PokerRoom {
-  return addParticipant(addParticipant(buildRoom(), 'Bia', 'p2', 1100), 'Caio', 'p3', 1200)
+export function buildTable(deck: PresetDeck = 'fibonacci'): PokerRoom {
+  return addParticipant(addParticipant(buildRoom(deck), 'Bia', 'p2', 1100), 'Caio', 'p3', 1200)
 }
 
 export function groupIdGenerator(): () => string {
@@ -48,8 +48,8 @@ export function withGroups(room: PokerRoom): PokerRoom {
 }
 
 // Bia is in g1 and Caio in g2; the facilitator has no group.
-export function buildGroupRoomWithIds(): PokerRoom {
-  let room = withGroups(buildTable())
+export function buildGroupRoomWithIds(deck: PresetDeck = 'fibonacci'): PokerRoom {
+  let room = withGroups(buildTable(deck))
   room = expectOk(setParticipantGroup(room, 'p1', 'p2', 'g1'))
   return expectOk(setParticipantGroup(room, 'p1', 'p3', 'g2'))
 }

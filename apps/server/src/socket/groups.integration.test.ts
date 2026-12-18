@@ -5,7 +5,7 @@ import type {
   ServerToClientEvents,
   Session,
 } from '@sprintkit/shared'
-import { ERROR_CODE, PHASE } from '@sprintkit/shared'
+import { ERROR_CODE, PHASE, ROOM_KIND } from '@sprintkit/shared'
 import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildApp } from '../app.ts'
@@ -20,7 +20,7 @@ class Client {
   private constructor(socket: ClientSocket) {
     this.socket = socket
     socket.on('room:state', (view) => {
-      if (view.kind === 'poker') this.states.push(view)
+      if (view.kind === ROOM_KIND.poker) this.states.push(view)
     })
   }
 
@@ -216,6 +216,9 @@ describe('group turns over the wire', () => {
     ).toEqual(invalid)
     expect(await ana.setGroups('Dev')).toEqual(invalid)
     expect(await ana.socket.emitWithAck('total:set', { enabled: 'yes' } as never)).toEqual(invalid)
+    expect(await ana.socket.emitWithAck('group:turn:set', { groupId: 7 } as never)).toEqual(invalid)
+    expect(await ana.socket.emitWithAck('participant:group:set', { groupId: '' })).toEqual(invalid)
+    expect(await ana.socket.emitWithAck('participant:group:set', {} as never)).toEqual(invalid)
   })
 
   it('leaves a room without groups voting, revealing and resetting as before', async () => {
