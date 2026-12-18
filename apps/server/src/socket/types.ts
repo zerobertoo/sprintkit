@@ -51,6 +51,10 @@ export interface ServerLimits {
   throwMinuteLimiter: RateLimiter
   // Keyed by room: many people together cannot flood one screen.
   roomThrowLimiter: RateLimiter
+  // Reactions follow the same shape as throws: two per-person limiters (room and participant, so reconnecting does not refill them) and one per room.
+  reactionCooldownLimiter: RateLimiter
+  reactionMinuteLimiter: RateLimiter
+  roomReactionLimiter: RateLimiter
   // When set, creating a room requires this code. Joining by link stays open.
   accessCode: string | undefined
 }

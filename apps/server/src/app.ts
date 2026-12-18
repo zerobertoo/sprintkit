@@ -8,9 +8,12 @@ import {
   type TeamStore,
 } from '@sprintkit/room-rules'
 import {
+  MAX_REACTIONS_PER_PERSON_PER_MINUTE,
+  MAX_REACTIONS_PER_ROOM_PER_MINUTE,
   MAX_RETRO_DRAFT_UPDATES_PER_TEN_SECONDS,
   MAX_RETRO_THROWS_PER_PERSON_PER_MINUTE,
   MAX_RETRO_THROWS_PER_ROOM_PER_MINUTE,
+  REACTION_COOLDOWN_MS,
   RETRO_THROW_COOLDOWN_MS,
 } from '@sprintkit/shared'
 import Fastify, { type FastifyReply } from 'fastify'
@@ -118,6 +121,9 @@ export function buildApp(options: AppOptions = {}) {
         60_000,
         now,
       ),
+      reactionCooldownLimiter: new RateLimiter(1, REACTION_COOLDOWN_MS, now),
+      reactionMinuteLimiter: new RateLimiter(MAX_REACTIONS_PER_PERSON_PER_MINUTE, 60_000, now),
+      roomReactionLimiter: new RateLimiter(MAX_REACTIONS_PER_ROOM_PER_MINUTE, 60_000, now),
       accessCode: options.accessCode || undefined,
     },
   }
