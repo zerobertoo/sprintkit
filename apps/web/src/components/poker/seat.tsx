@@ -2,7 +2,9 @@ import type { ParticipantView } from '@sprintkit/shared'
 import { Check, Crown, Shuffle, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
+import { MOTION } from '../../lib/motion/tokens.ts'
 import type { SeatSide } from '../../lib/seat-layout.ts'
 import { Avatar } from '../ui/avatar.tsx'
 import { PlayingCard } from './playing-card.tsx'
@@ -16,6 +18,8 @@ interface SeatProps {
   // Seats on the left of the table hold the card on the right of the avatar, toward the table; all others on the left.
   side?: SeatSide
   compact?: boolean
+  // True for a moment after the person joined or came back, so the avatar waves once.
+  justArrived?: boolean
   isViewer: boolean
   isFacilitator: boolean
   vote: string | undefined
@@ -91,6 +95,7 @@ export function Seat({
   index,
   side = 'bottom',
   compact = false,
+  justArrived = false,
   isViewer,
   isFacilitator,
   vote,
@@ -101,7 +106,7 @@ export function Seat({
   onRemove,
 }: SeatProps) {
   const copy = useCopy()
-  const reduced = useReducedMotion()
+  const calm = useMotionLevel().level === 'calm'
   const showCard = participant.hasVoted
 
   // Out of the flow, so a seat is as tall with or without a vote and nothing shifts when the cards land.
@@ -127,20 +132,28 @@ export function Seat({
   )
 
   const avatar = (
-    <Avatar
-      seed={participant.avatarSeed}
-      size="medium"
-      dimmed={!participant.connected}
-      className={onRegenerateAvatar ? 'transition-transform group-hover:scale-105' : undefined}
-    />
+    <motion.span
+      className="block rounded-full"
+      animate={{ rotate: justArrived && !calm ? [0, -14, 12, -8, 0] : 0 }}
+      transition={{ duration: 0.9 }}
+    >
+      <Avatar
+        seed={participant.avatarSeed}
+        size="medium"
+        dimmed={!participant.connected}
+        className={onRegenerateAvatar ? 'transition-transform group-hover:scale-105' : undefined}
+      />
+    </motion.span>
   )
 
   return (
     <motion.div
       className="seat flex items-center text-center"
-      initial={{ opacity: 0, y: reduced ? 0 : 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: reduced ? 0 : index * 0.08 }}
+      initial={{ opacity: 0, y: calm ? 0 : 15, scale: calm ? 1 : 0.85 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={
+        calm ? { duration: MOTION.duration.fade } : { ...MOTION.spring.pop, delay: index * 0.08 }
+      }
     >
       <div className={`relative flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
         {cardSlot}

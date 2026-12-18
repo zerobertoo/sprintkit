@@ -260,6 +260,10 @@ export const ptBR: Copy = {
     newRoundShortcut: 'Nova rodada (N)',
     waitingForVotes: 'Aguardando votos',
     waitingForFacilitator: (name: string) => `Aguardando ${name} revelar`,
+    presence: {
+      joined: (name: string) => `${name} entrou`,
+      returned: (name: string) => `${name} voltou`,
+    },
   },
   seat: {
     you: 'você',

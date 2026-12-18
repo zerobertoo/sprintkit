@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { DeckStrip } from '../components/poker/deck-strip.tsx'
 import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
+import { PresenceLine } from '../components/poker/presence-line.tsx'
 import { ResultsPanel } from '../components/poker/results-panel.tsx'
 import { RoomTable } from '../components/poker/room-table.tsx'
 import { RoundEasterEggOverlay } from '../components/poker/round-easter-egg-overlay.tsx'
@@ -13,8 +14,10 @@ import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
 import { useCopy } from '../hooks/use-copy.ts'
 import { useFacilitatorShortcuts } from '../hooks/use-facilitator-shortcuts.ts'
+import { usePresenceAnnouncement } from '../hooks/use-presence-announcement.ts'
 import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
 import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
+import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
 import { findExtremeCards } from '../lib/round.ts'
 import { useRoomStore } from '../stores/room-store.ts'
 
@@ -98,6 +101,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const setLocked = useRoomStore((state) => state.setLocked)
   const regenerateAvatar = useRoomStore((state) => state.regenerateAvatar)
   const [copyState, setCopyState] = useState<CopyState>('idle')
+  const presence = usePresenceAnnouncement(view.participants, view.viewerId, ARRIVAL_PRESENCE_KINDS)
 
   const { countdown, revealed } = useRevealSequence(view.phase, view.round, reduced)
   const revealedView = view.phase === 'revealed' ? view : null
@@ -149,6 +153,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             {copy.room.offline}
           </p>
         )}
+        {online && <PresenceLine announcement={presence} />}
       </div>
       <main className="page-width flex flex-1 flex-col">
         <h1 className="sr-only">{copy.room.title}</h1>

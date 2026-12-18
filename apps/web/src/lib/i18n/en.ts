@@ -255,6 +255,10 @@ export const en = {
     newRoundShortcut: 'New round (N)',
     waitingForVotes: 'Waiting for votes',
     waitingForFacilitator: (name: string) => `Waiting for ${name} to reveal`,
+    presence: {
+      joined: (name: string) => `${name} joined`,
+      returned: (name: string) => `${name} is back`,
+    },
   },
   seat: {
     you: 'you',

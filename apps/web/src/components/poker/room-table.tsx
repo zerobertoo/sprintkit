@@ -1,10 +1,13 @@
 import type { PokerRoomView } from '@sprintkit/shared'
 import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useCallback, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useRef, useState } from 'react'
+import { useArrivals } from '../../hooks/use-arrivals.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
+import { MOTION } from '../../lib/motion/tokens.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
 import {
   COMPACT_SEATS_FROM,
@@ -56,6 +59,20 @@ interface RoomTableProps {
   onRemoveParticipant: (participantId: string) => void
   onSetLocked: (locked: boolean) => void
   onRegenerateAvatar: () => void
+}
+
+// The direct child of AnimatePresence: a seat that leaves the list fades out instead of vanishing.
+function SeatSlot({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const { level } = useMotionLevel()
+  return (
+    <motion.li
+      className={`list-none ${className}`}
+      exit={{ opacity: 0, scale: level === 'calm' ? 1 : 0.6 }}
+      transition={{ duration: MOTION.duration.fade }}
+    >
+      {children}
+    </motion.li>
+  )
 }
 
 function extremeKindOf(vote: string | undefined, extremes: ExtremeCards | null): ExtremeKind {
@@ -278,6 +295,7 @@ export function RoomTable({
   ]
   const compact = viewerFirst.length >= COMPACT_SEATS_FROM
   const extremesVisible = revealed && !consensus ? extremes : null
+  const arrivals = useArrivals(view.participants, view.viewerId)
   const renderSeat = (
     participant: (typeof viewerFirst)[number],
     index: number,
@@ -288,6 +306,7 @@ export function RoomTable({
       index={index}
       side={side}
       compact={compact}
+      justArrived={arrivals.has(participant.id)}
       isViewer={participant.id === view.viewerId}
       isFacilitator={participant.id === view.facilitatorId}
       vote={votes[participant.id]}
@@ -345,20 +364,22 @@ export function RoomTable({
         >
           <div className="relative z-20 flex justify-center pb-4">{center}</div>
           <ul className="relative z-10 m-0 flex flex-wrap justify-center gap-y-3 p-0">
-            {/* The viewer goes last, so the closing row is centred under everybody else. */}
-            {[
-              ...viewerFirst
-                .slice(1)
-                .map((participant, offset) => [participant, offset + 1] as const),
-              [viewerFirst[0], 0] as const,
-            ].map(
-              ([participant, index]) =>
-                participant && (
-                  <li key={participant.id} className="list-none px-3">
-                    {renderSeat(participant, index, 'bottom')}
-                  </li>
-                ),
-            )}
+            <AnimatePresence initial={false}>
+              {/* The viewer goes last, so the closing row is centred under everybody else. */}
+              {[
+                ...viewerFirst
+                  .slice(1)
+                  .map((participant, offset) => [participant, offset + 1] as const),
+                [viewerFirst[0], 0] as const,
+              ].map(
+                ([participant, index]) =>
+                  participant && (
+                    <SeatSlot key={participant.id} className="px-3">
+                      {renderSeat(participant, index, 'bottom')}
+                    </SeatSlot>
+                  ),
+              )}
+            </AnimatePresence>
           </ul>
         </div>
       </div>
@@ -367,15 +388,13 @@ export function RoomTable({
 
   const renderSide = (side: SeatSide, className: string) => (
     <ul className={`m-0 flex list-none gap-x-3 gap-y-2 p-0 ${className}`}>
-      {sides[side].map((index) => {
-        const participant = viewerFirst[index]
-        if (!participant) return null
-        return (
-          <li key={participant.id} className="list-none">
-            {renderSeat(participant, index, side)}
-          </li>
-        )
-      })}
+      <AnimatePresence initial={false}>
+        {sides[side].map((index) => {
+          const participant = viewerFirst[index]
+          if (!participant) return null
+          return <SeatSlot key={participant.id}>{renderSeat(participant, index, side)}</SeatSlot>
+        })}
+      </AnimatePresence>
     </ul>
   )
 
