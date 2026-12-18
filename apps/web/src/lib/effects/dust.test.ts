@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createDust, DUST_COUNT_BY_MOOD, stepDust } from './dust.ts'
+import { createDust, DUST_COUNT_BY_MOOD, resizeDust, stepDust } from './dust.ts'
 
 function seededRandom() {
   let seed = 7
@@ -43,5 +43,15 @@ describe('dust', () => {
     for (const count of Object.values(DUST_COUNT_BY_MOOD)) expect(count).toBeGreaterThanOrEqual(0)
     expect(DUST_COUNT_BY_MOOD.alone).toBeGreaterThan(0)
     expect(DUST_COUNT_BY_MOOD.alone).toBeLessThanOrEqual(DUST_COUNT_BY_MOOD.gathering)
+  })
+})
+
+describe('resizeDust', () => {
+  it('keeps the motes that stay and adds or drops only the difference', () => {
+    const motes = createDust(8, () => 0.5)
+    const grown = resizeDust(motes, 12, () => 0.2)
+    expect(grown).toHaveLength(12)
+    expect(grown.slice(0, 8)).toEqual(motes)
+    expect(resizeDust(grown, 5, () => 0.2)).toEqual(motes.slice(0, 5))
   })
 })

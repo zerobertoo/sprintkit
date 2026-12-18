@@ -1,10 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { createDust, DUST_COUNT_BY_MOOD, stepDust } from '../../lib/effects/dust.ts'
+import { createDust, DUST_COUNT_BY_MOOD, resizeDust, stepDust } from '../../lib/effects/dust.ts'
 import { createFrameBudget } from '../../lib/effects/frame-budget.ts'
 import type { TableMood } from '../../lib/table-mood.ts'
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
 
 const MAX_PIXEL_RATIO = 1.5
+// Joining a room is busy (hydration, seat entrances); the budget only starts judging after this many frames.
+const WARM_UP_FRAMES = 30
+// A gap this long is a hidden tab or throttling, not a slow frame.
+const PAUSE_GAP_MS = 100
+const COLOR_REFRESH_FRAMES = 120
 
 interface FeltDustProps {
   mood: TableMood
@@ -14,17 +19,21 @@ interface FeltDustProps {
 // One canvas behind the seats, inside the rail; it takes no space and never receives the pointer.
 export function FeltDust({ mood, active }: FeltDustProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const count = DUST_COUNT_BY_MOOD[mood]
+  const countRef = useRef(DUST_COUNT_BY_MOOD[mood])
+  countRef.current = DUST_COUNT_BY_MOOD[mood]
 
   useEffect(() => {
     const canvas = canvasRef.current
     const context = canvas?.getContext('2d')
-    if (!canvas || !context || !active || count === 0) return
+    if (!canvas || !context || !active) return
 
     const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
-    const color = getComputedStyle(document.documentElement).getPropertyValue('--table-lit').trim()
+    const readColor = () =>
+      getComputedStyle(document.documentElement).getPropertyValue('--table-lit').trim()
+    let color = readColor()
+    let frames = 0
     const budget = createFrameBudget()
-    let motes = createDust(count, Math.random)
+    let motes = createDust(countRef.current, Math.random)
     let width = 0
     let height = 0
     let last = performance.now()
@@ -43,10 +52,14 @@ export function FeltDust({ mood, active }: FeltDustProps) {
       if (!context) return
       const deltaMs = now - last
       last = now
-      if (budget.record(deltaMs)) {
+      frames += 1
+      if (frames > WARM_UP_FRAMES && deltaMs < PAUSE_GAP_MS && budget.record(deltaMs)) {
         useEffectsStore.getState().trip(EFFECT_KIND.dust)
         return
       }
+      if (frames % COLOR_REFRESH_FRAMES === 0) color = readColor()
+      if (motes.length !== countRef.current)
+        motes = resizeDust(motes, countRef.current, Math.random)
       motes = stepDust(motes, deltaMs / 1000)
       context.clearRect(0, 0, width, height)
       context.fillStyle = color
@@ -68,7 +81,7 @@ export function FeltDust({ mood, active }: FeltDustProps) {
       observer.disconnect()
       context.clearRect(0, 0, canvas.width, canvas.height)
     }
-  }, [active, count])
+  }, [active])
 
   if (!active) return null
 

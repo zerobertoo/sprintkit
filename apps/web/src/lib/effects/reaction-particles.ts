@@ -53,6 +53,7 @@ interface BurstLimiterOptions {
 export function createBurstLimiter({ maxPerSecond = 4, maxInAir = 40 }: BurstLimiterOptions = {}): {
   tryStart: (now: number, count: number) => boolean
   finish: (count: number) => void
+  releaseAll: () => void
 } {
   let starts: number[] = []
   let inAir = 0
@@ -67,6 +68,9 @@ export function createBurstLimiter({ maxPerSecond = 4, maxInAir = 40 }: BurstLim
     },
     finish(count) {
       inAir = Math.max(0, inAir - count)
+    },
+    releaseAll() {
+      inAir = 0
     },
   }
 }

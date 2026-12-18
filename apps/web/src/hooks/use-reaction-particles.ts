@@ -38,10 +38,11 @@ function anchorCenterOf(participantId: string): { x: number; y: number } | null 
   if (!anchor) return null
   const rect = anchor.getBoundingClientRect()
   if (rect.width === 0 && rect.height === 0) return null
-  return {
-    x: (rect.left + rect.width / 2) / window.innerWidth,
-    y: (rect.top + rect.height / 2) / window.innerHeight,
-  }
+  const x = (rect.left + rect.width / 2) / window.innerWidth
+  const y = (rect.top + rect.height / 2) / window.innerHeight
+  // A seat scrolled out of view cannot show the burst, so the bubble takes over.
+  if (x < 0 || x > 1 || y < 0 || y > 1) return null
+  return { x, y }
 }
 
 /**
@@ -56,28 +57,31 @@ export function useReactionParticles(active: boolean): (event: ReactionSentEvent
   useEffect(() => {
     if (!active) return
     let cancelled = false
-    void import('canvas-confetti').then(({ default: confetti }) => {
-      if (cancelled) return
-      particles.current = {
-        library: confetti,
-        shapes: {
-          [PARTICLE_SHAPE.heart]: confetti.shapeFromPath({ path: HEART_PATH }),
-          [PARTICLE_SHAPE.star]: PARTICLE_SHAPE.star,
-          [PARTICLE_SHAPE.circle]: PARTICLE_SHAPE.circle,
-          [PARTICLE_SHAPE.square]: PARTICLE_SHAPE.square,
-        },
-      }
-    })
+    void import('canvas-confetti')
+      .then(({ default: confetti }) => {
+        if (cancelled) return
+        particles.current = {
+          library: confetti,
+          shapes: {
+            [PARTICLE_SHAPE.heart]: confetti.shapeFromPath({ path: HEART_PATH }),
+            [PARTICLE_SHAPE.star]: PARTICLE_SHAPE.star,
+            [PARTICLE_SHAPE.circle]: PARTICLE_SHAPE.circle,
+            [PARTICLE_SHAPE.square]: PARTICLE_SHAPE.square,
+          },
+        }
+      })
+      .catch(() => {})
     return () => {
       cancelled = true
       const current = particles.current
       particles.current = null
       for (const timer of timers.current) clearTimeout(timer)
       timers.current = []
+      limiter.releaseAll()
       current?.confetti?.reset()
       current?.canvas?.remove()
     }
-  }, [active])
+  }, [active, limiter])
 
   return useCallback(
     (event) => {
@@ -103,7 +107,11 @@ export function useReactionParticles(active: boolean): (event: ReactionSentEvent
         shapes: [current.shapes[spec.shape] as never],
         colors: readColorTokens(spec.colorTokens),
       })
-      timers.current.push(window.setTimeout(() => limiter.finish(spec.count), BURST_LIFETIME_MS))
+      const timer = window.setTimeout(() => {
+        limiter.finish(spec.count)
+        timers.current = timers.current.filter((pending) => pending !== timer)
+      }, BURST_LIFETIME_MS)
+      timers.current.push(timer)
       sampleFrames()
       return true
     },

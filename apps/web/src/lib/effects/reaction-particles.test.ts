@@ -52,3 +52,13 @@ describe('particlesActive', () => {
     expect(particlesActive({ ...base, tripped: true })).toBe(false)
   })
 })
+
+describe('createBurstLimiter.releaseAll', () => {
+  it('frees every particle still counted as in the air', () => {
+    const limiter = createBurstLimiter({ maxPerSecond: 10, maxInAir: 20 })
+    expect(limiter.tryStart(0, 16)).toBe(true)
+    expect(limiter.tryStart(2000, 16)).toBe(false)
+    limiter.releaseAll()
+    expect(limiter.tryStart(2000, 16)).toBe(true)
+  })
+})

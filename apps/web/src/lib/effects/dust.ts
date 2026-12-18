@@ -46,3 +46,12 @@ export function stepDust(motes: readonly DustMote[], deltaSeconds: number): Dust
     y: wrap(mote.y + mote.speedY * step),
   }))
 }
+
+export function resizeDust(
+  motes: readonly DustMote[],
+  count: number,
+  random: () => number,
+): DustMote[] {
+  if (count <= motes.length) return motes.slice(0, count)
+  return [...motes, ...createDust(count - motes.length, random)]
+}
