@@ -18,6 +18,14 @@ describe('REACTION_PARTICLE_SPECS', () => {
     }
     expect(shapes.size).toBeGreaterThan(1)
   })
+
+  it('never gives two reactions the same shape and colors, since the bubble no longer names them', () => {
+    const looks = REACTION_KINDS.map((kind) => {
+      const { shape, colorTokens } = REACTION_PARTICLE_SPECS[kind]
+      return `${shape}:${colorTokens.join(',')}`
+    })
+    expect(new Set(looks).size).toBe(REACTION_KINDS.length)
+  })
 })
 
 describe('createBurstLimiter', () => {

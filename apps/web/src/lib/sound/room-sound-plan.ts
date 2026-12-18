@@ -1,5 +1,5 @@
 import { PHASE, type Phase, ROUND_EASTER_EGG, type RoundEasterEgg } from '@sprintkit/shared'
-import { EASTER_EGG_DELAY_MS, UNANIMOUS_CARD_LANDING_MS } from '../easter-egg-timing.ts'
+import { easterEggDelayMs, UNANIMOUS_CARD_LANDING_MS } from '../easter-egg-timing.ts'
 import { SOUND_CUE, type SoundCue } from './sound-cues.ts'
 
 export function newVoterIds(previous: readonly string[], current: readonly string[]): string[] {
@@ -30,14 +30,16 @@ interface EasterEggSoundPlan {
   delayMs: number
 }
 
-const EASTER_EGG_SOUND_PLAN: Record<RoundEasterEgg, EasterEggSoundPlan> = {
-  [ROUND_EASTER_EGG.unanimous]: {
-    cue: SOUND_CUE.unanimous,
-    delayMs: EASTER_EGG_DELAY_MS + UNANIMOUS_CARD_LANDING_MS,
-  },
-  [ROUND_EASTER_EGG.nobodyKnows]: { cue: SOUND_CUE.nobodyKnows, delayMs: EASTER_EGG_DELAY_MS },
+const EASTER_EGG_SOUND_CUE: Record<RoundEasterEgg, { cue: SoundCue; landingMs: number }> = {
+  [ROUND_EASTER_EGG.unanimous]: { cue: SOUND_CUE.unanimous, landingMs: UNANIMOUS_CARD_LANDING_MS },
+  [ROUND_EASTER_EGG.nobodyKnows]: { cue: SOUND_CUE.nobodyKnows, landingMs: 0 },
 }
 
-export function easterEggSoundPlan(easterEgg: RoundEasterEgg | null): EasterEggSoundPlan | null {
-  return easterEgg ? EASTER_EGG_SOUND_PLAN[easterEgg] : null
+export function easterEggSoundPlan(
+  easterEgg: RoundEasterEgg | null,
+  seatCount: number,
+): EasterEggSoundPlan | null {
+  if (!easterEgg) return null
+  const { cue, landingMs } = EASTER_EGG_SOUND_CUE[easterEgg]
+  return { cue, delayMs: easterEggDelayMs(seatCount) + landingMs }
 }

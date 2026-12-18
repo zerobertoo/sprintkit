@@ -1,6 +1,13 @@
 import { ROUND_EASTER_EGG, type RoundEasterEgg } from '@sprintkit/shared'
+import { revealStaggerSeconds } from './effects/reveal-flip.ts'
 
-export const EASTER_EGG_DELAY_MS = 900
+// What a single card needs to flip and settle on its spring.
+export const EASTER_EGG_MIN_DELAY_MS = 900
+
+// The scene waits for the last seat's staggered flip, so a big table is not covered mid-turn.
+export function easterEggDelayMs(seatCount: number): number {
+  return EASTER_EGG_MIN_DELAY_MS + revealStaggerSeconds(seatCount - 1, seatCount) * 1000
+}
 
 export const EASTER_EGG_VISIBLE_MS: Record<RoundEasterEgg, number> = {
   [ROUND_EASTER_EGG.unanimous]: 1800,

@@ -41,7 +41,12 @@ export const REACTION_PARTICLE_SPECS: Record<ReactionKind, ReactionParticleSpec>
     spread: 85,
     colorTokens: ['--primary', '--olive', '--avatar-mint', '--avatar-peach'],
   },
-  look: { shape: PARTICLE_SHAPE.circle, count: 6, spread: 35, colorTokens: ['--olive'] },
+  look: {
+    shape: PARTICLE_SHAPE.circle,
+    count: 6,
+    spread: 35,
+    colorTokens: ['--olive', '--avatar-mint'],
+  },
 }
 
 interface BurstLimiterOptions {
