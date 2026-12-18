@@ -1,3 +1,4 @@
+export * from './card-note.ts'
 export * from './decks.ts'
 export * from './interaction.ts'
 export * from './limits.ts'

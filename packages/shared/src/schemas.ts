@@ -1,8 +1,11 @@
 import { z } from 'zod'
+import { isHttpUrl } from './card-note.ts'
 import { CUSTOM_DECK, DECKS } from './decks.ts'
 import { REACTION_KINDS, SIGNAL_KINDS } from './interaction.ts'
 import {
   MAX_CARD_LENGTH,
+  MAX_CARD_NOTE_LABEL_LENGTH,
+  MAX_CARD_NOTE_URL_LENGTH,
   MAX_CUSTOM_CARDS,
   MAX_NAME_LENGTH,
   MAX_RETRO_ACTION_TEXT_LENGTH,
@@ -141,6 +144,12 @@ export const sendReactionPayloadSchema = z.object({ kind: z.enum(REACTION_KINDS)
 export const setSignalPayloadSchema = z.object({ signal: z.enum(SIGNAL_KINDS).nullable() })
 export const setReactionsEnabledPayloadSchema = z.object({ enabled: z.boolean() })
 
+export const cardNoteSchema = z.object({
+  label: z.string().trim().max(MAX_CARD_NOTE_LABEL_LENGTH),
+  url: z.string().trim().max(MAX_CARD_NOTE_URL_LENGTH).refine(isHttpUrl),
+})
+export const setCardNotePayloadSchema = z.object({ note: cardNoteSchema.nullable() })
+
 // Text may be empty or blank (that clears the draft), so it is not trimmed or required here.
 export const updateRetroDraftPayloadSchema = z.object({
   column: retroCardIdSchema,
@@ -233,6 +242,7 @@ export type RetroThrowPayload = z.infer<typeof retroThrowPayloadSchema>
 export type SetRetroThrowsEnabledPayload = z.infer<typeof setRetroThrowsEnabledPayloadSchema>
 export type SendReactionPayload = z.infer<typeof sendReactionPayloadSchema>
 export type SetSignalPayload = z.infer<typeof setSignalPayloadSchema>
+export type SetCardNotePayload = z.infer<typeof setCardNotePayloadSchema>
 export type SetReactionsEnabledPayload = z.infer<typeof setReactionsEnabledPayloadSchema>
 export type SetRetroCardVisibilityPayload = z.infer<typeof setRetroCardVisibilityPayloadSchema>
 export type UpdateRetroDraftPayload = z.infer<typeof updateRetroDraftPayloadSchema>

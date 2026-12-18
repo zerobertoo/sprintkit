@@ -13,6 +13,8 @@ export const MAX_RETRO_ACTION_ITEMS = 30
 export const MAX_RETRO_ACTION_TEXT_LENGTH = 280
 // A typist sends a draft update after each pause (about four a second), far more than any other event.
 export const MAX_RETRO_DRAFT_UPDATES_PER_TEN_SECONDS = 200
+export const MAX_CARD_NOTE_URL_LENGTH = 2048
+export const MAX_CARD_NOTE_LABEL_LENGTH = 60
 export const MIN_TIMER_SECONDS = 10
 export const MAX_TIMER_SECONDS = 30 * 60
 // Offered as one-tap choices; any value between the limits is accepted.

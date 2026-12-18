@@ -1,4 +1,5 @@
 import {
+  type CardNote,
   type Deck,
   type ErrorCode,
   hasRoomKind,
@@ -55,6 +56,8 @@ export interface PokerRoom extends RoomCore {
   round: number
   votes: Record<string, string>
   reactionsEnabled: boolean
+  // Lives on the room, not the round: the same card can be estimated twice, so a reset keeps it.
+  cardNote: CardNote | null
 }
 
 export interface RetroCard {
