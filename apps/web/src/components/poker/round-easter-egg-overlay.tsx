@@ -262,7 +262,7 @@ export function RoundEasterEggOverlay({
         <motion.div
           key={`${round}-${playing.kind}`}
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden backdrop-blur-[2px]"
+          className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden"
           style={{ background: 'color-mix(in srgb, var(--background) 78%, transparent)' }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

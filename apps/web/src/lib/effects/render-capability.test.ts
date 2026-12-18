@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+import {
+  CONFETTI_PARTICLE_SHARE_IN_SOFTWARE,
+  confettiParticleCount,
+  isSoftwareRenderer,
+} from './render-capability.ts'
+
+describe('isSoftwareRenderer', () => {
+  it.each([
+    'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+    'llvmpipe (LLVM 15.0.7, 256 bits)',
+    'Microsoft Basic Render Driver',
+    'Mesa Software Rasterizer',
+    'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)',
+  ])('flags %s', (renderer) => {
+    expect(isSoftwareRenderer(renderer)).toBe(true)
+  })
+
+  it.each([
+    'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)',
+    'Apple M2',
+    'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)',
+  ])('does not flag %s', (renderer) => {
+    expect(isSoftwareRenderer(renderer)).toBe(false)
+  })
+
+  it('treats a missing renderer as unknown, not as software', () => {
+    expect(isSoftwareRenderer(null)).toBe(false)
+  })
+})
+
+describe('confettiParticleCount', () => {
+  it('keeps the full burst on hardware rendering', () => {
+    expect(confettiParticleCount(70, false)).toBe(70)
+  })
+
+  it('thins the burst on software rendering', () => {
+    expect(confettiParticleCount(70, true)).toBe(
+      Math.round(70 * CONFETTI_PARTICLE_SHARE_IN_SOFTWARE),
+    )
+    expect(confettiParticleCount(70, true)).toBeLessThan(70)
+  })
+})
