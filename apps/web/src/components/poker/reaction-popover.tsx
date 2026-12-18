@@ -6,7 +6,7 @@ import {
   type SignalKind,
 } from '@sprintkit/shared'
 import { Hand, MessageCircleQuestion, SmilePlus, Timer } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
@@ -55,8 +55,27 @@ export function ReactionPopover({
 
   const close = useCallback(() => {
     setOpen(false)
-    triggerRef.current?.focus()
+    if (panelRef.current?.contains(document.activeElement)) {
+      triggerRef.current?.focus({ preventScroll: true })
+    }
   }, [])
+
+  useEffect(() => {
+    if (open) panelRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
+  }, [open])
+
+  // The panel sits at the end of the body, so Tab would wander off the page; at its edges Tab goes back to the trigger instead.
+  function keepTabInside(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'Tab') return
+    const controls = panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled)')
+    if (!controls?.length) return
+    const edge = event.shiftKey ? controls[0] : controls[controls.length - 1]
+    if (document.activeElement !== edge) return
+    event.preventDefault()
+    setOpen(false)
+    triggerRef.current?.focus({ preventScroll: true })
+  }
+
   const insideRefs = useMemo(() => [containerRef, panelRef], [])
   useDismissOnOutside(open, close, insideRefs)
 
@@ -81,7 +100,7 @@ export function ReactionPopover({
         ref={triggerRef}
         type="button"
         aria-expanded={open}
-        aria-haspopup="true"
+        aria-haspopup="dialog"
         aria-label={copy.reactions.open}
         title={copy.reactions.open}
         onClick={toggle}
@@ -93,6 +112,9 @@ export function ReactionPopover({
         createPortal(
           <div
             ref={panelRef}
+            role="dialog"
+            aria-label={copy.reactions.open}
+            onKeyDown={keepTabInside}
             style={anchor}
             className="fixed z-50 w-64 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-surface p-3 shadow-card"
           >

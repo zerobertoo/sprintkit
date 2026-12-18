@@ -1,7 +1,7 @@
 import type { PokerRoomView } from '@sprintkit/shared'
 import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { type ReactNode, useCallback, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { useArrivals } from '../../hooks/use-arrivals.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
@@ -10,8 +10,8 @@ import { useReactionBubbles } from '../../hooks/use-reaction-bubbles.ts'
 import { useTabVisible } from '../../hooks/use-tab-visible.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
-import { MOTION } from '../../lib/motion/tokens.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
+import { seatExitMotion } from '../../lib/seat-exit.ts'
 import {
   COMPACT_SEATS_FROM,
   MAX_SEATS_AROUND_TABLE_ON_DESKTOP,
@@ -66,14 +66,25 @@ interface RoomTableProps {
 }
 
 // The direct child of AnimatePresence: a seat that leaves the list fades out instead of vanishing.
-function SeatSlot({ children, className = '' }: { children: ReactNode; className?: string }) {
+function SeatSlot({
+  id,
+  children,
+  className = '',
+}: {
+  id: string
+  children: ReactNode
+  className?: string
+}) {
   const { level } = useMotionLevel()
+  // AnimatePresence hands its `custom` (who is still at the table) to the exit of a seat that is leaving its list.
+  const variants = {
+    gone: (seatedIds: ReadonlySet<string>) => {
+      const { duration, ...target } = seatExitMotion({ stillSeated: seatedIds.has(id), level })
+      return { ...target, transition: { duration } }
+    },
+  }
   return (
-    <motion.li
-      className={`list-none ${className}`}
-      exit={{ opacity: 0, scale: level === 'calm' ? 1 : 0.6 }}
-      transition={{ duration: MOTION.duration.fade }}
-    >
+    <motion.li className={`list-none ${className}`} variants={variants} exit="gone">
       {children}
     </motion.li>
   )
@@ -309,6 +320,10 @@ export function RoomTable({
   const extremesVisible = revealed && !consensus ? extremes : null
   const copy = useCopy()
   const arrivals = useArrivals(view.participants, view.viewerId)
+  const seatedIds = useMemo(
+    () => new Set(view.participants.map((participant) => participant.id)),
+    [view.participants],
+  )
   const motionLevel = useMotionLevel().level
   const tabVisible = useTabVisible()
   const ambient = isAmbientActive({
@@ -402,7 +417,7 @@ export function RoomTable({
         >
           <div className="relative z-20 flex justify-center pb-4">{center}</div>
           <ul className="relative z-10 m-0 flex flex-wrap justify-center gap-y-3 p-0">
-            <AnimatePresence initial={false}>
+            <AnimatePresence custom={seatedIds}>
               {/* The viewer goes last, so the closing row is centred under everybody else. */}
               {[
                 ...viewerFirst
@@ -412,7 +427,7 @@ export function RoomTable({
               ].map(
                 ([participant, index]) =>
                   participant && (
-                    <SeatSlot key={participant.id} className="px-3">
+                    <SeatSlot key={participant.id} id={participant.id} className="px-3">
                       {renderSeat(participant, index, 'bottom')}
                     </SeatSlot>
                   ),
@@ -426,11 +441,15 @@ export function RoomTable({
 
   const renderSide = (side: SeatSide, className: string) => (
     <ul className={`m-0 flex list-none gap-x-3 gap-y-2 p-0 ${className}`}>
-      <AnimatePresence initial={false}>
+      <AnimatePresence custom={seatedIds}>
         {sides[side].map((index) => {
           const participant = viewerFirst[index]
           if (!participant) return null
-          return <SeatSlot key={participant.id}>{renderSeat(participant, index, side)}</SeatSlot>
+          return (
+            <SeatSlot key={participant.id} id={participant.id}>
+              {renderSeat(participant, index, side)}
+            </SeatSlot>
+          )
         })}
       </AnimatePresence>
     </ul>
