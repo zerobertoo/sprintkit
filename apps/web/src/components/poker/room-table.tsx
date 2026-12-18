@@ -8,12 +8,10 @@ import { useMoodAnnouncement } from '../../hooks/use-mood-announcement.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
 import { useReactionBubbles } from '../../hooks/use-reaction-bubbles.ts'
-import { useReactionParticles } from '../../hooks/use-reaction-particles.ts'
 import { useSound } from '../../hooks/use-sound.ts'
 import { useTabVisible } from '../../hooks/use-tab-visible.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
-import { particlesActive } from '../../lib/effects/reaction-particles.ts'
 import { groupBadgeOf } from '../../lib/group-palette.ts'
 import { isParticipantInTurn } from '../../lib/group-turn.ts'
 import { tableHintOf } from '../../lib/mood-hint.ts'
@@ -382,14 +380,8 @@ export function RoomTable({
   const moodAnnouncement = useMoodAnnouncement(mood, moodHint, view.activeGroupId)
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const trippedEffects = useEffectsStore((state) => state.trippedEffects)
-  const particlesOn = particlesActive({
-    calm,
-    seatCount: viewerFirst.length,
-    tabVisible,
-    tripped: trippedEffects[EFFECT_KIND.particles],
-  })
   const dustOn = ambient && !trippedEffects[EFFECT_KIND.dust]
-  const reactions = useReactionBubbles(useReactionParticles(particlesOn))
+  const reactions = useReactionBubbles()
   const reactorName = view.participants.find(
     ({ id }) => id === reactions.latest?.participantId,
   )?.name

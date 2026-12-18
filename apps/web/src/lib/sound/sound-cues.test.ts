@@ -1,13 +1,5 @@
-import { REACTION_KINDS } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
-import {
-  isCueAudible,
-  isCueOffCooldown,
-  REACTION_CUE,
-  SOUND_CUE,
-  SOUND_CUE_DEFINITIONS,
-  type SoundCue,
-} from './sound-cues.ts'
+import { isCueAudible, isCueOffCooldown, SOUND_CUE, SOUND_CUE_DEFINITIONS } from './sound-cues.ts'
 
 const ALL_CUES = Object.values(SOUND_CUE)
 
@@ -44,9 +36,18 @@ describe('sound cue registry', () => {
     }
   })
 
-  it('maps each reaction to its own cue', () => {
-    const cues: SoundCue[] = REACTION_KINDS.map((kind) => REACTION_CUE[kind])
-    expect(new Set(cues).size).toBe(REACTION_KINDS.length)
+  it('has no cue for reactions: only signals and room moments make a sound', () => {
+    expect(Object.keys(SOUND_CUE_DEFINITIONS).sort()).toEqual(
+      [
+        SOUND_CUE.signalRaised,
+        SOUND_CUE.arrival,
+        SOUND_CUE.vote,
+        SOUND_CUE.reveal,
+        SOUND_CUE.unanimous,
+        SOUND_CUE.nobodyKnows,
+        SOUND_CUE.timerEnd,
+      ].sort(),
+    )
   })
 })
 

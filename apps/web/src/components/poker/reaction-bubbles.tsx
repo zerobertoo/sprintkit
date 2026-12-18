@@ -24,6 +24,7 @@ export function ReactionBubbles({ bubbles, onDone }: ReactionBubblesProps) {
         {bubbles.map((bubble) => (
           <motion.span
             key={bubble.id}
+            data-reaction-bubble=""
             className="absolute bottom-0 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-border bg-surface shadow-small-card"
             style={{ marginLeft: bubble.offsetX }}
             initial={{ opacity: 0, y: 0 }}

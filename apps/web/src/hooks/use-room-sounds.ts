@@ -1,7 +1,13 @@
-import type { PokerRoomView, RoundEasterEgg } from '@sprintkit/shared'
+import type { PokerRoomView, RoundEasterEgg, SignalKind } from '@sprintkit/shared'
 import { useEffect, useRef } from 'react'
-import { easterEggSoundPlan, revealCueDue, voteTickDue } from '../lib/sound/room-sound-plan.ts'
+import {
+  easterEggSoundPlan,
+  revealCueDue,
+  signalStep,
+  voteTickDue,
+} from '../lib/sound/room-sound-plan.ts'
 import { SOUND_CUE } from '../lib/sound/sound-cues.ts'
+import { useRoomStore } from '../stores/room-store.ts'
 import { useSound } from './use-sound.ts'
 
 function voterIdsOf(view: PokerRoomView): string {
@@ -12,7 +18,7 @@ function voterIdsOf(view: PokerRoomView): string {
 }
 
 /**
- * Plays the poker room's own sounds: a tick when someone votes, and the reveal with its scene.
+ * Plays the poker room's own sounds: a tick when someone votes, a chime when someone else raises a signal, and the reveal with its scene.
  * Joining a room that is already revealed stays silent, like the reveal animation does.
  */
 export function useRoomSounds(
@@ -21,6 +27,7 @@ export function useRoomSounds(
   easterEgg: RoundEasterEgg | null,
 ): void {
   const { play } = useSound()
+  const online = useRoomStore((state) => state.online)
   // A ref, so a result recalculated after the reveal (someone leaves) does not rerun the effect and cancel the scheduled scene sound.
   const easterEggRef = useRef(easterEgg)
   easterEggRef.current = easterEgg
@@ -35,6 +42,22 @@ export function useRoomSounds(
     previousVoterIds.current = current
     if (voteTickDue(before, current, view.phase)) play(SOUND_CUE.vote)
   }, [voterIds, view.phase, play])
+
+  const previousSignals = useRef<ReadonlyMap<string, SignalKind | null> | null>(null)
+  const lastParticipants = useRef<PokerRoomView['participants'] | null>(null)
+  useEffect(() => {
+    // Coming back online reruns this with the stale list; only a state that arrived after it may set the baseline.
+    if (online && lastParticipants.current === view.participants) return
+    lastParticipants.current = view.participants
+    const { baseline, ring } = signalStep(
+      previousSignals.current,
+      online,
+      view.participants,
+      view.viewerId,
+    )
+    previousSignals.current = baseline
+    if (ring) play(SOUND_CUE.signalRaised)
+  }, [online, view.participants, view.viewerId, play])
 
   const wasRevealed = useRef<boolean | null>(null)
   useEffect(() => {

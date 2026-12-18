@@ -1,7 +1,15 @@
-import { PHASE, ROUND_EASTER_EGG } from '@sprintkit/shared'
+import { PHASE, ROUND_EASTER_EGG, SIGNAL_KINDS, type SignalKind } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import { easterEggDelayMs, UNANIMOUS_CARD_LANDING_MS } from '../easter-egg-timing.ts'
-import { easterEggSoundPlan, newVoterIds, revealCueDue, voteTickDue } from './room-sound-plan.ts'
+import {
+  easterEggSoundPlan,
+  newVoterIds,
+  revealCueDue,
+  signalCueDue,
+  signalStep,
+  signalsByParticipant,
+  voteTickDue,
+} from './room-sound-plan.ts'
 import { SOUND_CUE } from './sound-cues.ts'
 
 describe('newVoterIds', () => {
@@ -48,6 +56,67 @@ describe('voteTickDue', () => {
   it('stays silent outside voting, and when a reset empties the list', () => {
     expect(voteTickDue(['a'], ['a', 'b'], PHASE.revealed)).toBe(false)
     expect(voteTickDue(['a', 'b'], [], PHASE.voting)).toBe(false)
+  })
+})
+
+describe('signalCueDue', () => {
+  const VIEWER = 'me'
+  const raised = (entries: Record<string, SignalKind | null>) =>
+    Object.entries(entries).map(([id, signal]) => ({ id, signal }))
+  const snapshot = (entries: Record<string, SignalKind | null>) =>
+    signalsByParticipant(raised(entries))
+
+  it('rings when someone else raises a signal', () => {
+    const before = snapshot({ me: null, ana: null })
+    expect(signalCueDue(before, raised({ me: null, ana: 'hand' }), VIEWER)).toBe(true)
+  })
+
+  it.each(SIGNAL_KINDS)('rings for the %s signal', (kind) => {
+    const before = snapshot({ ana: null })
+    expect(signalCueDue(before, raised({ ana: kind }), VIEWER)).toBe(true)
+  })
+
+  it('rings when someone switches to another signal', () => {
+    const before = snapshot({ ana: 'hand' })
+    expect(signalCueDue(before, raised({ ana: 'time' }), VIEWER)).toBe(true)
+  })
+
+  it('stays silent for the first state after a reconnect, then rings for later raises', () => {
+    const online = signalStep(null, true, raised({ ana: null }), VIEWER)
+    const dropped = signalStep(online.baseline, false, raised({ ana: null }), VIEWER)
+    expect(dropped).toEqual({ baseline: null, ring: false })
+    const reconnected = signalStep(dropped.baseline, true, raised({ ana: 'hand' }), VIEWER)
+    expect(reconnected.ring).toBe(false)
+    const later = signalStep(
+      reconnected.baseline,
+      true,
+      raised({ ana: 'hand', bob: 'time' }),
+      VIEWER,
+    )
+    expect(later.ring).toBe(false)
+    expect(
+      signalStep(later.baseline, true, raised({ ana: 'hand', bob: 'context' }), VIEWER).ring,
+    ).toBe(true)
+  })
+
+  it("stays silent for the viewer's own signal", () => {
+    const before = snapshot({ me: null })
+    expect(signalCueDue(before, raised({ me: 'hand' }), VIEWER)).toBe(false)
+  })
+
+  it('stays silent when a signal is lowered or nothing changes', () => {
+    const before = snapshot({ ana: 'hand', bob: null })
+    expect(signalCueDue(before, raised({ ana: null, bob: null }), VIEWER)).toBe(false)
+    expect(signalCueDue(before, raised({ ana: 'hand', bob: null }), VIEWER)).toBe(false)
+  })
+
+  it('stays silent on the first list the screen sees', () => {
+    expect(signalCueDue(null, raised({ ana: 'hand' }), VIEWER)).toBe(false)
+  })
+
+  it('stays silent for someone who arrives already holding a signal', () => {
+    const before = snapshot({ me: null })
+    expect(signalCueDue(before, raised({ me: null, ana: 'hand' }), VIEWER)).toBe(false)
   })
 })
 
