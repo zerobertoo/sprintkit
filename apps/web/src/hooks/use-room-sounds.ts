@@ -1,6 +1,6 @@
-import { PHASE, type PokerRoomView, type RoundEasterEgg } from '@sprintkit/shared'
+import type { PokerRoomView, RoundEasterEgg } from '@sprintkit/shared'
 import { useEffect, useRef } from 'react'
-import { easterEggSoundPlan, votesAdded } from '../lib/sound/room-sound-plan.ts'
+import { easterEggSoundPlan, revealCueDue, voteTickDue } from '../lib/sound/room-sound-plan.ts'
 import { SOUND_CUE } from '../lib/sound/sound-cues.ts'
 import { useSound } from './use-sound.ts'
 
@@ -18,8 +18,6 @@ export function useRoomSounds(
   easterEgg: RoundEasterEgg | null,
 ): void {
   const { play } = useSound()
-  const playRef = useRef(play)
-  playRef.current = play
   // A ref, so a result recalculated after the reveal (someone leaves) does not rerun the effect and cancel the scheduled scene sound.
   const easterEggRef = useRef(easterEgg)
   easterEggRef.current = easterEgg
@@ -29,20 +27,18 @@ export function useRoomSounds(
   useEffect(() => {
     const before = previousVoted.current
     previousVoted.current = votedCount
-    if (before !== null && view.phase === PHASE.voting && votesAdded(before, votedCount)) {
-      playRef.current(SOUND_CUE.vote)
-    }
-  }, [votedCount, view.phase])
+    if (voteTickDue(before, votedCount, view.phase)) play(SOUND_CUE.vote)
+  }, [votedCount, view.phase, play])
 
   const wasRevealed = useRef<boolean | null>(null)
   useEffect(() => {
     const before = wasRevealed.current
     wasRevealed.current = revealed
-    if (before !== false || !revealed) return
-    playRef.current(SOUND_CUE.reveal)
+    if (!revealCueDue(before, revealed)) return
+    play(SOUND_CUE.reveal)
     const plan = easterEggSoundPlan(easterEggRef.current)
     if (!plan) return
-    const timer = setTimeout(() => playRef.current(plan.cue), plan.delayMs)
+    const timer = setTimeout(() => play(plan.cue), plan.delayMs)
     return () => clearTimeout(timer)
-  }, [revealed])
+  }, [revealed, play])
 }

@@ -11,6 +11,8 @@ function fakeAudio(initialState: AudioContextState = 'running') {
   const oscillators: FakeOscillator[] = []
   const contexts: { state: AudioContextState; resumed: number; masterGain: number | null }[] = []
   const destination = { kind: 'destination' }
+  const gains: unknown[] = []
+  let reachedMaster = 0
 
   class FakeContext {
     currentTime = 0
@@ -35,9 +37,11 @@ function fakeAudio(initialState: AudioContextState = 'running') {
         },
         connect: (target: unknown) => {
           if (target === destination && contexts[0]) contexts[0].masterGain = gain.gain.value
+          if (target === gains[0]) reachedMaster += 1
           return target
         },
       }
+      gains.push(gain)
       return gain
     }
     createOscillator() {
@@ -60,6 +64,9 @@ function fakeAudio(initialState: AudioContextState = 'running') {
     AudioContextClass: FakeContext as unknown as new () => AudioContext,
     oscillators,
     contexts,
+    get reachedMaster() {
+      return reachedMaster
+    },
   }
 }
 
@@ -122,5 +129,42 @@ describe('createSoundEngine', () => {
       engine.unlock()
       engine.play(SOUND_CUE.reveal)
     }).not.toThrow()
+  })
+
+  it('stays silent and keeps its cooldown free while the context is suspended', () => {
+    let clock = 1000
+    const audio = fakeAudio('suspended')
+    const engine = createSoundEngine(audio.AudioContextClass, () => clock)
+    engine.unlock()
+    const context = audio.contexts[0]
+    if (!context) throw new Error('no context was created')
+    context.state = 'suspended'
+    engine.play(SOUND_CUE.vote)
+    expect(audio.oscillators).toHaveLength(0)
+    context.state = 'running'
+    clock += 1
+    engine.play(SOUND_CUE.vote)
+    expect(audio.oscillators).toHaveLength(SOUND_CUE_DEFINITIONS.vote.notes.length)
+  })
+
+  it('survives a context that cannot be built', () => {
+    const Broken = class {
+      constructor() {
+        throw new Error('no audio device')
+      }
+    } as unknown as new () => AudioContext
+    const engine = createSoundEngine(Broken)
+    expect(() => {
+      engine.unlock()
+      engine.play(SOUND_CUE.reveal)
+    }).not.toThrow()
+  })
+
+  it('sends every note through the master gain', () => {
+    const audio = fakeAudio()
+    const engine = createSoundEngine(audio.AudioContextClass)
+    engine.unlock()
+    engine.play(SOUND_CUE.unanimous)
+    expect(audio.reachedMaster).toBe(audio.oscillators.length)
   })
 })

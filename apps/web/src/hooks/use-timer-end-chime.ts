@@ -18,9 +18,6 @@ export function timerRanOut(
 
 export function useTimerEndChime(timer: TimerView | null): void {
   const { play } = useSound()
-  // A ref, so toggling mute or calm mid-timer does not restart the arrival clock.
-  const playRef = useRef(play)
-  playRef.current = play
   const last = useRef<{ timer: TimerView; arrivedAt: number } | null>(null)
 
   useEffect(() => {
@@ -31,7 +28,6 @@ export function useTimerEndChime(timer: TimerView | null): void {
     }
     last.current = null
     if (!previous) return
-    if (timerRanOut(previous.timer, previous.arrivedAt, Date.now()))
-      playRef.current(SOUND_CUE.timerEnd)
-  }, [timer])
+    if (timerRanOut(previous.timer, previous.arrivedAt, Date.now())) play(SOUND_CUE.timerEnd)
+  }, [timer, play])
 }

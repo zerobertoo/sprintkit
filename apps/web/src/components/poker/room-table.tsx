@@ -347,11 +347,9 @@ export function RoomTable({
   const copy = useCopy()
   const arrivals = useArrivals(view.participants, view.viewerId)
   const { play } = useSound()
-  const playRef = useRef(play)
-  playRef.current = play
   useEffect(() => {
-    if (arrivals.size > 0) playRef.current(SOUND_CUE.arrival)
-  }, [arrivals])
+    if (arrivals.size > 0) play(SOUND_CUE.arrival)
+  }, [arrivals, play])
   const seatedIds = useMemo(
     () => new Set(view.participants.map((participant) => participant.id)),
     [view.participants],
