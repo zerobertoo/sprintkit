@@ -29,6 +29,7 @@ import {
   resolveRetroThrow,
   revealRound,
   setCardNote,
+  setGroupFinal,
   setGroups,
   setParticipantGroup,
   setParticipantSignal,
@@ -81,6 +82,7 @@ import {
   type Session,
   sendReactionPayloadSchema,
   setCardNotePayloadSchema,
+  setGroupFinalPayloadSchema,
   setGroupsPayloadSchema,
   setGroupTurnPayloadSchema,
   setParticipantGroupPayloadSchema,
@@ -932,6 +934,18 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             setTotalEnabled(room, participantId, parsed.data.enabled),
+          )
+        }),
+      ),
+    )
+    socket.on('group:final:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setGroupFinalPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
+          return applyRule(socket, (room, participantId) =>
+            setGroupFinal(room, participantId, parsed.data.groupId, parsed.data.card),
           )
         }),
       ),

@@ -178,6 +178,59 @@ describe('group turns over the wire', () => {
     expect(ana.latest.activeGroupId).toBeNull()
   })
 
+  it('lets the facilitator confirm a final that everyone sees, and keeps it in the history', async () => {
+    const { ana, bia, caio, dev } = await tableWithGroups()
+    await ana.openTurn(dev.id)
+    await bia.vote('5')
+    await ana.socket.emitWithAck('round:reveal')
+    await vi.waitFor(() => expect(bia.latest.groupResults).toHaveLength(1))
+
+    expect(
+      (await ana.socket.emitWithAck('group:final:set', { groupId: dev.id, card: '8' })).ok,
+    ).toBe(true)
+    for (const client of [ana, bia, caio]) {
+      await vi.waitFor(() =>
+        expect(client.latest.groupResults[0]).toMatchObject({
+          proposal: '5',
+          final: '8',
+          value: '8',
+        }),
+      )
+    }
+
+    expect((await ana.socket.emitWithAck('card:next')).ok).toBe(true)
+    for (const client of [ana, bia, caio]) {
+      await vi.waitFor(() => expect(client.latest.history).toHaveLength(1))
+      expect(client.latest.history[0]?.entries[0]).toEqual({
+        groupName: 'Dev',
+        value: '8',
+        confirmed: true,
+      })
+    }
+  })
+
+  it('refuses a final from a guest and an invalid final', async () => {
+    const { ana, bia, dev } = await tableWithGroups()
+    await ana.openTurn(dev.id)
+    await bia.vote('5')
+    await ana.socket.emitWithAck('round:reveal')
+    await vi.waitFor(() => expect(ana.latest.groupResults).toHaveLength(1))
+    expect(await bia.socket.emitWithAck('group:final:set', { groupId: dev.id, card: '8' })).toEqual(
+      {
+        ok: false,
+        error: ERROR_CODE.forbidden,
+      },
+    )
+    const invalid = { ok: false, error: ERROR_CODE.invalidPayload }
+    expect(
+      await ana.socket.emitWithAck('group:final:set', { groupId: dev.id, card: '999' }),
+    ).toEqual(invalid)
+    expect(await ana.socket.emitWithAck('group:final:set', { groupId: dev.id, card: '' })).toEqual(
+      invalid,
+    )
+    expect(await ana.socket.emitWithAck('group:final:set', { card: '8' } as never)).toEqual(invalid)
+  })
+
   it('switches the total off and back on', async () => {
     const { ana, bia } = await tableWithGroups()
     expect((await ana.socket.emitWithAck('total:set', { enabled: false })).ok).toBe(true)
