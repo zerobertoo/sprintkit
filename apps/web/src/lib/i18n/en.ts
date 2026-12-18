@@ -258,6 +258,7 @@ export const en = {
     calmOff: 'Switch to full motion',
     calmFromSystem: 'Calm mode (your system asks for reduced motion). Switch to full motion',
   },
+  sound: { mute: 'Mute sounds', unmute: 'Unmute sounds' },
   language: { label: 'Language' },
   header: {
     round: 'Round',
@@ -389,8 +390,6 @@ export const en = {
     stopShort: 'Stop',
     close: 'Close timer options',
     addMinute: '+1 min',
-    mute: 'Mute the timer sound',
-    unmute: 'Unmute the timer sound',
     endingSoon: 'Almost there',
     timeIsUp: 'Time is up',
     tenSecondsLeft: 'Ten seconds left',

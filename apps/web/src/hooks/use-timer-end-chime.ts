@@ -1,6 +1,7 @@
 import type { TimerView } from '@sprintkit/shared'
 import { useEffect, useRef } from 'react'
-import { loadTimerMuted, playTimerChime } from '../lib/timer-sound.ts'
+import { SOUND_CUE } from '../lib/sound/sound-cues.ts'
+import { useSound } from './use-sound.ts'
 import { remainingMsOf } from './use-timer-countdown.ts'
 
 // The server clears a timer the moment it runs out, so the end is seen as the timer vanishing.
@@ -16,6 +17,10 @@ export function timerRanOut(
 }
 
 export function useTimerEndChime(timer: TimerView | null): void {
+  const { play } = useSound()
+  // Ref porque trocar mudo ou calma no meio do timer não pode reiniciar a contagem de chegada.
+  const playRef = useRef(play)
+  playRef.current = play
   const last = useRef<{ timer: TimerView; arrivedAt: number } | null>(null)
 
   useEffect(() => {
@@ -25,7 +30,8 @@ export function useTimerEndChime(timer: TimerView | null): void {
       return
     }
     last.current = null
-    if (!previous || loadTimerMuted(window.localStorage)) return
-    if (timerRanOut(previous.timer, previous.arrivedAt, Date.now())) playTimerChime()
+    if (!previous) return
+    if (timerRanOut(previous.timer, previous.arrivedAt, Date.now()))
+      playRef.current(SOUND_CUE.timerEnd)
   }, [timer])
 }

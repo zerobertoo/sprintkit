@@ -5,6 +5,7 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { useThemeStore } from '../../stores/theme-store.ts'
 import { Button } from '../ui/button.tsx'
 import { CalmModeToggle } from '../ui/calm-mode-toggle.tsx'
+import { SoundToggle } from '../ui/sound-toggle.tsx'
 import { BrandMark } from './brand-mark.tsx'
 import { LanguageSwitcher } from './language-switcher.tsx'
 
@@ -97,6 +98,7 @@ export function PageHeader({
             </Button>
           )}
           <LanguageSwitcher />
+          <SoundToggle />
           <CalmModeToggle />
           <ThemeToggle />
         </div>

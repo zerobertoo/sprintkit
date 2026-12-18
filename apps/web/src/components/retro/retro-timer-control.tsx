@@ -1,10 +1,9 @@
 import { TIMER_PRESET_SECONDS, type TimerView } from '@sprintkit/shared'
-import { Plus, Square, Timer, Volume2, VolumeX } from 'lucide-react'
+import { Plus, Square, Timer } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
 import { useTimerCountdown } from '../../hooks/use-timer-countdown.ts'
-import { loadTimerMuted, saveTimerMuted } from '../../lib/timer-sound.ts'
 import { formatClock } from '../poker/timer-controls.tsx'
 import { Button } from '../ui/button.tsx'
 
@@ -53,33 +52,6 @@ function TimerReadout({ timer }: { timer: TimerView }) {
         {done ? copy.timer.timeIsUp : ending ? copy.timer.tenSecondsLeft : copy.timer.label}
       </span>
     </span>
-  )
-}
-
-function TimerMuteButton() {
-  const copy = useCopy()
-  const [muted, setMuted] = useState(() => loadTimerMuted(window.localStorage))
-
-  function toggleMuted() {
-    setMuted(!muted)
-    saveTimerMuted(window.localStorage, !muted)
-  }
-
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-pressed={muted}
-      aria-label={muted ? copy.timer.unmute : copy.timer.mute}
-      title={muted ? copy.timer.unmute : copy.timer.mute}
-      onClick={toggleMuted}
-    >
-      {muted ? (
-        <VolumeX className="size-4" aria-hidden="true" />
-      ) : (
-        <Volume2 className="size-4" aria-hidden="true" />
-      )}
-    </Button>
   )
 }
 
@@ -150,7 +122,6 @@ export function RetroTimerControl({ timer, onStart, onExtend, onStop }: RetroTim
                 <Square className="size-4" aria-hidden="true" />
                 {copy.timer.stop}
               </Button>
-              <TimerMuteButton />
             </>
           ) : (
             TIMER_PRESET_SECONDS.map((seconds) => (
@@ -173,14 +144,11 @@ export function RetroTimerControl({ timer, onStart, onExtend, onStop }: RetroTim
   )
 }
 
-/** What everyone else sees: the countdown and their own sound switch, in the same toolbar row. */
+/** What everyone else sees: the countdown. */
 export function RetroTimerGuest({ timer }: { timer: TimerView }) {
   return (
-    <div className="flex items-center gap-1">
-      <span className="inline-flex min-h-11 min-w-36 items-center justify-center rounded-md border border-border-strong bg-surface px-4">
-        <TimerReadout timer={timer} />
-      </span>
-      <TimerMuteButton />
-    </div>
+    <span className="inline-flex min-h-11 min-w-36 items-center justify-center rounded-md border border-border-strong bg-surface px-4">
+      <TimerReadout timer={timer} />
+    </span>
   )
 }
