@@ -18,6 +18,17 @@ describe('nextMoodAnnouncement', () => {
     })
   })
 
+  it('announces again when the group in turn changes while the mood stays the same', () => {
+    const voting = { mood: TABLE_MOOD.voting, text: '', turnKey: null }
+    expect(nextMoodAnnouncement(voting, TABLE_MOOD.voting, "Dev's turn", 'g-dev')).toEqual({
+      mood: TABLE_MOOD.voting,
+      text: "Dev's turn",
+      turnKey: 'g-dev',
+    })
+    const inTurn = { mood: TABLE_MOOD.voting, text: "Dev's turn", turnKey: 'g-dev' }
+    expect(nextMoodAnnouncement(inTurn, TABLE_MOOD.voting, "Dev's turn", 'g-dev')).toBe(inTurn)
+  })
+
   it('clears the announcement when the new mood has no hint', () => {
     expect(nextMoodAnnouncement(waiting, TABLE_MOOD.allVoted, null)).toEqual({
       mood: TABLE_MOOD.allVoted,
