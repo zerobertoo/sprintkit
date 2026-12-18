@@ -180,8 +180,8 @@ export const en = {
     throwAim: 'Pick an object, then drag on the board to throw it',
     throwAimKeyboard: 'Arrow keys move the aim, Enter throws, Escape cancels',
     throwWithName: 'Show my name when I throw',
-    muteThrows: 'Mute throws',
-    unmuteThrows: 'Unmute throws',
+    muteThrows: 'Hide throws',
+    unmuteThrows: 'Show throws',
     throwsOn: 'Throws on',
     throwsOff: 'Throws off',
     actions: {

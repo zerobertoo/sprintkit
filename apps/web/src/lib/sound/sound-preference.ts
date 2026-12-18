@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'sprintkit:sound-muted'
-// Chave do mudo que existia só para o timer; quem silenciou lá continua silenciado.
+// Key of the mute that existed only for the timer; whoever muted there stays muted.
 const LEGACY_TIMER_KEY = 'sprintkit:timer-muted'
 const MUTED = '1'
 const UNMUTED = '0'

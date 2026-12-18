@@ -18,7 +18,7 @@ export function timerRanOut(
 
 export function useTimerEndChime(timer: TimerView | null): void {
   const { play } = useSound()
-  // Ref porque trocar mudo ou calma no meio do timer não pode reiniciar a contagem de chegada.
+  // A ref, so toggling mute or calm mid-timer does not restart the arrival clock.
   const playRef = useRef(play)
   playRef.current = play
   const last = useRef<{ timer: TimerView; arrivedAt: number } | null>(null)

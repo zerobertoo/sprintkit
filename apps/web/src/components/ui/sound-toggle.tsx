@@ -3,7 +3,7 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { useSoundStore } from '../../stores/sound-store.ts'
 import { Button } from './button.tsx'
 
-// The icon changes with the state, so it never rests on color alone.
+// The icon and the label change with the state, so it never rests on color alone.
 export function SoundToggle() {
   const copy = useCopy()
   const muted = useSoundStore((state) => state.muted)
@@ -15,7 +15,6 @@ export function SoundToggle() {
       variant="outline"
       size="icon"
       className="rounded-full"
-      aria-pressed={muted}
       aria-label={label}
       title={label}
       onClick={toggleMuted}

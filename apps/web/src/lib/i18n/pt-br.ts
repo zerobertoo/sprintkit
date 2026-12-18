@@ -184,8 +184,8 @@ export const ptBR: Copy = {
     throwAim: 'Escolha um objeto e arraste no quadro para jogar',
     throwAimKeyboard: 'As setas movem a mira, Enter joga, Esc cancela',
     throwWithName: 'Mostrar meu nome quando eu jogar',
-    muteThrows: 'Silenciar arremessos',
-    unmuteThrows: 'Reativar arremessos',
+    muteThrows: 'Ocultar arremessos',
+    unmuteThrows: 'Mostrar arremessos',
     throwsOn: 'Arremessos ligados',
     throwsOff: 'Arremessos desligados',
     actions: {

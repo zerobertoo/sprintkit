@@ -39,7 +39,7 @@ function note(
   return { frequency, offsetSeconds, durationSeconds, peakGain, wave }
 }
 
-// A calma só poupa o fim do timer: é um aviso de prazo, não decoração.
+// Calm spares only the timer end: it is a deadline cue, not decoration.
 export const SOUND_CUE_DEFINITIONS: Record<SoundCue, CueDefinition> = {
   reactionAgree: {
     notes: [note(587.33, 0, 0.14, 0.09), note(783.99, 0.07, 0.18, 0.09)],
@@ -97,9 +97,9 @@ export const SOUND_CUE_DEFINITIONS: Record<SoundCue, CueDefinition> = {
   },
   timerEnd: {
     notes: [
-      note(659.25, 0, 0.6, 0.18),
-      note(783.99, 0.22, 0.6, 0.18),
-      note(987.77, 0.44, 0.6, 0.18),
+      note(659.25, 0, 0.6, 0.36),
+      note(783.99, 0.22, 0.6, 0.36),
+      note(987.77, 0.44, 0.6, 0.36),
     ],
     silencedByCalm: false,
     minGapMs: 0,

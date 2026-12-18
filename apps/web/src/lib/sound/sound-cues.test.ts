@@ -31,7 +31,7 @@ describe('sound cue registry', () => {
     for (const cue of ALL_CUES) {
       const { notes } = SOUND_CUE_DEFINITIONS[cue]
       expect(notes.length).toBeGreaterThan(0)
-      const limit = cue === SOUND_CUE.timerEnd ? 0.18 : 0.12
+      const limit = cue === SOUND_CUE.timerEnd ? 0.36 : 0.12
       for (const note of notes) expect(note.peakGain).toBeLessThanOrEqual(limit)
     }
   })

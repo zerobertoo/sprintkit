@@ -7,7 +7,7 @@ import { NotFoundRoute } from './routes/not-found-route.tsx'
 import { RoomRoute } from './routes/room-route.tsx'
 import { TeamAdminRoute, TeamCreateRoute, TeamInviteRoute } from './routes/team-routes.tsx'
 
-const UNLOCK_EVENTS = ['pointerdown', 'keydown'] as const
+const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'click', 'keydown'] as const
 
 export function App() {
   useEffect(() => {

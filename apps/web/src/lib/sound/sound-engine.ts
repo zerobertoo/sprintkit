@@ -23,7 +23,7 @@ export function createSoundEngine(
   let master: GainNode | null = null
   const lastPlayedAt = new Map<SoundCue, number>()
 
-  // Browsers só liberam o áudio depois de um gesto, então o contexto nasce no primeiro clique ou tecla.
+  // Browsers only allow audio after a user gesture, so the context is born on the first click, tap or key.
   function unlock() {
     if (!AudioContextClass) return
     try {
@@ -33,7 +33,7 @@ export function createSoundEngine(
         master.gain.value = MASTER_GAIN
         master.connect(context.destination)
       }
-      if (context.state === 'suspended') void context.resume()
+      if (context.state === 'suspended') context.resume().catch(() => {})
     } catch {
       context = null
       master = null
@@ -63,7 +63,7 @@ export function createSoundEngine(
         oscillator.stop(noteEnd + 0.05)
       }
     } catch {
-      // Falha de áudio nunca pode quebrar a tela.
+      // An audio failure must never break the screen.
     }
   }
 
