@@ -144,7 +144,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const revealedView = hasPhase(view, PHASE.revealed) ? view : null
   const consensus = revealedView?.results.consensus ?? false
   const easterEgg = revealedView ? easterEggOfRevealedRound(revealedView) : null
-  useRoundConfetti(easterEgg, consensus, view.round, revealed, calm)
+  useRoundConfetti(easterEgg, consensus, view.round, revealed, calm, view.participants.length)
   useRoomSounds(view, revealed, easterEgg)
   useTimerEndChime(view.timer)
   const votedCards = revealedView ? Object.values(revealedView.votes) : []
@@ -242,6 +242,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
         active={revealed}
         card={votedCards[0] ?? ''}
         voters={votedCards.length}
+        seatCount={view.participants.length}
         reducedMotion={calm}
       />
     </div>

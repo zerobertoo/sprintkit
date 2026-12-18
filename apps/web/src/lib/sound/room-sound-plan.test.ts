@@ -1,6 +1,6 @@
 import { PHASE, ROUND_EASTER_EGG } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
-import { EASTER_EGG_DELAY_MS, UNANIMOUS_CARD_LANDING_MS } from '../easter-egg-timing.ts'
+import { easterEggDelayMs, UNANIMOUS_CARD_LANDING_MS } from '../easter-egg-timing.ts'
 import { easterEggSoundPlan, newVoterIds, revealCueDue, voteTickDue } from './room-sound-plan.ts'
 import { SOUND_CUE } from './sound-cues.ts'
 
@@ -14,21 +14,21 @@ describe('newVoterIds', () => {
 
 describe('easterEggSoundPlan', () => {
   it('rings the unanimous cue when the big card lands', () => {
-    expect(easterEggSoundPlan(ROUND_EASTER_EGG.unanimous)).toEqual({
+    expect(easterEggSoundPlan(ROUND_EASTER_EGG.unanimous, 10)).toEqual({
       cue: SOUND_CUE.unanimous,
-      delayMs: EASTER_EGG_DELAY_MS + UNANIMOUS_CARD_LANDING_MS,
+      delayMs: easterEggDelayMs(10) + UNANIMOUS_CARD_LANDING_MS,
     })
   })
 
   it('rings the nobody-knows cue as the scene starts', () => {
-    expect(easterEggSoundPlan(ROUND_EASTER_EGG.nobodyKnows)).toEqual({
+    expect(easterEggSoundPlan(ROUND_EASTER_EGG.nobodyKnows, 10)).toEqual({
       cue: SOUND_CUE.nobodyKnows,
-      delayMs: EASTER_EGG_DELAY_MS,
+      delayMs: easterEggDelayMs(10),
     })
   })
 
   it('plays nothing extra for an ordinary round', () => {
-    expect(easterEggSoundPlan(null)).toBeNull()
+    expect(easterEggSoundPlan(null, 10)).toBeNull()
   })
 })
 

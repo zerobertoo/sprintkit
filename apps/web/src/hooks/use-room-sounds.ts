@@ -24,6 +24,8 @@ export function useRoomSounds(
   // A ref, so a result recalculated after the reveal (someone leaves) does not rerun the effect and cancel the scheduled scene sound.
   const easterEggRef = useRef(easterEgg)
   easterEggRef.current = easterEgg
+  const seatCountRef = useRef(view.participants.length)
+  seatCountRef.current = view.participants.length
 
   const voterIds = voterIdsOf(view)
   const previousVoterIds = useRef<string[] | null>(null)
@@ -40,7 +42,7 @@ export function useRoomSounds(
     wasRevealed.current = revealed
     if (!revealCueDue(before, revealed)) return
     play(SOUND_CUE.reveal)
-    const plan = easterEggSoundPlan(easterEggRef.current)
+    const plan = easterEggSoundPlan(easterEggRef.current, seatCountRef.current)
     if (!plan) return
     const timer = setTimeout(() => play(plan.cue), plan.delayMs)
     return () => clearTimeout(timer)

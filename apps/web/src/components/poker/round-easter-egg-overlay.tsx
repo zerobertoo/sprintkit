@@ -2,7 +2,7 @@ import { ROUND_EASTER_EGG, type RoundEasterEgg } from '@sprintkit/shared'
 import { AnimatePresence, motion, type TargetAndTransition } from 'motion/react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
-import { EASTER_EGG_DELAY_MS, EASTER_EGG_VISIBLE_MS } from '../../lib/easter-egg-timing.ts'
+import { EASTER_EGG_VISIBLE_MS, easterEggDelayMs } from '../../lib/easter-egg-timing.ts'
 import { type CardTone, PlayingCard } from './playing-card.tsx'
 
 const RAINING_CARDS = 18
@@ -13,6 +13,7 @@ interface RoundEasterEggOverlayProps {
   active: boolean
   card: string
   voters: number
+  seatCount: number
   reducedMotion: boolean
 }
 
@@ -217,6 +218,7 @@ export function RoundEasterEggOverlay({
   active,
   card,
   voters,
+  seatCount,
   reducedMotion,
 }: RoundEasterEggOverlayProps) {
   const [playing, setPlaying] = useState<PlayingEasterEgg | null>(null)
@@ -227,9 +229,9 @@ export function RoundEasterEggOverlay({
     const timer = setTimeout(() => {
       setPlayedRound(round)
       setPlaying({ kind: easterEgg, card, voters })
-    }, EASTER_EGG_DELAY_MS)
+    }, easterEggDelayMs(seatCount))
     return () => clearTimeout(timer)
-  }, [active, reducedMotion, easterEgg, playedRound, round, card, voters])
+  }, [active, reducedMotion, easterEgg, playedRound, round, card, voters, seatCount])
 
   useEffect(() => {
     if (!playing) return

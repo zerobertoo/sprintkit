@@ -4,7 +4,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
+import { REACTION_ANCHOR_ATTRIBUTE } from '../../hooks/use-reaction-particles.ts'
 import { breathingDelayFor } from '../../lib/ambient-life.ts'
+import { REVEAL_FLIP_SPRING, revealStaggerSeconds } from '../../lib/effects/reveal-flip.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
 import { MOTION } from '../../lib/motion/tokens.ts'
 import type { Bubble } from '../../lib/reaction-bubbles.ts'
@@ -80,8 +82,10 @@ function SeatCard({
   index,
   extreme,
   isViewer,
-}: Pick<SeatProps, 'vote' | 'revealed' | 'index' | 'extreme' | 'isViewer'>) {
+  seatCount,
+}: Pick<SeatProps, 'vote' | 'revealed' | 'index' | 'extreme' | 'isViewer' | 'seatCount'>) {
   const { calm } = useMotionLevel()
+  const flipDelaySeconds = revealStaggerSeconds(index, seatCount ?? 1)
 
   return (
     <motion.div
@@ -103,15 +107,22 @@ function SeatCard({
         type: 'spring',
         stiffness: 190,
         damping: 19,
-        x: { type: 'tween', duration: 0.45, delay: index * 0.1 + 0.55 },
+        x: { type: 'tween', duration: 0.45, delay: flipDelaySeconds + 0.55 },
       }}
     >
       <motion.div
         className="relative size-full shadow-small-card"
         style={{ transformStyle: 'preserve-3d', borderRadius: 4 }}
         initial={false}
-        animate={{ rotateY: revealed ? 180 : 0 }}
-        transition={{ duration: calm ? 0 : 0.5, delay: revealed && !calm ? index * 0.1 : 0 }}
+        animate={{ rotateY: revealed ? 180 : 0, scale: revealed && !calm ? [1, 1.08, 1] : 1 }}
+        transition={
+          calm
+            ? { duration: 0 }
+            : {
+                rotateY: { ...REVEAL_FLIP_SPRING, delay: revealed ? flipDelaySeconds : 0 },
+                scale: { duration: 0.5, delay: revealed ? flipDelaySeconds + 0.15 : 0 },
+              }
+        }
       >
         <div className="absolute inset-0" style={FACE_HIDDEN}>
           <PlayingCard back size="seat" />
@@ -164,6 +175,7 @@ export function Seat({
             index={index}
             extreme={extreme}
             isViewer={isViewer}
+            seatCount={seatCount}
           />
         )}
       </AnimatePresence>
@@ -206,7 +218,7 @@ export function Seat({
     >
       <div className={`relative flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
         {cardSlot}
-        <div className="relative size-11">
+        <div className="relative size-11" {...{ [REACTION_ANCHOR_ATTRIBUTE]: participant.id }}>
           <ReactionBubbles bubbles={bubbles} onDone={onBubbleDone} />
           {onRegenerateAvatar ? (
             <button
