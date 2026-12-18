@@ -55,3 +55,15 @@ describe('resizeDust', () => {
     expect(resizeDust(grown, 5, () => 0.2)).toEqual(motes.slice(0, 5))
   })
 })
+
+describe('puff', () => {
+  it('starts near the middle of the felt and fades out', async () => {
+    const { createPuff, stepPuff } = await import('./dust.ts')
+    const motes = createPuff(10, () => 0.5)
+    expect(motes).toHaveLength(10)
+    expect(motes.every(({ x, y }) => x >= 0.3 && x <= 0.7 && y >= 0.3 && y <= 0.7)).toBe(true)
+    const later = stepPuff(motes, 0.2)
+    expect(later[0]?.life).toBeLessThan(motes[0]?.life ?? 0)
+    expect(stepPuff(motes, 10)).toEqual([])
+  })
+})

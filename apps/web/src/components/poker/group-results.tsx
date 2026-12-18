@@ -1,4 +1,5 @@
 import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
+import { useFinalStamps } from '../../hooks/use-final-stamps.ts'
 import { groupColorOf } from '../../lib/group-palette.ts'
 import {
   GROUP_VALUE_STATUS,
@@ -37,6 +38,7 @@ export function GroupResults({ view, isFacilitator, onSetFinal }: GroupResultsPr
   const copy = useCopy()
   const language = useLanguage()
   const summary = groupResultsSummaryOf(view)
+  const stamps = useFinalStamps(view)
   if (!summary) return null
 
   const format = new Intl.NumberFormat(language, { maximumFractionDigits: 1 })
@@ -64,7 +66,10 @@ export function GroupResults({ view, isFacilitator, onSetFinal }: GroupResultsPr
                   style={{ background: groupColorOf(view.groups, group.id) ?? undefined }}
                 />
                 <span className="font-medium">{group.name}</span>
-                <span className="font-mono" data-group-value={group.id}>
+                <span
+                  className={`font-mono ${stamps.groupIds.has(group.id) ? 'stamp-drop' : ''}`}
+                  data-group-value={group.id}
+                >
                   {value ?? pending}
                 </span>
                 <ValueStatusBadge status={status} />
@@ -94,7 +99,7 @@ export function GroupResults({ view, isFacilitator, onSetFinal }: GroupResultsPr
             </span>
             <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
               {copy.groups.totalLabel}
-              <span className="font-mono" data-group-total>
+              <span className={`font-mono ${stamps.total ? 'stamp-drop' : ''}`} data-group-total>
                 {summary.total.value === null ? pending : format.format(summary.total.value)}
               </span>
             </span>

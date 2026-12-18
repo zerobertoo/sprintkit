@@ -85,16 +85,24 @@ const check = (label, ok) => {
 const RESULTS = 'section[aria-label]:has([data-group-value])'
 const layoutOf = (page) =>
   page.evaluate((resultsSelector) => {
-    const box = (element) => (element ? JSON.stringify(element.getBoundingClientRect()) : 'missing')
+    // document coordinates: the page scroll differs between the two measurements, the layout must not
+    const box = (element, followsScroll = true) => {
+      if (!element) return 'missing'
+      const rect = element.getBoundingClientRect()
+      const [offsetX, offsetY] = followsScroll ? [scrollX, scrollY] : [0, 0]
+      return JSON.stringify([rect.x + offsetX, rect.y + offsetY, rect.width, rect.height])
+    }
     return {
       results: box(document.querySelector(resultsSelector)),
       table: box(document.querySelector('.table-surface')),
-      deck: box(document.querySelector('section[aria-labelledby="deck-title"]')),
+      deck: box(document.querySelector('section[aria-labelledby="deck-title"]'), false),
     }
   }, RESULTS)
 
-async function joinRoom(browser, locale, scheme, copy, url, name) {
-  const page = await (await browser.newContext({ locale, colorScheme: scheme })).newPage()
+async function joinRoom(browser, locale, scheme, copy, url, name, reducedMotion) {
+  const page = await (
+    await browser.newContext({ locale, colorScheme: scheme, reducedMotion })
+  ).newPage()
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(url)
   await page.getByLabel(copy.name).fill(name)
@@ -109,17 +117,19 @@ async function pickFromPopover(page, dialogName, optionName) {
     .click()
 }
 
-async function runOne({ locale, scheme }, browser) {
+async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, browser) {
   const copy = COPY[locale]
-  const prefix = `${locale}-${scheme}`
-  const host = await (await browser.newContext({ locale, colorScheme: scheme })).newPage()
+  const prefix = `${locale}-${scheme}${reducedMotion === 'reduce' ? '-calm' : ''}`
+  const host = await (
+    await browser.newContext({ locale, colorScheme: scheme, reducedMotion })
+  ).newPage()
   await host.setViewportSize({ width: 1440, height: 900 })
   await host.goto(baseUrl)
   await host.getByLabel(copy.name).fill('Ana')
   await host.getByRole('button', { name: copy.create }).click()
   await host.waitForURL(/\/r\//)
-  const dev = await joinRoom(browser, locale, scheme, copy, host.url(), 'Davi')
-  const qa = await joinRoom(browser, locale, scheme, copy, host.url(), 'Quenia')
+  const dev = await joinRoom(browser, locale, scheme, copy, host.url(), 'Davi', reducedMotion)
+  const qa = await joinRoom(browser, locale, scheme, copy, host.url(), 'Quenia', reducedMotion)
   for (const page of [host, dev, qa]) {
     await page.waitForFunction(() => document.querySelectorAll('.seat').length === 3)
   }
@@ -182,6 +192,30 @@ async function runOne({ locale, scheme }, browser) {
 
   await host.getByRole('button', { name: copy.finalDialog }).click()
   await pickFromPopover(host, copy.finalDialog, '8')
+  if (reducedMotion === 'reduce') {
+    await host.waitForTimeout(500)
+    check(
+      `${prefix} calm mode only switches the text: no stamp animation`,
+      (await host.locator('.stamp-drop').count()) === 0,
+    )
+  } else {
+    await host
+      .waitForFunction(() => document.querySelector('.stamp-drop') !== null, null, {
+        timeout: 3000,
+      })
+      .then(
+        () => check(`${prefix} the confirmed value drops in with the stamp animation`, true),
+        () => check(`${prefix} the confirmed value drops in with the stamp animation`, false),
+      )
+    await host
+      .waitForFunction(() => document.querySelector('.stamp-drop') === null, null, {
+        timeout: 3000,
+      })
+      .then(
+        () => check(`${prefix} the stamp class is gone after the animation`, true),
+        () => check(`${prefix} the stamp class is gone after the animation`, false),
+      )
+  }
 
   for (const [label, page] of [
     ['host', host],
@@ -224,6 +258,18 @@ async function runOne({ locale, scheme }, browser) {
       fullPage: true,
     })
   }
+
+  await dev.reload()
+  await dev.waitForFunction(
+    () => document.querySelector('[data-group-value]')?.textContent === '8',
+    null,
+    { timeout: 8000 },
+  )
+  await dev.waitForTimeout(700)
+  check(
+    `${prefix} a reloaded tab sees the final without any stamp`,
+    (await dev.locator('.stamp-drop').count()) === 0,
+  )
 
   const historyTrigger = (page) => page.getByRole('button', { name: copy.historyTrigger })
   check(
@@ -291,6 +337,7 @@ const browser = await chromium.launch()
 try {
   for (const locale of ['en-US', 'pt-BR']) {
     for (const scheme of ['light', 'dark']) await runOne({ locale, scheme }, browser)
+    await runOne({ locale, scheme: 'light', reducedMotion: 'reduce' }, browser)
   }
 } finally {
   await browser.close()

@@ -9,16 +9,13 @@ import {
 import { revealStaggerSeconds } from './effects/reveal-flip.ts'
 
 describe('easter egg timing', () => {
-  it('keeps the unanimous scene short', () => {
-    expect(EASTER_EGG_VISIBLE_MS[ROUND_EASTER_EGG.unanimous]).toBe(1800)
-  })
-
-  it('leaves the nobody-knows scene as long as it was', () => {
+  it('keeps the unanimous scene as long as the nobody-knows one', () => {
+    expect(EASTER_EGG_VISIBLE_MS[ROUND_EASTER_EGG.unanimous]).toBe(3400)
     expect(EASTER_EGG_VISIBLE_MS[ROUND_EASTER_EGG.nobodyKnows]).toBe(3400)
   })
 
-  it('shows the landed unanimous card for at least 600 ms before the scene ends', () => {
-    expect(UNANIMOUS_CARD_LANDING_MS + 600).toBeLessThanOrEqual(
+  it('shows the landed unanimous card for at least 2 s before the scene ends', () => {
+    expect(UNANIMOUS_CARD_LANDING_MS + 2000).toBeLessThanOrEqual(
       EASTER_EGG_VISIBLE_MS[ROUND_EASTER_EGG.unanimous],
     )
   })

@@ -1,5 +1,13 @@
 import { useEffect, useRef } from 'react'
-import { createDust, DUST_COUNT_BY_MOOD, resizeDust, stepDust } from '../../lib/effects/dust.ts'
+import {
+  createDust,
+  createPuff,
+  DUST_COUNT_BY_MOOD,
+  type PuffMote,
+  resizeDust,
+  stepDust,
+  stepPuff,
+} from '../../lib/effects/dust.ts'
 import { createFrameBudget } from '../../lib/effects/frame-budget.ts'
 import type { TableMood } from '../../lib/table-mood.ts'
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
@@ -10,6 +18,7 @@ const WARM_UP_FRAMES = 30
 // A gap this long is a hidden tab or throttling, not a slow frame.
 const PAUSE_GAP_MS = 100
 const COLOR_REFRESH_FRAMES = 120
+const PUFF_COUNT = 18
 
 interface FeltDustProps {
   mood: TableMood
@@ -33,6 +42,11 @@ export function FeltDust({ mood, active }: FeltDustProps) {
     let frames = 0
     const budget = createFrameBudget()
     let motes = createDust(countRef.current, Math.random)
+    let puff: PuffMote[] = []
+    const unsubscribe = useEffectsStore.subscribe((state, previous) => {
+      if (state.puffCount > previous.puffCount)
+        puff = [...puff, ...createPuff(PUFF_COUNT, Math.random)]
+    })
     let width = 0
     let height = 0
     let last = performance.now()
@@ -68,6 +82,13 @@ export function FeltDust({ mood, active }: FeltDustProps) {
         context.arc(mote.x * width, mote.y * height, mote.size, 0, Math.PI * 2)
         context.fill()
       }
+      puff = stepPuff(puff, deltaMs / 1000)
+      for (const mote of puff) {
+        context.globalAlpha = mote.alpha * mote.life
+        context.beginPath()
+        context.arc(mote.x * width, mote.y * height, mote.size, 0, Math.PI * 2)
+        context.fill()
+      }
       frame = requestAnimationFrame(draw)
     }
 
@@ -76,6 +97,7 @@ export function FeltDust({ mood, active }: FeltDustProps) {
     observer.observe(canvas)
     frame = requestAnimationFrame(draw)
     return () => {
+      unsubscribe()
       cancelAnimationFrame(frame)
       observer.disconnect()
       context.clearRect(0, 0, canvas.width, canvas.height)
