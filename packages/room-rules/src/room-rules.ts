@@ -49,10 +49,12 @@ export function createRoom(input: CreateRoomInput): PokerRoom {
     joinedAt: input.now,
     avatarSeed: input.facilitatorId,
     disconnectedAt: null,
+    signal: null,
   }
   return {
     id: input.roomId,
     kind: 'poker',
+    reactionsEnabled: true,
     locked: false,
     bannedTokens: [],
     deck: input.deck,
@@ -115,6 +117,7 @@ export function joinRoom<Kind extends Room>(
     joinedAt: input.now,
     avatarSeed: input.participantId,
     disconnectedAt: null,
+    signal: null,
   }
   return {
     ok: true,
@@ -182,9 +185,22 @@ export function revealRound<Kind extends Room>(
 export function resetRound<Kind extends Room>(room: Kind, participantId: string): RuleResult<Kind> {
   if (room.kind !== 'poker') return { ok: false, error: 'WRONG_MODE' }
   if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  const participants = Object.fromEntries(
+    Object.entries(room.participants).map(([id, participant]) => [
+      id,
+      { ...participant, signal: null },
+    ]),
+  )
   return {
     ok: true,
-    value: { ...room, phase: 'voting', votes: {}, timer: null, round: room.round + 1 },
+    value: {
+      ...room,
+      participants,
+      phase: 'voting',
+      votes: {},
+      timer: null,
+      round: room.round + 1,
+    },
   }
 }
 

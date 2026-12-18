@@ -1,5 +1,6 @@
 export * from './constants.ts'
 export * from './in-memory-room-store.ts'
+export * from './interaction-rules.ts'
 export * from './results.ts'
 export * from './retro-rules.ts'
 export * from './room-rules.ts'

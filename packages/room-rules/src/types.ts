@@ -6,6 +6,7 @@ import type {
   RetroSong,
   RetroStage,
   RetroStickerKind,
+  SignalKind,
 } from '@sprintkit/shared'
 
 // The room keeps where the song was at `positionUpdatedAt`; the view advances it with the server clock.
@@ -23,6 +24,8 @@ export interface Participant {
   avatarSeed: string
   // Needed to apply the 60 s facilitator absence rule.
   disconnectedAt: number | null
+  // Poker only; always null in a retro room. Cleared when the round is reset.
+  signal: SignalKind | null
 }
 
 export interface RoundTimer {
@@ -49,6 +52,7 @@ export interface PokerRoom extends RoomCore {
   phase: Phase
   round: number
   votes: Record<string, string>
+  reactionsEnabled: boolean
 }
 
 export interface RetroCard {
