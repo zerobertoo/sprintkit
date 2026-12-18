@@ -115,7 +115,7 @@ export function Seat({
 
   return (
     <motion.div
-      className={`flex items-center gap-2 text-center ${SIDE_LAYOUT[side]}`}
+      className={`seat relative flex items-center gap-2 text-center ${SIDE_LAYOUT[side]}`}
       initial={{ opacity: 0, y: reduced ? 0 : 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: reduced ? 0 : index * 0.08 }}
@@ -179,7 +179,7 @@ export function Seat({
         </span>
         {tag && <span className="font-mono text-xs text-olive">{tag}</span>}
         {(onMakeFacilitator || onRemove) && (
-          <div className="flex items-center">
+          <div className="seat-actions flex items-center">
             {onMakeFacilitator && (
               <button
                 type="button"

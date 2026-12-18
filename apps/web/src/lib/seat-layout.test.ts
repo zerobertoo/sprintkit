@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   COMPACT_SEATS_FROM,
   MAX_SEATS_AROUND_TABLE_ON_DESKTOP,
+  NARROW_TABLE_MIN_WIDTH,
   requiredTableLayoutWidth,
   seatsBySide,
+  WIDE_TABLE_MIN_WIDTH,
 } from './seat-layout.ts'
 
 function seatedIndexes(total: number) {
@@ -47,6 +49,26 @@ describe('seatsBySide', () => {
       ...[...sides.bottom.slice(sides.bottom.indexOf(0) + 1)].reverse(),
     ]
     expect(clockwise).toEqual(Array.from({ length: 15 }, (_, index) => index))
+  })
+})
+
+describe('requiredTableLayoutWidth with a wide table', () => {
+  it('asks for more room than the narrow table, by the difference between the two', () => {
+    for (const total of [3, 6, 9]) {
+      const sides = seatsBySide(total)
+      const compact = total >= COMPACT_SEATS_FROM
+      const narrow = requiredTableLayoutWidth(sides, compact, NARROW_TABLE_MIN_WIDTH)
+      const wide = requiredTableLayoutWidth(sides, compact, WIDE_TABLE_MIN_WIDTH)
+      expect(wide).toBeGreaterThanOrEqual(narrow)
+      expect(wide - narrow).toBeLessThanOrEqual(WIDE_TABLE_MIN_WIDTH - NARROW_TABLE_MIN_WIDTH)
+    }
+  })
+
+  it('uses the narrow table by default', () => {
+    const sides = seatsBySide(5)
+    expect(requiredTableLayoutWidth(sides, false)).toBe(
+      requiredTableLayoutWidth(sides, false, NARROW_TABLE_MIN_WIDTH),
+    )
   })
 })
 

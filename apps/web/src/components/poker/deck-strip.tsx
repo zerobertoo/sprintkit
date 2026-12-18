@@ -19,7 +19,10 @@ export function DeckStrip({ deck, cards, phase, selected, onVote }: DeckStripPro
   useVoteShortcuts(cards, selected, open, onVote)
 
   return (
-    <section className="border-t border-border pt-6 pb-8" aria-labelledby="deck-title">
+    <section
+      className="z-20 border-t border-border bg-background pt-3 pb-4 min-[800px]:sticky min-[800px]:bottom-0 min-[800px]:max-h-[45svh] min-[800px]:overflow-y-auto"
+      aria-labelledby="deck-title"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <h2 id="deck-title" className="font-mono text-xs uppercase">
@@ -36,13 +39,13 @@ export function DeckStrip({ deck, cards, phase, selected, onVote }: DeckStripPro
           </strong>
         </span>
       </div>
-      {!open && <p className="mt-2 text-[0.8125rem] text-muted-foreground">{copy.deck.closed}</p>}
+      {!open && <p className="mt-1 text-[0.8125rem] text-muted-foreground">{copy.deck.closed}</p>}
       {open && (
-        <p className="mt-2 hidden text-[0.8125rem] text-muted-foreground min-[800px]:block">
+        <p className="mt-1 hidden text-[0.8125rem] text-muted-foreground [@media(min-width:800px)_and_(min-height:900px)]:block">
           {copy.deck.shortcutHint(Math.min(cards.length, SHORTCUT_COUNT))}
         </p>
       )}
-      <ul className="m-0 mx-auto mt-6 flex max-w-[22rem] flex-wrap items-end justify-center gap-x-3 gap-y-5 p-0 min-[800px]:max-w-none min-[800px]:gap-2.5">
+      <ul className="m-0 mx-auto mt-4 flex max-w-[22rem] flex-wrap items-end justify-center gap-x-1.5 gap-y-3 p-0 min-[800px]:max-w-none min-[800px]:gap-2.5">
         {cards.map((card, index) => {
           const chosen = selected === card
           return (
@@ -60,7 +63,7 @@ export function DeckStrip({ deck, cards, phase, selected, onVote }: DeckStripPro
                   aria-pressed={chosen}
                   disabled={!open}
                   onClick={() => onVote(chosen ? null : card)}
-                  className="relative block h-[4.375rem] w-12 cursor-pointer rounded-md p-0 shadow-small-card disabled:cursor-not-allowed disabled:opacity-70 min-[800px]:h-[5.6875rem] min-[800px]:w-[3.9375rem]"
+                  className="relative block h-16 w-11 cursor-pointer rounded-md p-0 shadow-small-card disabled:cursor-not-allowed disabled:opacity-70 min-[800px]:h-[5.6875rem] min-[800px]:w-[3.9375rem]"
                 >
                   <PlayingCard value={card} size="deck" tone={chosen ? 'primary' : 'paper'} />
                   {chosen && (

@@ -3,7 +3,7 @@ import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
-import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
+import { useNarrowScreen, useShortScreen } from '../../hooks/use-narrow-screen.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
 import {
   COMPACT_SEATS_FROM,
@@ -11,6 +11,7 @@ import {
   requiredTableLayoutWidth,
   type SeatSide,
   seatsBySide,
+  WIDE_TABLE_MIN_WIDTH,
 } from '../../lib/seat-layout.ts'
 import { Button } from '../ui/button.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
@@ -72,10 +73,11 @@ function TableCenter({
   onStartTimer,
   onStopTimer,
   onSetLocked,
+  horizontal,
 }: Omit<
   RoomTableProps,
   'extremes' | 'onTransferFacilitator' | 'onRemoveParticipant' | 'onRegenerateAvatar'
->) {
+> & { horizontal: boolean }) {
   const copy = useCopy()
   const reduced = useReducedMotion()
   const isFacilitator = view.viewerId === view.facilitatorId
@@ -104,34 +106,36 @@ function TableCenter({
   }
 
   return (
-    <div className="z-10 flex flex-col items-center text-center">
-      <h2 className="font-serif text-2xl leading-tight">
-        {revealed ? (
-          consensus ? (
-            <span className="text-primary">{copy.room.consensus}</span>
+    <div className={`z-10 flex items-center ${horizontal ? 'gap-10' : 'flex-col gap-3'}`}>
+      <div className="flex flex-col items-center text-center">
+        <h2 className="font-serif text-2xl leading-tight">
+          {revealed ? (
+            consensus ? (
+              <span className="text-primary">{copy.room.consensus}</span>
+            ) : (
+              copy.room.divergence
+            )
           ) : (
-            copy.room.divergence
-          )
-        ) : (
-          copy.room.tableTitleVoting
-        )}
-      </h2>
-      <p
-        className="mt-2 flex items-center justify-center gap-2 font-mono text-xs text-muted-foreground"
-        aria-live="polite"
-      >
-        <Users className="size-3.5" aria-hidden="true" />
-        {copy.room.votedCount(votedCount, connectedCount)}
-      </p>
-      <div className="mt-3 flex h-[1.875rem] items-center">
-        {view.timer && <TimerDisplay timer={view.timer} />}
-      </div>
-      {isFacilitator && view.phase === 'voting' && (
-        <div className="mt-3">
-          <TimerPicker running={view.timer !== null} onStart={onStartTimer} onStop={onStopTimer} />
+            copy.room.tableTitleVoting
+          )}
+        </h2>
+        <p
+          className="mt-1 flex items-center justify-center gap-2 font-mono text-xs text-muted-foreground"
+          aria-live="polite"
+        >
+          <Users className="size-3.5" aria-hidden="true" />
+          {copy.room.votedCount(votedCount, connectedCount)}
+        </p>
+        <div className="mt-3 flex h-[1.875rem] items-center">
+          {view.timer && <TimerDisplay timer={view.timer} />}
         </div>
-      )}
-      <div className="mt-4">
+      </div>
+      <div
+        className={`flex flex-wrap items-center justify-center gap-2 ${horizontal ? 'min-h-24 max-w-[20rem] content-center' : ''}`}
+      >
+        {isFacilitator && view.phase === 'voting' && (
+          <TimerPicker running={view.timer !== null} onStart={onStartTimer} onStop={onStopTimer} />
+        )}
         {isFacilitator ? (
           view.phase === 'revealed' ? (
             <Button variant="primary" onClick={onReset}>
@@ -149,29 +153,29 @@ function TableCenter({
             {copy.room.waitingForFacilitator}
           </p>
         )}
+        {isFacilitator ? (
+          <button
+            type="button"
+            onClick={() => onSetLocked(!view.locked)}
+            aria-pressed={view.locked}
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-[0.8125rem] text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            {view.locked ? (
+              <LockOpen className="size-4" aria-hidden="true" />
+            ) : (
+              <Lock className="size-4" aria-hidden="true" />
+            )}
+            {view.locked ? copy.lock.unlock : copy.lock.lock}
+          </button>
+        ) : (
+          view.locked && (
+            <p className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+              <Lock className="size-3.5" aria-hidden="true" />
+              {copy.lock.lockedNote}
+            </p>
+          )
+        )}
       </div>
-      {isFacilitator ? (
-        <button
-          type="button"
-          onClick={() => onSetLocked(!view.locked)}
-          aria-pressed={view.locked}
-          className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-[0.8125rem] text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          {view.locked ? (
-            <LockOpen className="size-4" aria-hidden="true" />
-          ) : (
-            <Lock className="size-4" aria-hidden="true" />
-          )}
-          {view.locked ? copy.lock.unlock : copy.lock.lock}
-        </button>
-      ) : (
-        view.locked && (
-          <p className="mt-3 flex items-center gap-2 font-mono text-xs text-muted-foreground">
-            <Lock className="size-3.5" aria-hidden="true" />
-            {copy.lock.lockedNote}
-          </p>
-        )
-      )}
     </div>
   )
 }
@@ -192,6 +196,7 @@ export function RoomTable({
   onRegenerateAvatar,
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
+  const short = useShortScreen()
   const [measureRef, layoutWidth] = useMeasuredWidth()
   const votes = view.phase === 'revealed' ? view.votes : {}
   const viewerFirst = [
@@ -200,20 +205,6 @@ export function RoomTable({
   ]
   const compact = viewerFirst.length >= COMPACT_SEATS_FROM
   const extremesVisible = revealed && !consensus ? extremes : null
-  const center = (
-    <TableCenter
-      view={view}
-      revealed={revealed}
-      countdown={countdown}
-      consensus={consensus}
-      onReveal={onReveal}
-      onReset={onReset}
-      onStartTimer={onStartTimer}
-      onStopTimer={onStopTimer}
-      onSetLocked={onSetLocked}
-    />
-  )
-
   const renderSeat = (
     participant: (typeof viewerFirst)[number],
     index: number,
@@ -250,18 +241,50 @@ export function RoomTable({
   const sides = seatsBySide(viewerFirst.length)
   const fitsAroundTable =
     !narrow &&
+    !short &&
     viewerFirst.length <= MAX_SEATS_AROUND_TABLE_ON_DESKTOP &&
     (layoutWidth === null || requiredTableLayoutWidth(sides, compact) <= layoutWidth)
+  const wideTable =
+    fitsAroundTable &&
+    (layoutWidth === null ||
+      requiredTableLayoutWidth(sides, compact, WIDE_TABLE_MIN_WIDTH) <= layoutWidth)
+
+  const center = (
+    <TableCenter
+      view={view}
+      revealed={revealed}
+      countdown={countdown}
+      consensus={consensus}
+      onReveal={onReveal}
+      onReset={onReset}
+      onStartTimer={onStartTimer}
+      onStopTimer={onStopTimer}
+      onSetLocked={onSetLocked}
+      horizontal={
+        wideTable || (!fitsAroundTable && !narrow && (layoutWidth === null || layoutWidth >= 640))
+      }
+    />
+  )
 
   if (!fitsAroundTable) {
     return (
       <div ref={measureRef} className="w-full">
-        <div className={`table-surface relative rounded-[2rem] px-4 py-8 ${ringClasses}`}>
-          <div className="relative z-10 flex justify-center pb-8">{center}</div>
-          <ul className="relative z-10 m-0 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] justify-items-center gap-x-2 gap-y-6 p-0">
+        <div
+          className={`table-surface relative rounded-[2rem] px-4 ${narrow ? 'py-8' : 'py-4'} ${ringClasses}`}
+        >
+          <div className={`relative z-10 flex justify-center ${narrow ? 'pb-8' : 'pb-3'}`}>
+            {center}
+          </div>
+          <ul
+            className={`relative z-10 m-0 grid justify-items-center gap-x-2 p-0 ${
+              narrow
+                ? 'grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-y-6'
+                : 'grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-y-3'
+            }`}
+          >
             {viewerFirst.map((participant, index) => (
               <li key={participant.id} className="list-none">
-                {renderSeat(participant, index)}
+                {renderSeat(participant, index, narrow ? 'bottom' : 'right')}
               </li>
             ))}
           </ul>
@@ -290,7 +313,7 @@ export function RoomTable({
         {renderSide('top', 'col-start-2 items-end justify-evenly')}
         {renderSide('left', 'col-start-1 row-start-2 flex-col items-end justify-center')}
         <div
-          className={`table-surface col-start-2 row-start-2 flex min-h-[17rem] min-w-[26rem] items-center justify-center self-stretch px-6 py-8 ${ringClasses} ${
+          className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-6 ${wideTable ? 'min-h-[12rem] min-w-[36rem] py-5' : 'min-h-[17rem] min-w-[26rem] py-8'} ${ringClasses} ${
             sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
           }`}
         >

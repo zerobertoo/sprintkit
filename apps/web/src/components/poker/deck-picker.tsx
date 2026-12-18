@@ -12,7 +12,7 @@ export function DeckPicker({ value, onChange }: DeckPickerProps) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="mb-2 p-0 text-[0.8125rem] font-medium">{copy.home.deckLabel}</legend>
-      <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 min-[1100px]:grid-cols-3">
         {DECKS.map((deck) => {
           const selected = deck === value
           return (
@@ -28,7 +28,11 @@ export function DeckPicker({ value, onChange }: DeckPickerProps) {
               }`}
             >
               <span className="flex min-w-0 items-center gap-2">
-                <Layers className="size-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                <Layers
+                  className="size-4 shrink-0 min-[1100px]:hidden"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
                 <span className="flex min-w-0 flex-col">
                   <span>{copy.deckNames[deck]}</span>
                   <span className="font-mono text-xs text-muted-foreground">

@@ -2,7 +2,6 @@ import { COFFEE_CARD, UNSURE_CARD } from '@sprintkit/shared'
 import { AlertCircle, Coffee, Plus, X } from 'lucide-react'
 import { type KeyboardEvent, useId, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
-import { Button } from './button.tsx'
 
 interface CardListFieldProps {
   label: string
@@ -11,6 +10,7 @@ interface CardListFieldProps {
   maxCards: number
   maxLength: number
   error?: string | null
+  hint: string
 }
 
 const SEPARATORS = /[\s,;]+/
@@ -27,6 +27,7 @@ export function CardListField({
   maxCards,
   maxLength,
   error,
+  hint,
 }: CardListFieldProps) {
   const copy = useCopy()
   const fieldId = useId()
@@ -101,32 +102,54 @@ export function CardListField({
 
   return (
     <div ref={rootRef}>
-      <label htmlFor={fieldId} className="mb-2 block text-[0.8125rem] font-medium">
-        {label}
-      </label>
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <label htmlFor={fieldId} className="text-[0.8125rem] font-medium">
+          {label}
+        </label>
+        <span className="font-mono text-xs text-muted-foreground" aria-live="polite">
+          {copy.home.customCardsCount(cards.length, maxCards)}
+        </span>
+      </div>
       <div
-        className={`rounded-md border bg-surface p-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary ${
+        className={`flex max-h-[10.5rem] flex-wrap items-center gap-2 overflow-y-auto rounded-md border bg-surface p-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary ${
           error ? 'border-danger' : 'border-border-strong'
         }`}
       >
-        {cards.length > 0 && (
-          <ul className="m-0 mb-2 flex list-none flex-wrap gap-2 p-0">
-            {cards.map((card) => (
-              <li key={card}>
-                <button
-                  type="button"
-                  onClick={() => removeCard(card)}
-                  aria-label={copy.home.customCardsRemove(card === COFFEE_CARD ? '☕' : card)}
-                  title={copy.home.customCardsRemove(card === COFFEE_CARD ? '☕' : card)}
-                  className="inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-border-strong bg-accent px-3 font-mono text-sm hover:bg-muted"
-                >
-                  <CardLabel card={card} />
-                  <X className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul role="list" className="m-0 contents list-none p-0">
+          {cards.map((card) => (
+            <li key={card} className="list-none">
+              <button
+                type="button"
+                onClick={() => removeCard(card)}
+                aria-label={copy.home.customCardsRemove(card === COFFEE_CARD ? '☕' : card)}
+                title={copy.home.customCardsRemove(card === COFFEE_CARD ? '☕' : card)}
+                className="inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-border-strong bg-accent px-3 font-mono text-sm hover:bg-muted"
+              >
+                <CardLabel card={card} />
+                <X className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        {[UNSURE_CARD, COFFEE_CARD]
+          .filter((card) => !cards.includes(card))
+          .map((card) => {
+            const label =
+              card === COFFEE_CARD ? copy.home.customCardsAddCoffee : copy.home.customCardsAddUnsure
+            return (
+              <button
+                key={card}
+                type="button"
+                onClick={() => addSuggestion(card)}
+                aria-label={label}
+                title={label}
+                className="inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-dashed border-border-strong px-3 font-mono text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <Plus className="size-3.5" aria-hidden="true" />
+                <CardLabel card={card} />
+              </button>
+            )
+          })}
         <input
           id={fieldId}
           ref={inputRef}
@@ -136,46 +159,25 @@ export function CardListField({
           onBlur={(event) => {
             if (!rootRef.current?.contains(event.relatedTarget)) commitDraft()
           }}
-          placeholder={copy.home.customCardsPlaceholder}
+          placeholder={cards.length === 0 ? copy.home.customCardsPlaceholder : undefined}
           autoComplete="off"
           aria-invalid={error ? true : undefined}
-          aria-describedby={message ? messageId : undefined}
-          className="h-11 w-full bg-transparent px-2 text-base text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+          aria-describedby={messageId}
+          className="h-11 min-w-[7rem] flex-1 bg-transparent px-2 text-base text-foreground outline-none placeholder:text-muted-foreground"
         />
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        {[UNSURE_CARD, COFFEE_CARD].map((card) => (
-          <Button
-            key={card}
-            variant="outline"
-            disabled={cards.includes(card)}
-            onClick={() => addSuggestion(card)}
-            aria-label={
-              card === COFFEE_CARD ? copy.home.customCardsAddCoffee : copy.home.customCardsAddUnsure
-            }
-            title={
-              card === COFFEE_CARD ? copy.home.customCardsAddCoffee : copy.home.customCardsAddUnsure
-            }
-            className="font-mono"
-          >
-            <Plus className="size-3.5" aria-hidden="true" />
-            <CardLabel card={card} />
-          </Button>
-        ))}
-        <span className="ml-auto font-mono text-xs text-muted-foreground" aria-live="polite">
-          {copy.home.customCardsCount(cards.length, maxCards)}
-        </span>
       </div>
       <p
         id={messageId}
         role="status"
-        className="mt-2 flex min-h-5 items-center gap-2 text-[0.8125rem] text-danger"
+        className={`mt-2 flex min-h-10 gap-2 text-[0.8125rem] ${message ? 'text-danger' : 'text-muted-foreground'}`}
       >
-        {message && (
+        {message ? (
           <>
-            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {message}
           </>
+        ) : (
+          hint
         )}
       </p>
     </div>

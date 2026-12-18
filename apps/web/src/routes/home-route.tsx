@@ -92,23 +92,23 @@ export function HomeRoute() {
 
   return (
     <div className="flex min-h-svh flex-col overflow-clip">
-      <PageHeader />
-      <main className="page-width grid flex-1 items-center gap-6 py-10 min-[800px]:grid-cols-2 min-[800px]:py-16">
+      <PageHeader compact />
+      <main className="page-width grid flex-1 items-center gap-6 py-8 min-[800px]:grid-cols-2 min-[800px]:py-6">
         <motion.div
-          className="mx-auto w-full max-w-[34rem]"
+          className="mx-auto w-full max-w-[34rem] min-[800px]:mx-0"
           initial={{ opacity: 0, y: reduced ? 0 : 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.65 }}
         >
           <p className="font-mono text-xs text-muted-foreground">{copy.home.eyebrow}</p>
-          <h1 className="mt-4 font-serif text-[clamp(2.75rem,6vw,4.5rem)] leading-[1.08]">
+          <h1 className="mt-3 font-serif text-[clamp(2.25rem,4vw,3.25rem)] leading-[1.08]">
             {copy.home.title}
             <br />
             <span className="text-primary">{copy.home.titleAccent}</span>
           </h1>
-          <p className="mt-5 max-w-[34ch] text-muted-foreground">{copy.home.introduction}</p>
+          <p className="mt-3 max-w-[48ch] text-muted-foreground">{copy.home.introduction}</p>
           <form
-            className="mt-8 flex max-w-[24rem] flex-col gap-5"
+            className="mt-4 flex max-w-[34rem] flex-col gap-3.5"
             onSubmit={handleSubmit}
             noValidate
           >
@@ -137,26 +137,22 @@ export function HomeRoute() {
               <RetroTemplatePicker value={templateId} onChange={setTemplateId} />
             )}
             {kind === 'poker' && deck === 'custom' && (
-              <div>
-                <CardListField
-                  label={copy.home.customCardsLabel}
-                  cards={customCards}
-                  onChange={(next) => {
-                    setCustomCards(next)
-                    setCustomCardsError(null)
-                  }}
-                  maxCards={CUSTOM_CARD_RULES.maxCards}
-                  maxLength={CUSTOM_CARD_RULES.maxLength}
-                  error={customCardsError}
-                />
-                <p className="mt-2 text-[0.8125rem] text-muted-foreground">
-                  {copy.home.customCardsHint(
-                    MIN_CUSTOM_CARDS,
-                    CUSTOM_CARD_RULES.maxCards,
-                    CUSTOM_CARD_RULES.maxLength,
-                  )}
-                </p>
-              </div>
+              <CardListField
+                label={copy.home.customCardsLabel}
+                cards={customCards}
+                onChange={(next) => {
+                  setCustomCards(next)
+                  setCustomCardsError(null)
+                }}
+                maxCards={CUSTOM_CARD_RULES.maxCards}
+                maxLength={CUSTOM_CARD_RULES.maxLength}
+                error={customCardsError}
+                hint={copy.home.customCardsHint(
+                  MIN_CUSTOM_CARDS,
+                  CUSTOM_CARD_RULES.maxCards,
+                  CUSTOM_CARD_RULES.maxLength,
+                )}
+              />
             )}
             <Button
               type="submit"
@@ -184,7 +180,7 @@ export function HomeRoute() {
         </motion.div>
         <HomeArt />
       </main>
-      <PageFooter />
+      <PageFooter compact hideWhenShort />
     </div>
   )
 }

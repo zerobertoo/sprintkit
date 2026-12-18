@@ -72,6 +72,7 @@ try {
   await guest.getByText('Mediana').waitFor({ timeout: 10_000 })
   check('everyone sees the results after the reveal', true)
 
+  await host.locator('.seat').filter({ hasText: 'Bia' }).hover()
   await host.getByRole('button', { name: 'Make Bia the facilitator' }).click()
   await guest.getByRole('button', { name: 'Nova rodada' }).waitFor({ timeout: 5000 })
   check('handing over the room gives Bia the round controls', true)

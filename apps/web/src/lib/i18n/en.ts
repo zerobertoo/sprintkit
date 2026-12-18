@@ -18,7 +18,7 @@ export const en = {
     customCardsLabel: 'Your cards',
     customCardsPlaceholder: 'Type a card and press Enter',
     customCardsHint: (min: number, max: number, length: number) =>
-      `Press Enter, comma or space to add a card. ${min} to ${max} cards, up to ${length} characters each. Tap a card to remove it.`,
+      `Enter, comma or space adds a card; tap a card to remove it. ${min} to ${max} cards, up to ${length} characters.`,
     customCardsInvalid: (min: number) => `Add at least ${min} different cards.`,
     customCardsCount: (count: number, max: number) => `${count} of ${max}`,
     customCardsRemove: (card: string) => `Remove card ${card}`,
