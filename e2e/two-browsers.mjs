@@ -78,7 +78,9 @@ try {
   await host.getByRole('button', { name: 'Confirm' }).click()
   await guest.getByRole('button', { name: 'Nova rodada' }).waitFor({ timeout: 5000 })
   check('handing over the room gives Bia the round controls', true)
-  await host.getByRole('button', { name: 'New round' }).waitFor({ state: 'detached', timeout: 5000 })
+  await host
+    .getByRole('button', { name: 'New round' })
+    .waitFor({ state: 'detached', timeout: 5000 })
   check(
     'Ana no longer sees them',
     (await host.getByRole('button', { name: 'New round' }).count()) === 0,
