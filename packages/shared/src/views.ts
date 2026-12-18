@@ -31,7 +31,8 @@ export type RetroStage = (typeof RETRO_STAGES)[number]
 
 export const RETRO_VOTE_LIMIT = 3
 
-export const PHASE = { voting: 'voting', revealed: 'revealed' } as const
+// `revealing` exists only in a view: the room is already revealed, but the votes stay on the server until the countdown ends.
+export const PHASE = { voting: 'voting', revealing: 'revealing', revealed: 'revealed' } as const
 export type Phase = (typeof PHASE)[keyof typeof PHASE]
 
 /** Narrows a poker view to one phase, so a revealed view can be read for its votes and results. */
@@ -102,6 +103,22 @@ export interface VotingRoomView extends PokerRoomViewBase {
   phase: typeof PHASE.voting
 }
 
+export const REVEAL_COUNTDOWN_STEPS = 3
+export const REVEAL_COUNTDOWN_STEP_MS = 800
+export const REVEAL_COUNTDOWN_MS = REVEAL_COUNTDOWN_STEPS * REVEAL_COUNTDOWN_STEP_MS
+
+export interface RevealCountdownView {
+  endsAt: number
+  // The server clock when this view was built, so every client can correct its own.
+  serverNow: number
+}
+
+// The 3-2-1: nobody gets a vote or a result until it ends, whatever their motion setting.
+export interface RevealingRoomView extends PokerRoomViewBase {
+  phase: typeof PHASE.revealing
+  reveal: RevealCountdownView
+}
+
 // Only a revealed room carries every vote and the round results.
 export interface RevealedRoomView extends PokerRoomViewBase {
   phase: typeof PHASE.revealed
@@ -109,7 +126,7 @@ export interface RevealedRoomView extends PokerRoomViewBase {
   results: RoundResults
 }
 
-export type PokerRoomView = VotingRoomView | RevealedRoomView
+export type PokerRoomView = VotingRoomView | RevealingRoomView | RevealedRoomView
 
 // Stickers are always anonymous: only a count per kind and whether the viewer pasted one.
 export interface RetroStickerView {

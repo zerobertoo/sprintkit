@@ -3,7 +3,7 @@ import { PHASE } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import { setCardNote } from './interaction-rules.ts'
 import { createRetroRoom } from './retro-rules.ts'
-import { addParticipant, buildRoom, expectOk } from './room-fixtures.ts'
+import { addParticipant, buildRoom, expectOk, NO_REVEAL_HOLD } from './room-fixtures.ts'
 import { castVote, resetRound, revealRound, transferFacilitator } from './room-rules.ts'
 import { toRoomView } from './room-view.ts'
 import type { PokerRoom } from './types.ts'
@@ -57,7 +57,7 @@ describe('setCardNote', () => {
   it('survives a reset and a change of facilitator, and the new facilitator can edit it', () => {
     let room = expectOk(setCardNote(buildTable(), 'p1', NOTE))
     room = expectOk(castVote(room, 'p2', '5'))
-    room = expectOk(revealRound(room, 'p1'))
+    room = expectOk(revealRound(room, 'p1', NO_REVEAL_HOLD))
     room = expectOk(resetRound(room, 'p1'))
     expect((room as PokerRoom).cardNote).toEqual(NOTE)
 
@@ -74,7 +74,7 @@ describe('card note in the view', () => {
     expect(pokerView(room, 'p3').cardNote).toEqual(NOTE)
 
     const voted = expectOk(castVote(room, 'p2', '5'))
-    const revealed = expectOk(revealRound(voted, 'p1')) as PokerRoom
+    const revealed = expectOk(revealRound(voted, 'p1', NO_REVEAL_HOLD)) as PokerRoom
     const view = pokerView(revealed, 'p3')
     expect(view.phase).toBe(PHASE.revealed)
     expect(view.cardNote).toEqual(NOTE)

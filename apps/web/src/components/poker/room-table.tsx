@@ -273,7 +273,7 @@ function TableCenter({
               <Button
                 variant="primary"
                 onClick={onReveal}
-                disabled={nobodyVoted}
+                disabled={nobodyVoted || hasPhase(view, PHASE.revealing)}
                 title={nobodyVoted ? copy.room.waitingForVotes : copy.room.revealShortcut}
                 aria-keyshortcuts="R"
               >

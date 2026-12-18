@@ -65,6 +65,9 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
   }
 
   if (room.phase === PHASE.voting) return { ...base, phase: PHASE.voting }
+  if (room.revealsAt !== null && now < room.revealsAt) {
+    return { ...base, phase: PHASE.revealing, reveal: { endsAt: room.revealsAt, serverNow: now } }
+  }
   return {
     ...base,
     phase: PHASE.revealed,

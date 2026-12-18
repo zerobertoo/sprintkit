@@ -6,7 +6,7 @@ import {
   FACILITATOR_ABSENCE_LIMIT_MS,
 } from './constants.ts'
 import { createRetroRoom, updateRetroDraft } from './retro-rules.ts'
-import { addParticipant, buildRoom, expectOk } from './room-fixtures.ts'
+import { addParticipant, buildRoom, expectOk, NO_REVEAL_HOLD } from './room-fixtures.ts'
 import {
   castVote,
   disconnectParticipant,
@@ -196,7 +196,7 @@ describe('castVote', () => {
   })
 
   it('rejects voting after the reveal', () => {
-    const revealed = expectOk(revealRound(buildRoom(), 'p1'))
+    const revealed = expectOk(revealRound(buildRoom(), 'p1', NO_REVEAL_HOLD))
     expect(castVote(revealed, 'p1', '3')).toEqual({ ok: false, error: 'INVALID_PHASE' })
   })
 
@@ -208,19 +208,32 @@ describe('castVote', () => {
 describe('revealRound and resetRound', () => {
   it('lets only the facilitator reveal', () => {
     const room = addParticipant(buildRoom(), 'Bia', 'p2', 2000)
-    expect(revealRound(room, 'p2')).toEqual({ ok: false, error: 'FORBIDDEN' })
-    expect(expectOk(revealRound(room, 'p1')).phase).toBe('revealed')
+    expect(revealRound(room, 'p2', NO_REVEAL_HOLD)).toEqual({ ok: false, error: 'FORBIDDEN' })
+    expect(expectOk(revealRound(room, 'p1', NO_REVEAL_HOLD)).phase).toBe('revealed')
+  })
+
+  it('rejects votes and a second reveal during the hold, and a reset clears it', () => {
+    const held = expectOk(revealRound(buildRoom(), 'p1', { now: 5000, holdMs: 2400 }))
+    expect(castVote(held, 'p1', '3')).toEqual({ ok: false, error: 'INVALID_PHASE' })
+    expect(revealRound(held, 'p1', { now: 5100, holdMs: 2400 })).toEqual({
+      ok: false,
+      error: 'INVALID_PHASE',
+    })
+    expect(expectOk(resetRound(held, 'p1'))).toMatchObject({ phase: 'voting', revealsAt: null })
   })
 
   it('rejects revealing twice', () => {
-    const revealed = expectOk(revealRound(buildRoom(), 'p1'))
-    expect(revealRound(revealed, 'p1')).toEqual({ ok: false, error: 'INVALID_PHASE' })
+    const revealed = expectOk(revealRound(buildRoom(), 'p1', NO_REVEAL_HOLD))
+    expect(revealRound(revealed, 'p1', NO_REVEAL_HOLD)).toEqual({
+      ok: false,
+      error: 'INVALID_PHASE',
+    })
   })
 
   it('lets only the facilitator reset, clearing votes and advancing the round', () => {
     let room = addParticipant(buildRoom(), 'Bia', 'p2', 2000)
     room = expectOk(castVote(room, 'p2', '5'))
-    room = expectOk(revealRound(room, 'p1'))
+    room = expectOk(revealRound(room, 'p1', NO_REVEAL_HOLD))
     expect(resetRound(room, 'p2')).toEqual({ ok: false, error: 'FORBIDDEN' })
 
     const next = expectOk(resetRound(room, 'p1'))
@@ -394,7 +407,7 @@ describe('round timer', () => {
   })
 
   it('only runs while voting', () => {
-    const revealed = expectOk(revealRound(buildRoom(), 'p1'))
+    const revealed = expectOk(revealRound(buildRoom(), 'p1', NO_REVEAL_HOLD))
     expect(startTimer(revealed, 'p1', 60, 0)).toEqual({ ok: false, error: 'INVALID_PHASE' })
   })
 
@@ -419,7 +432,7 @@ describe('round timer', () => {
 
   it('ends with the round, whether it is revealed or reset', () => {
     const running = expectOk(startTimer(buildRoom(), 'p1', 60, 0))
-    expect(expectOk(revealRound(running, 'p1')).timer).toBeNull()
+    expect(expectOk(revealRound(running, 'p1', NO_REVEAL_HOLD)).timer).toBeNull()
     expect(expectOk(resetRound(running, 'p1')).timer).toBeNull()
   })
 
@@ -496,7 +509,7 @@ describe('transferFacilitator', () => {
     const voted = expectOk(castVote(withGuest(), 'p1', '5'))
     const handed = expectOk(transferFacilitator(voted, 'p1', 'p2'))
     expect(handed.votes).toEqual({ p1: '5' })
-    expect(expectOk(revealRound(handed, 'p2')).phase).toBe('revealed')
-    expect(revealRound(handed, 'p1')).toEqual({ ok: false, error: 'FORBIDDEN' })
+    expect(expectOk(revealRound(handed, 'p2', NO_REVEAL_HOLD)).phase).toBe('revealed')
+    expect(revealRound(handed, 'p1', NO_REVEAL_HOLD)).toEqual({ ok: false, error: 'FORBIDDEN' })
   })
 })

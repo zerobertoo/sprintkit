@@ -71,6 +71,7 @@ export function createRoom(input: CreateRoomInput): PokerRoom {
     deck: input.deck,
     cards: [...input.cards],
     phase: PHASE.voting,
+    revealsAt: null,
     round: 1,
     facilitatorId: facilitator.id,
     participants: { [facilitator.id]: facilitator },
@@ -185,11 +186,13 @@ export function castVote<Kind extends Room>(
 export function revealRound<Kind extends Room>(
   room: Kind,
   participantId: string,
+  hold: { now: number; holdMs: number },
 ): RuleResult<Kind> {
   if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
   if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
   if (room.phase !== PHASE.voting) return { ok: false, error: ERROR_CODE.invalidPhase }
-  return { ok: true, value: { ...room, phase: PHASE.revealed, timer: null } }
+  const revealsAt = hold.holdMs > 0 ? hold.now + hold.holdMs : null
+  return { ok: true, value: { ...room, phase: PHASE.revealed, revealsAt, timer: null } }
 }
 
 // Allowed in any phase so the facilitator can also discard a round that is still open.
@@ -208,6 +211,7 @@ export function resetRound<Kind extends Room>(room: Kind, participantId: string)
       ...room,
       participants,
       phase: PHASE.voting,
+      revealsAt: null,
       votes: {},
       timer: null,
       round: room.round + 1,

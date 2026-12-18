@@ -9,7 +9,7 @@ const openSockets: ClientSocket[] = []
 const openApps: Array<ReturnType<typeof buildApp>> = []
 
 async function startServer(options: AppOptions = {}) {
-  const server = buildApp({ maintenanceIntervalMs: 0, ...options })
+  const server = buildApp({ maintenanceIntervalMs: 0, revealHoldMs: 0, ...options })
   openApps.push(server)
   await server.app.listen({ port: 0, host: '127.0.0.1' })
   const address = server.app.server.address()

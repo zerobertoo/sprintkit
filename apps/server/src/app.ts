@@ -15,6 +15,7 @@ import {
   MAX_RETRO_THROWS_PER_ROOM_PER_MINUTE,
   REACTION_COOLDOWN_MS,
   RETRO_THROW_COOLDOWN_MS,
+  REVEAL_COUNTDOWN_MS,
   SIGNAL_COOLDOWN_MS,
 } from '@sprintkit/shared'
 import Fastify, { type FastifyReply } from 'fastify'
@@ -38,6 +39,7 @@ export interface AppOptions {
   // Teams and their song rotation; in memory unless the server is given a database.
   teamStore?: TeamStore
   now?: () => number
+  revealHoldMs?: number
   // Zero disables the timer; tests call runMaintenance directly.
   maintenanceIntervalMs?: number
   logger?: boolean
@@ -93,6 +95,7 @@ export function buildApp(options: AppOptions = {}) {
     timers: new TimerScheduler(),
     logger: app.log,
     now,
+    revealHoldMs: options.revealHoldMs ?? REVEAL_COUNTDOWN_MS,
     newRoomId,
     newParticipantId,
     newToken,
