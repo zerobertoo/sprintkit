@@ -36,9 +36,16 @@ interface PageHeaderProps {
   copyState?: 'idle' | 'copied' | 'failed'
   onCopyLink?: () => void
   actions?: ReactNode
+  compact?: boolean
 }
 
-export function PageHeader({ round, copyState = 'idle', onCopyLink, actions }: PageHeaderProps) {
+export function PageHeader({
+  round,
+  copyState = 'idle',
+  onCopyLink,
+  actions,
+  compact = false,
+}: PageHeaderProps) {
   const copy = useCopy()
   const copyLabel =
     copyState === 'copied'
@@ -49,7 +56,11 @@ export function PageHeader({ round, copyState = 'idle', onCopyLink, actions }: P
 
   return (
     <header className="border-b border-border">
-      <div className="page-width flex min-h-20 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
+      <div
+        className={`page-width flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 ${
+          compact ? 'min-h-14 min-[800px]:py-1' : 'min-h-20'
+        }`}
+      >
         <div className="flex min-w-0 items-center gap-4">
           <Link
             to="/"
@@ -92,11 +103,25 @@ export function PageHeader({ round, copyState = 'idle', onCopyLink, actions }: P
   )
 }
 
-export function PageFooter({ backToHome = false }: { backToHome?: boolean }) {
+export function PageFooter({
+  backToHome = false,
+  compact = false,
+  hideWhenShort = false,
+}: {
+  backToHome?: boolean
+  compact?: boolean
+  hideWhenShort?: boolean
+}) {
   const copy = useCopy()
   return (
-    <footer className="mt-auto border-t border-border">
-      <div className="page-width flex min-h-16 items-center justify-between gap-4 text-muted-foreground">
+    <footer
+      className={`mt-auto border-t border-border ${hideWhenShort ? '[@media(min-width:800px)_and_(max-height:899px)]:hidden' : ''}`}
+    >
+      <div
+        className={`page-width flex items-center justify-between gap-4 text-muted-foreground ${
+          compact ? 'min-h-12' : 'min-h-16'
+        }`}
+      >
         {backToHome ? (
           <Link
             to="/"

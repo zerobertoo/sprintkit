@@ -131,7 +131,12 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <PageHeader round={view.round} copyState={copyState} onCopyLink={() => void copyRoomLink()} />
+      <PageHeader
+        round={view.round}
+        copyState={copyState}
+        onCopyLink={() => void copyRoomLink()}
+        compact
+      />
       <main className="page-width flex-1">
         {!online && (
           <p
@@ -141,12 +146,12 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             {copy.room.offline}
           </p>
         )}
-        <div className="flex flex-wrap items-end justify-between gap-4 pt-8">
+        <div className="flex flex-wrap items-end justify-between gap-4 pt-4 min-[800px]:pt-5">
           <div>
             <p className="font-mono text-xs text-muted-foreground">
               {copy.room.atTheTable(connectedCount)}
             </p>
-            <h1 className="mt-1 font-serif text-4xl leading-tight">{copy.room.title}</h1>
+            <h1 className="mt-1 font-serif text-3xl leading-tight">{copy.room.title}</h1>
           </div>
           <span
             className="inline-flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-[0.8125rem] text-primary"
@@ -159,7 +164,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             {phaseLabel}
           </span>
         </div>
-        <div className="grid items-center gap-6 py-8 min-[800px]:grid-cols-[minmax(0,1fr)_15rem]">
+        <div className="grid items-center gap-6 py-4 min-[800px]:grid-cols-[minmax(0,1fr)_15rem]">
           <RoomTable
             view={view}
             revealed={revealed}
@@ -185,7 +190,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
           onVote={(card) => void vote(card)}
         />
       </main>
-      <PageFooter backToHome />
+      <PageFooter backToHome compact hideWhenShort />
       <RoundEasterEggOverlay
         easterEgg={easterEgg}
         round={view.round}

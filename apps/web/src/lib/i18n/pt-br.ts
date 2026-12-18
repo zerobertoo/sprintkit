@@ -19,7 +19,7 @@ export const ptBR: Copy = {
     customCardsLabel: 'Suas cartas',
     customCardsPlaceholder: 'Digite uma carta e tecle Enter',
     customCardsHint: (min: number, max: number, length: number) =>
-      `Tecle Enter, vírgula ou espaço para adicionar. De ${min} a ${max} cartas, até ${length} caracteres cada. Toque numa carta para removê-la.`,
+      `Enter, vírgula ou espaço adiciona; toque numa carta para remover. De ${min} a ${max} cartas, até ${length} caracteres.`,
     customCardsInvalid: (min: number) => `Adicione pelo menos ${min} cartas diferentes.`,
     customCardsCount: (count: number, max: number) => `${count} de ${max}`,
     customCardsRemove: (card: string) => `Remover a carta ${card}`,

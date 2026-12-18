@@ -12,7 +12,9 @@ const SEAT_INFO_WIDTH = 112
 const COMPACT_SEAT_INFO_WIDTH = 96
 const SEAT_CARD_WIDTH = 40 + 8
 const ROW_GAP = 12
-const TABLE_MIN_WIDTH = 26 * 16
+export const NARROW_TABLE_MIN_WIDTH = 26 * 16
+// Wide enough for the table's title and its controls to sit side by side.
+export const WIDE_TABLE_MIN_WIDTH = 36 * 16
 const TABLE_COLUMN_GAP = 16
 
 /**
@@ -55,12 +57,17 @@ export function seatsBySide(total: number): SeatsBySide {
  * Minimum width, in pixels, for the seats to fit around the table without overlapping.
  * @param sides result of seatsBySide
  * @param compact whether seats use the narrower info column (from COMPACT_SEATS_FROM people)
+ * @param tableMinWidth narrowest the table may be, in pixels
  * @returns width needed by the side columns plus the widest row
  */
-export function requiredTableLayoutWidth(sides: SeatsBySide, compact: boolean): number {
+export function requiredTableLayoutWidth(
+  sides: SeatsBySide,
+  compact: boolean,
+  tableMinWidth = NARROW_TABLE_MIN_WIDTH,
+): number {
   const infoWidth = compact ? COMPACT_SEAT_INFO_WIDTH : SEAT_INFO_WIDTH
   const rowSeats = Math.max(sides.top.length, sides.bottom.length)
-  const tableWidth = Math.max(TABLE_MIN_WIDTH, rowSeats * (infoWidth + ROW_GAP))
+  const tableWidth = Math.max(tableMinWidth, rowSeats * (infoWidth + ROW_GAP))
   const sideWidth = sides.left.length > 0 ? infoWidth + SEAT_CARD_WIDTH + TABLE_COLUMN_GAP : 0
   return tableWidth + 2 * sideWidth
 }
