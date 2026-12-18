@@ -28,7 +28,7 @@ export function GroupChoiceList({
     <ul className="m-0 flex list-none flex-col p-0">
       {choices.map((choice) => {
         const selected = choice.id === selectedGroupId
-        const color = groupColorOf([...groups], choice.id)
+        const color = groupColorOf(groups, choice.id)
         return (
           <li key={choice.id ?? 'none'}>
             <button

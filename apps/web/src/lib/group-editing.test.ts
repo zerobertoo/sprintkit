@@ -2,6 +2,7 @@ import { MAX_GROUP_NAME_LENGTH, MAX_GROUPS } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import {
   canAddGroup,
+  GROUP_NAME_PROBLEM,
   groupDraftsAreDirty,
   groupNameProblem,
   groupsPayloadFrom,
@@ -41,8 +42,8 @@ describe('isGroupNameTaken', () => {
 
 describe('groupNameProblem', () => {
   it('flags an empty name and a repeated name, and accepts a fresh one', () => {
-    expect(groupNameProblem('   ', ['Dev'])).toBe('empty')
-    expect(groupNameProblem('DEV', ['Dev'])).toBe('duplicate')
+    expect(groupNameProblem('   ', ['Dev'])).toBe(GROUP_NAME_PROBLEM.empty)
+    expect(groupNameProblem('DEV', ['Dev'])).toBe(GROUP_NAME_PROBLEM.duplicate)
     expect(groupNameProblem('QA', ['Dev'])).toBeNull()
   })
 })

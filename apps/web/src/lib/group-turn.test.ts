@@ -2,11 +2,9 @@ import type { ParticipantView, PokerRoomView } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import {
   activeGroup,
-  canViewerVote,
   DECK_ACCESS_BY_TURN_STATE,
   hasKeptResults,
   isParticipantInTurn,
-  isViewerTurnState,
   VIEWER_TURN_STATE,
   viewerGroup,
   viewerTurnState,
@@ -74,23 +72,6 @@ describe('viewerTurnState', () => {
   })
 })
 
-describe('isViewerTurnState', () => {
-  it('accepts the registry values only', () => {
-    expect(isViewerTurnState(VIEWER_TURN_STATE.inTurn)).toBe(true)
-    expect(isViewerTurnState('nope')).toBe(false)
-  })
-})
-
-describe('canViewerVote', () => {
-  it('allows voting without groups and in turn only', () => {
-    expect(canViewerVote(room({ groups: [] }))).toBe(true)
-    expect(canViewerVote(room({ activeGroupId: DEV.id, viewerGroupId: DEV.id }))).toBe(true)
-    expect(canViewerVote(room({ viewerGroupId: DEV.id }))).toBe(false)
-    expect(canViewerVote(room({ activeGroupId: DEV.id, viewerGroupId: QA.id }))).toBe(false)
-    expect(canViewerVote(room({ activeGroupId: DEV.id }))).toBe(false)
-  })
-})
-
 describe('viewerGroup and activeGroup', () => {
   it('resolve the groups, or null', () => {
     const view = room({ activeGroupId: QA.id, viewerGroupId: DEV.id })
@@ -145,8 +126,20 @@ describe('DECK_ACCESS_BY_TURN_STATE', () => {
     })
   })
 
-  it('gives observers no cards and voters live ones', () => {
-    expect(DECK_ACCESS_BY_TURN_STATE[VIEWER_TURN_STATE.observer].cardsVisible).toBe(false)
+  it("keeps observers' cards in place but disabled", () => {
+    expect(DECK_ACCESS_BY_TURN_STATE[VIEWER_TURN_STATE.observer]).toEqual({
+      cardsVisible: true,
+      cardsEnabled: false,
+    })
+  })
+
+  it('shows the same cards for a viewer without a group whether or not a turn is open', () => {
+    const closed = DECK_ACCESS_BY_TURN_STATE[viewerTurnState(room())]
+    const open = DECK_ACCESS_BY_TURN_STATE[viewerTurnState(room({ activeGroupId: DEV.id }))]
+    expect(open).toEqual(closed)
+  })
+
+  it('gives voters live cards', () => {
     expect(DECK_ACCESS_BY_TURN_STATE[VIEWER_TURN_STATE.inTurn].cardsEnabled).toBe(true)
     expect(DECK_ACCESS_BY_TURN_STATE[VIEWER_TURN_STATE.noGroups].cardsEnabled).toBe(true)
   })

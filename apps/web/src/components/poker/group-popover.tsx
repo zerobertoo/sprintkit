@@ -16,7 +16,6 @@ const NAVIGABLE = 'button:not(:disabled), input:not(:disabled)'
 
 interface GroupPopoverProps {
   triggerLabel: ReactNode
-  triggerAriaLabel?: string
   triggerClassName?: string
   panelLabel: string
   panelClassName?: string
@@ -29,7 +28,6 @@ interface GroupPopoverProps {
 // An outside press leaves the panel open while the content reports unsaved changes, so a stray tap never discards a draft.
 export function GroupPopover({
   triggerLabel,
-  triggerAriaLabel,
   triggerClassName = '',
   panelLabel,
   panelClassName = 'w-72',
@@ -126,10 +124,10 @@ export function GroupPopover({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls={open ? panelId : undefined}
-        aria-label={triggerAriaLabel}
         onClick={() => {
-          if (open) close()
-          else if (onBeforeOpen?.() !== false) setOpen(true)
+          if (open) {
+            if (!dirtyRef.current) close()
+          } else if (onBeforeOpen?.() !== false) setOpen(true)
         }}
         className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-[0.8125rem] font-medium text-foreground hover:bg-accent ${triggerClassName}`}
       >

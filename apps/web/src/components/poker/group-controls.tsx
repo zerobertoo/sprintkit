@@ -119,7 +119,7 @@ function TurnPicker({
           noneLabel={copy.groups.noOne}
           selectedLabel={copy.groups.inTurn}
           onChoose={(groupId) => {
-            onOpenTurn(groupId)
+            if (groupId !== view.activeGroupId) onOpenTurn(groupId)
             close()
           }}
         />

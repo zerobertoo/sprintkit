@@ -32,7 +32,7 @@ const TURN_HINT_BY_STATE: Record<
   [VIEWER_TURN_STATE.noTurn]: (_name, copy) => copy.groups.openATurn,
   [VIEWER_TURN_STATE.inTurn]: (name, copy) => copy.groups.turnOf(name),
   [VIEWER_TURN_STATE.waiting]: (name, copy) => copy.groups.waitingFor(name),
-  [VIEWER_TURN_STATE.observer]: (_name, copy) => copy.groups.observer,
+  [VIEWER_TURN_STATE.observer]: (name, copy) => copy.groups.observerOf(name),
 }
 
 export function turnHintOf(view: TurnView, copy: Copy): string | null {

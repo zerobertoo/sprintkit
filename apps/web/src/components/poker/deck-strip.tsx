@@ -100,7 +100,7 @@ export function DeckStrip({
         {copy.deckNames[deck]} · {copy.deck.cardsCount(cards.length)}
       </span>
       {open && !cardsEnabled && turnNotice ? (
-        <span role="status" className="text-[0.8125rem] font-medium text-foreground">
+        <span className="basis-full text-center text-[0.8125rem] font-medium text-foreground min-[480px]:truncate max-[479px]:min-h-11">
           {turnNotice}
         </span>
       ) : (
@@ -140,7 +140,11 @@ export function DeckStrip({
               <li key={card} className="list-none">
                 <motion.div
                   animate={{ y: chosen ? -12 : 0 }}
-                  whileHover={calm ? {} : { y: -18, rotateZ: index < cards.length / 2 ? -3 : 3 }}
+                  whileHover={
+                    calm || !cardsEnabled
+                      ? {}
+                      : { y: -18, rotateZ: index < cards.length / 2 ? -3 : 3 }
+                  }
                   transition={{ type: 'spring', stiffness: 300, damping: 20 }}
                 >
                   <button

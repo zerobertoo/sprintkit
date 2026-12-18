@@ -71,11 +71,19 @@ describe('tableHintOf', () => {
     )
   })
 
-  it('asks to open a turn while none is open, and an observer to pick a group', () => {
+  it('asks to open a turn while none is open, and an observer to pick a group while naming the turn', () => {
     expect(tableHintOf(groupedRoom(null, QA.id), TABLE_MOOD.gathering, en)).toBe(
       en.groups.openATurn,
     )
-    expect(tableHintOf(groupedRoom(DEV.id, null), TABLE_MOOD.voting, en)).toBe(en.groups.observer)
+    expect(tableHintOf(groupedRoom(DEV.id, null), TABLE_MOOD.voting, en)).toBe(
+      en.groups.observerOf('Dev'),
+    )
+    expect(en.groups.observerOf('Dev')).toBe("Dev's turn · pick a group to vote")
+    expect(ptBR.groups.observerOf('Dev')).toBe('Vez do grupo Dev · escolha um grupo para votar')
+  })
+
+  it('keeps a viewer without a group on the open-a-turn hint while no turn is open', () => {
+    expect(tableHintOf(groupedRoom(null, null), TABLE_MOOD.gathering, en)).toBe(en.groups.openATurn)
   })
 
   it('leaves the revealed round to the verdict', () => {

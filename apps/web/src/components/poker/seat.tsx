@@ -294,7 +294,7 @@ export function Seat({
               <span className="sr-only">{copy.seat.facilitator}</span>
             </span>
           )}
-          {participant.hasVoted && inTurn && (
+          {showCard && (
             <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground">
               <Check className="size-3" strokeWidth={3} aria-hidden="true" />
             </span>
@@ -323,9 +323,7 @@ export function Seat({
         <span className="mt-0.5 flex max-w-full items-center justify-center gap-1 text-xs">
           <span
             className={`flex items-center gap-1 ${
-              participant.connected && participant.hasVoted && inTurn
-                ? 'text-on-table-primary'
-                : 'text-on-table-muted'
+              participant.connected && showCard ? 'text-on-table-primary' : 'text-on-table-muted'
             }`}
           >
             {!participant.connected && <WifiOff className="size-3" aria-hidden="true" />}

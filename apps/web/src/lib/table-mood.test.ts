@@ -164,6 +164,18 @@ describe('turnVoteCounts', () => {
     expect(turnVoteCounts(view)).toEqual({ voted: 1, connected: 2 })
     expect(turnVoteCounts({ ...view, activeGroupId: null })).toEqual({ voted: 0, connected: 0 })
   })
+
+  it('does not count a vote from outside the turn, so nobody has voted in it', () => {
+    const view = {
+      ...room([{ ...person('q1', { hasVoted: true }), groupId: 'qa' }, person('d1')]),
+      groups: [
+        { id: 'dev', name: 'Dev' },
+        { id: 'qa', name: 'QA' },
+      ],
+      activeGroupId: 'dev',
+    }
+    expect(turnVoteCounts(view).voted).toBe(0)
+  })
 })
 
 describe('missingVoterCount', () => {

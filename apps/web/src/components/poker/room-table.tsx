@@ -190,7 +190,7 @@ function TableCenter({
   const copy = useCopy()
   const isFacilitator = view.viewerId === view.facilitatorId
   const { voted: votedCount, connected: connectedCount } = turnVoteCounts(view)
-  const nobodyVoted = view.participants.every((participant) => !participant.hasVoted)
+  const nobodyVoted = turnVoteCounts(view).voted === 0
   const everyoneVoted = tableMoodOf(view) === TABLE_MOOD.allVoted
   const counting = countdown !== null
   const signalSummary = signalSummaryText(summarizeSignals(view.participants), copy)
