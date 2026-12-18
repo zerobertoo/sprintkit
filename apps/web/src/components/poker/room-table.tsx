@@ -31,6 +31,7 @@ import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
 import { missingVoterCount, TABLE_MOOD, tableMoodOf } from '../../lib/table-mood.ts'
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
 import { Button } from '../ui/button.tsx'
+import { FeltDust } from './felt-dust.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 
@@ -375,6 +376,7 @@ export function RoomTable({
     tabVisible,
     tripped: trippedEffects[EFFECT_KIND.particles],
   })
+  const dustOn = ambient && !trippedEffects[EFFECT_KIND.dust]
   const reactions = useReactionBubbles(useReactionParticles(particlesOn))
   const reactorName = view.participants.find(
     ({ id }) => id === reactions.latest?.participantId,
@@ -469,6 +471,7 @@ export function RoomTable({
           data-mood={mood}
           className={`table-surface relative rounded-[2rem] px-3 ${narrow ? 'py-5' : 'py-4'} ${ringClasses}`}
         >
+          <FeltDust mood={mood} active={dustOn} />
           {showGhostSeats && <GhostSeats />}
           <div className="relative z-20 flex justify-center pb-4">{center}</div>
           <ul className="relative z-10 m-0 flex flex-wrap justify-center gap-y-3 p-0">
@@ -523,6 +526,7 @@ export function RoomTable({
             sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
           }`}
         >
+          <FeltDust mood={mood} active={dustOn} />
           {showGhostSeats && <GhostSeats />}
           {center}
         </div>
