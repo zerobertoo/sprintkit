@@ -25,6 +25,7 @@ import {
   resolveReaction,
   resolveRetroThrow,
   revealRound,
+  setCardNote,
   setParticipantSignal,
   setReactionsEnabled,
   setRetroCardVisibility,
@@ -72,6 +73,7 @@ import {
   type SendReactionPayload,
   type Session,
   sendReactionPayloadSchema,
+  setCardNotePayloadSchema,
   setReactionsEnabledPayloadSchema,
   setRetroCardVisibilityPayloadSchema,
   setRetroColumnTonePayloadSchema,
@@ -833,6 +835,18 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             setReactionsEnabled(room, participantId, parsed.data.enabled),
+          )
+        }),
+      ),
+    )
+    socket.on('card-note:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setCardNotePayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
+          return applyRule(socket, (room, participantId) =>
+            setCardNote(room, participantId, parsed.data.note),
           )
         }),
       ),
