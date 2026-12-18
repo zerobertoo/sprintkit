@@ -88,6 +88,7 @@ interface RoomStore {
   setParticipantGroup: (groupId: string | null, participantId?: string) => Promise<void>
   setGroupTurn: (groupId: string | null) => Promise<void>
   setTotalEnabled: (enabled: boolean) => Promise<void>
+  setGroupFinal: (groupId: string, card: string) => Promise<void>
   startNextCard: () => Promise<void>
   updateRetroDraft: (column: string, text: string, anonymous: boolean) => Promise<void>
   clearRetroDraft: (column: string) => Promise<void>
@@ -274,6 +275,8 @@ export const useRoomStore = create<RoomStore>((set, get) => {
       act(() => socket.emitWithAck('participant:group:set', { groupId, participantId })),
     setGroupTurn: (groupId) => act(() => socket.emitWithAck('group:turn:set', { groupId })),
     setTotalEnabled: (enabled) => act(() => socket.emitWithAck('total:set', { enabled })),
+    setGroupFinal: (groupId, card) =>
+      act(() => socket.emitWithAck('group:final:set', { groupId, card })),
     startNextCard: () => act(() => socket.emitWithAck('card:next')),
     setRetroStage: (stage) => act(() => socket.emitWithAck('retro:stage:set', { stage })),
     addRetroColumn: (title, tone) =>
