@@ -296,6 +296,8 @@ export const en = {
     confirmNewCard: 'Clear the kept results and start a new card?',
     totalLabel: 'Total',
     totalToggle: 'Show the total',
+    resultsTitle: 'Group results',
+    notInTurn: 'Waiting',
   },
   language: { label: 'Language' },
   header: {

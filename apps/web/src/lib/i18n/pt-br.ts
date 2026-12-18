@@ -300,6 +300,8 @@ export const ptBR: Copy = {
     confirmNewCard: 'Limpar os resultados guardados e começar um novo card?',
     totalLabel: 'Total',
     totalToggle: 'Mostrar o total',
+    resultsTitle: 'Resultados dos grupos',
+    notInTurn: 'Aguardando',
   },
   language: { label: 'Idioma' },
   header: {

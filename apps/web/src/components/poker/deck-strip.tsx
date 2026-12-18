@@ -12,6 +12,7 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
 import { shortcutLabelOf, useVoteShortcuts } from '../../hooks/use-vote-shortcuts.ts'
+import { DECK_ACCESS_BY_TURN_STATE, type ViewerTurnState } from '../../lib/group-turn.ts'
 import { PlayingCard } from './playing-card.tsx'
 import { ReactionPopover } from './reaction-popover.tsx'
 
@@ -19,6 +20,9 @@ interface DeckStripProps {
   deck: Deck
   cards: readonly string[]
   phase: Phase
+  turnState: ViewerTurnState
+  // Visible while the viewer cannot vote now (not their turn, no turn open, observer).
+  turnNotice: string | null
   selected: string | null
   onVote: (card: string | null) => void
   reactionsEnabled: boolean
@@ -50,6 +54,8 @@ export function DeckStrip({
   deck,
   cards,
   phase,
+  turnState,
+  turnNotice,
   selected,
   onVote,
   reactionsEnabled,
@@ -65,9 +71,10 @@ export function DeckStrip({
   const sectionRef = useRef<HTMLElement>(null)
   const [reopened, setReopened] = useState(false)
   const open = phase === PHASE.voting
+  const { cardsVisible, cardsEnabled } = DECK_ACCESS_BY_TURN_STATE[turnState]
   // On a phone a cast vote folds the deck, so the table gets the screen back; "Change vote" opens it again.
   const folded = open && narrow && selected !== null && !reopened
-  useVoteShortcuts(cards, selected, open, onVote)
+  useVoteShortcuts(cards, selected, open && cardsEnabled, onVote)
   useReserveScrollSpace(sectionRef)
 
   useEffect(() => {
@@ -92,12 +99,18 @@ export function DeckStrip({
       <span className="hidden font-mono text-xs text-muted-foreground min-[480px]:inline">
         {copy.deckNames[deck]} · {copy.deck.cardsCount(cards.length)}
       </span>
-      <span className="flex items-baseline gap-2 text-xs text-muted-foreground">
-        {open ? copy.deck.yourVote : `${copy.deck.closed}. ${copy.deck.yourVote}`}
-        <strong className="min-w-6 font-mono text-sm text-primary">
-          {selected ?? copy.deck.noVote}
-        </strong>
-      </span>
+      {open && !cardsEnabled && turnNotice ? (
+        <span role="status" className="text-[0.8125rem] font-medium text-foreground">
+          {turnNotice}
+        </span>
+      ) : (
+        <span className="flex items-baseline gap-2 text-xs text-muted-foreground">
+          {open ? copy.deck.yourVote : `${copy.deck.closed}. ${copy.deck.yourVote}`}
+          <strong className="min-w-6 font-mono text-sm text-primary">
+            {selected ?? copy.deck.noVote}
+          </strong>
+        </span>
+      )}
       {folded && (
         <button
           type="button"
@@ -118,7 +131,7 @@ export function DeckStrip({
       aria-labelledby="deck-title"
     >
       {heading}
-      {open && !folded && (
+      {open && !folded && cardsVisible && (
         <ul className="m-0 mx-auto mt-3 flex max-w-[22rem] flex-wrap items-end justify-center gap-x-1.5 gap-y-2 p-0 min-[800px]:max-w-none min-[800px]:gap-2.5">
           {cards.map((card, index) => {
             const chosen = selected === card
@@ -134,9 +147,10 @@ export function DeckStrip({
                     type="button"
                     aria-label={chosen ? copy.deck.removeVote(card) : copy.deck.vote(card)}
                     aria-pressed={chosen}
+                    disabled={!cardsEnabled}
                     aria-keyshortcuts={key ?? undefined}
                     onClick={() => onVote(chosen ? null : card)}
-                    className={`relative block h-16 w-11 cursor-pointer rounded-md p-0 min-[800px]:h-[5.6875rem] min-[800px]:w-[3.9375rem] ${
+                    className={`relative block h-16 w-11 cursor-pointer rounded-md p-0 disabled:cursor-not-allowed disabled:opacity-50 min-[800px]:h-[5.6875rem] min-[800px]:w-[3.9375rem] ${
                       chosen
                         ? 'shadow-card outline-2 outline-offset-2 outline-primary'
                         : 'shadow-small-card'

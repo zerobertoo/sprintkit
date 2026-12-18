@@ -10,6 +10,7 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CardNoteStrip } from '../components/poker/card-note-strip.tsx'
 import { DeckStrip } from '../components/poker/deck-strip.tsx'
+import { GroupResults } from '../components/poker/group-results.tsx'
 import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
 import { PresenceLine } from '../components/poker/presence-line.tsx'
 import { ResultsPanel } from '../components/poker/results-panel.tsx'
@@ -27,6 +28,8 @@ import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
 import { useRoomSounds } from '../hooks/use-room-sounds.ts'
 import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
 import { useTimerEndChime } from '../hooks/use-timer-end-chime.ts'
+import { viewerTurnState } from '../lib/group-turn.ts'
+import { turnHintOf } from '../lib/mood-hint.ts'
 import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
 import { findExtremeCards } from '../lib/round.ts'
 import { type RoomStatus, useRoomStore } from '../stores/room-store.ts'
@@ -217,12 +220,15 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             onSetLocked={(locked) => void setLocked(locked)}
             onRegenerateAvatar={() => void regenerateAvatar()}
           />
+          <GroupResults view={view} />
           <ResultsPanel view={revealedView} revealed={revealed} />
         </div>
         <DeckStrip
           deck={view.deck}
           cards={view.cards}
           phase={view.phase}
+          turnState={viewerTurnState(view)}
+          turnNotice={turnHintOf(view, copy)}
           selected={view.viewerVote}
           onVote={(card) => void vote(card)}
           reactionsEnabled={view.reactionsEnabled}

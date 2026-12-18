@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { en } from './i18n/en.ts'
 import { ptBR } from './i18n/pt-br.ts'
-import { moodHintOf } from './mood-hint.ts'
+import { moodHintOf, tableHintOf } from './mood-hint.ts'
 import { TABLE_MOOD } from './table-mood.ts'
 
 describe('moodHintOf', () => {
@@ -29,5 +29,56 @@ describe('moodHintOf', () => {
   it('words the gathering hint so it stays true once everybody has arrived', () => {
     expect(en.room.mood.gathering).toBe('Talk it through, then vote')
     expect(ptBR.room.mood.gathering).toBe('Conversem, depois votem')
+  })
+})
+
+const DEV = { id: 'g-dev', name: 'Dev' }
+const QA = { id: 'g-qa', name: 'QA' }
+
+function groupedRoom(activeGroupId: string | null, viewerGroupId: string | null) {
+  const member = (id: string, groupId: string | null) => ({
+    id,
+    name: id,
+    connected: true,
+    joinedAt: 1,
+    avatarSeed: id,
+    hasVoted: false,
+    signal: null,
+    groupId,
+  })
+  return {
+    viewerId: 'me',
+    participants: [member('me', viewerGroupId), member('other', DEV.id)],
+    groups: [DEV, QA],
+    groupResults: [],
+    activeGroupId,
+  }
+}
+
+describe('tableHintOf', () => {
+  it('is exactly the mood hint when the room has no groups', () => {
+    const view = { ...groupedRoom(null, null), groups: [] }
+    expect(tableHintOf(view, TABLE_MOOD.waiting, en)).toBe(moodHintOf(TABLE_MOOD.waiting, 2, en))
+    expect(tableHintOf(view, TABLE_MOOD.voting, en)).toBeNull()
+  })
+
+  it('names the group in turn for its members and the wait for everybody else', () => {
+    expect(tableHintOf(groupedRoom(DEV.id, DEV.id), TABLE_MOOD.voting, en)).toBe(
+      en.groups.turnOf('Dev'),
+    )
+    expect(tableHintOf(groupedRoom(DEV.id, QA.id), TABLE_MOOD.voting, en)).toBe(
+      en.groups.waitingFor('Dev'),
+    )
+  })
+
+  it('asks to open a turn while none is open, and an observer to pick a group', () => {
+    expect(tableHintOf(groupedRoom(null, QA.id), TABLE_MOOD.gathering, en)).toBe(
+      en.groups.openATurn,
+    )
+    expect(tableHintOf(groupedRoom(DEV.id, null), TABLE_MOOD.voting, en)).toBe(en.groups.observer)
+  })
+
+  it('leaves the revealed round to the verdict', () => {
+    expect(tableHintOf(groupedRoom(DEV.id, DEV.id), TABLE_MOOD.revealed, en)).toBeNull()
   })
 })

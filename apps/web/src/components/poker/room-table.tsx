@@ -14,7 +14,9 @@ import { useTabVisible } from '../../hooks/use-tab-visible.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
 import { particlesActive } from '../../lib/effects/reaction-particles.ts'
-import { moodHintOf } from '../../lib/mood-hint.ts'
+import { groupColorOf } from '../../lib/group-palette.ts'
+import { isParticipantInTurn } from '../../lib/group-turn.ts'
+import { tableHintOf } from '../../lib/mood-hint.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
 import { seatExitMotion } from '../../lib/seat-exit.ts'
 import {
@@ -28,7 +30,7 @@ import {
 } from '../../lib/seat-layout.ts'
 import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts'
 import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
-import { missingVoterCount, TABLE_MOOD, tableMoodOf } from '../../lib/table-mood.ts'
+import { TABLE_MOOD, tableMoodOf, turnVoteCounts } from '../../lib/table-mood.ts'
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
 import { Button } from '../ui/button.tsx'
 import { FeltDust } from './felt-dust.tsx'
@@ -179,10 +181,7 @@ function TableCenter({
 > & { horizontal: boolean; moodHint: string | null }) {
   const copy = useCopy()
   const isFacilitator = view.viewerId === view.facilitatorId
-  const connectedCount = view.participants.filter((participant) => participant.connected).length
-  const votedCount = view.participants.filter(
-    (participant) => participant.connected && participant.hasVoted,
-  ).length
+  const { voted: votedCount, connected: connectedCount } = turnVoteCounts(view)
   const nobodyVoted = view.participants.every((participant) => !participant.hasVoted)
   const everyoneVoted = tableMoodOf(view) === TABLE_MOOD.allVoted
   const counting = countdown !== null
@@ -366,7 +365,7 @@ export function RoomTable({
     tabVisible,
   })
   const mood = tableMoodOf(view)
-  const moodHint = moodHintOf(mood, missingVoterCount(view), copy)
+  const moodHint = tableHintOf(view, mood, copy)
   const moodAnnouncement = useMoodAnnouncement(mood, moodHint)
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const trippedEffects = useEffectsStore((state) => state.trippedEffects)
@@ -394,8 +393,23 @@ export function RoomTable({
       justArrived={arrivals.has(participant.id)}
       ambient={ambient}
       waiting={
-        ambient && mood === TABLE_MOOD.waiting && participant.connected && !participant.hasVoted
+        ambient &&
+        mood === TABLE_MOOD.waiting &&
+        participant.connected &&
+        !participant.hasVoted &&
+        isParticipantInTurn(view, participant)
       }
+      groupBadge={
+        view.groups.length === 0
+          ? undefined
+          : {
+              name:
+                view.groups.find((group) => group.id === participant.groupId)?.name ??
+                copy.groups.noGroup,
+              color: groupColorOf(view.groups, participant.groupId),
+            }
+      }
+      inTurn={isParticipantInTurn(view, participant)}
       seatCount={viewerFirst.length}
       ownVote={participant.id === view.viewerId ? view.viewerVote : null}
       bubbles={reactions.live.filter(({ participantId }) => participantId === participant.id)}

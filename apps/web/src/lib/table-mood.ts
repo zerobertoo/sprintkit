@@ -1,5 +1,5 @@
 import { hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
-import { activeGroup } from './group-turn.ts'
+import { isParticipantInTurn } from './group-turn.ts'
 
 export const TABLE_MOOD = {
   revealed: 'revealed',
@@ -32,14 +32,19 @@ function countConnected({
   activeGroupId = null,
 }: CountInput): MoodCounts {
   const seated = participants.filter((participant) => participant.connected)
-  const turn = activeGroup({ groups, activeGroupId })
-  const voters =
-    groups.length === 0 ? seated : seated.filter((participant) => participant.groupId === turn?.id)
+  const voters = seated.filter((participant) =>
+    isParticipantInTurn({ groups, activeGroupId }, participant),
+  )
   return {
     seated: seated.length,
     connected: voters.length,
     voted: voters.filter(({ hasVoted }) => hasVoted).length,
   }
+}
+
+export function turnVoteCounts(view: CountInput): { voted: number; connected: number } {
+  const { voted, connected } = countConnected(view)
+  return { voted, connected }
 }
 
 export function missingVoterCount(view: CountInput): number {

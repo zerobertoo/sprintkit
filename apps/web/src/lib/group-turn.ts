@@ -1,4 +1,4 @@
-import type { PokerRoomView, RoomGroup } from '@sprintkit/shared'
+import type { ParticipantView, PokerRoomView, RoomGroup } from '@sprintkit/shared'
 
 export const VIEWER_TURN_STATE = {
   noGroups: 'no-groups',
@@ -50,6 +50,29 @@ const VOTING_TURN_STATES: readonly ViewerTurnState[] = [
 
 export function canViewerVote(view: GroupView): boolean {
   return VOTING_TURN_STATES.includes(viewerTurnState(view))
+}
+
+interface DeckAccess {
+  cardsVisible: boolean
+  cardsEnabled: boolean
+}
+
+export const DECK_ACCESS_BY_TURN_STATE: Record<ViewerTurnState, DeckAccess> = {
+  [VIEWER_TURN_STATE.noGroups]: { cardsVisible: true, cardsEnabled: true },
+  [VIEWER_TURN_STATE.inTurn]: { cardsVisible: true, cardsEnabled: true },
+  [VIEWER_TURN_STATE.waiting]: { cardsVisible: true, cardsEnabled: false },
+  [VIEWER_TURN_STATE.noTurn]: { cardsVisible: true, cardsEnabled: false },
+  [VIEWER_TURN_STATE.observer]: { cardsVisible: false, cardsEnabled: false },
+}
+
+// Without groups everybody votes; with groups only the members of the group in turn do.
+export function isParticipantInTurn(
+  view: Pick<GroupView, 'groups' | 'activeGroupId'>,
+  participant: Pick<ParticipantView, 'groupId'>,
+): boolean {
+  if (view.groups.length === 0) return true
+  const turn = activeGroup(view)
+  return turn !== null && participant.groupId === turn.id
 }
 
 export function hasKeptResults(view: Pick<GroupView, 'groupResults'>): boolean {

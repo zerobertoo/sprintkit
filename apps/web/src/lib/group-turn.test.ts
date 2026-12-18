@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   activeGroup,
   canViewerVote,
+  DECK_ACCESS_BY_TURN_STATE,
   hasKeptResults,
+  isParticipantInTurn,
   isViewerTurnState,
   VIEWER_TURN_STATE,
   viewerGroup,
@@ -99,10 +101,53 @@ describe('viewerGroup and activeGroup', () => {
   })
 })
 
+describe('isParticipantInTurn', () => {
+  it('counts everyone in a room without groups', () => {
+    expect(isParticipantInTurn(room({ groups: [] }), person('a', null))).toBe(true)
+  })
+
+  it('counts only the members of the group in turn', () => {
+    const view = room({ activeGroupId: DEV.id })
+    expect(isParticipantInTurn(view, person('a', DEV.id))).toBe(true)
+    expect(isParticipantInTurn(view, person('b', QA.id))).toBe(false)
+    expect(isParticipantInTurn(view, person('c', null))).toBe(false)
+  })
+
+  it('counts nobody while no turn is open', () => {
+    expect(isParticipantInTurn(room(), person('a', DEV.id))).toBe(false)
+    expect(isParticipantInTurn(room({ activeGroupId: 'ghost' }), person('a', 'ghost'))).toBe(false)
+  })
+})
+
 describe('hasKeptResults', () => {
   it('is true only when a group result is kept', () => {
     const kept = [{ groupId: DEV.id }] as PokerRoomView['groupResults']
     expect(hasKeptResults(room({ groupResults: kept }))).toBe(true)
     expect(hasKeptResults(room())).toBe(false)
+  })
+})
+
+describe('DECK_ACCESS_BY_TURN_STATE', () => {
+  it('covers every turn state', () => {
+    expect(Object.keys(DECK_ACCESS_BY_TURN_STATE).sort()).toEqual(
+      Object.values(VIEWER_TURN_STATE).sort(),
+    )
+  })
+
+  it('keeps the deck in place but disabled while waiting or without a turn', () => {
+    expect(DECK_ACCESS_BY_TURN_STATE[VIEWER_TURN_STATE.waiting]).toEqual({
+      cardsVisible: true,
+      cardsEnabled: false,
+    })
+    expect(DECK_ACCESS_BY_TURN_STATE[VIEWER_TURN_STATE.noTurn]).toEqual({
+      cardsVisible: true,
+      cardsEnabled: false,
+    })
+  })
+
+  it('gives observers no cards and voters live ones', () => {
+    expect(DECK_ACCESS_BY_TURN_STATE[VIEWER_TURN_STATE.observer].cardsVisible).toBe(false)
+    expect(DECK_ACCESS_BY_TURN_STATE[VIEWER_TURN_STATE.inTurn].cardsEnabled).toBe(true)
+    expect(DECK_ACCESS_BY_TURN_STATE[VIEWER_TURN_STATE.noGroups].cardsEnabled).toBe(true)
   })
 })

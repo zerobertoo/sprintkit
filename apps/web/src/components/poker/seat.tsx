@@ -31,6 +31,10 @@ interface SeatProps {
   // Breathing and the vote hop; the table decides, so every seat stops together.
   ambient?: boolean
   waiting?: boolean
+  // Set only in a room with groups: the label next to the name. A null color means no group.
+  groupBadge?: { name: string; color: string | null }
+  // False for those who are not in the turn; their vote state does not count at the table.
+  inTurn?: boolean
   seatCount?: number
   // The viewer's own pick, so swapping cards can be shown on the table even though the vote stays hidden.
   ownVote?: string | null
@@ -85,8 +89,9 @@ function useVoteSwapCount(ownVote: string | null): number {
   return count
 }
 
-function statusOf(participant: ParticipantView, copy: Copy): string {
+function statusOf(participant: ParticipantView, inTurn: boolean, copy: Copy): string {
   if (!participant.connected) return copy.seat.disconnected
+  if (!inTurn) return copy.groups.notInTurn
   return participant.hasVoted ? copy.seat.voted : copy.seat.thinking
 }
 
@@ -166,6 +171,8 @@ export function Seat({
   justArrived = false,
   ambient = false,
   waiting = false,
+  groupBadge,
+  inTurn = true,
   seatCount = 1,
   ownVote = null,
   bubbles = [],
@@ -181,7 +188,7 @@ export function Seat({
 }: SeatProps) {
   const copy = useCopy()
   const { calm } = useMotionLevel()
-  const showCard = participant.hasVoted
+  const showCard = participant.hasVoted && inTurn
   const swapCount = useVoteSwapCount(ownVote)
 
   // Out of the flow, so a seat is as tall with or without a vote and nothing shifts when the cards land.
@@ -280,7 +287,7 @@ export function Seat({
               <span className="sr-only">{copy.seat.facilitator}</span>
             </span>
           )}
-          {participant.hasVoted && (
+          {participant.hasVoted && inTurn && (
             <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground">
               <Check className="size-3" strokeWidth={3} aria-hidden="true" />
             </span>
@@ -293,16 +300,29 @@ export function Seat({
           {participant.name}
           {isViewer && <span className="font-normal text-on-table-muted"> ({copy.seat.you})</span>}
         </span>
+        {groupBadge && (
+          <span
+            className="mt-0.5 flex max-w-full items-center justify-center gap-1 text-xs font-medium"
+            title={groupBadge.name}
+          >
+            <span
+              aria-hidden="true"
+              className="size-2.5 shrink-0 rounded-full border border-current"
+              style={{ background: groupBadge.color ?? 'transparent' }}
+            />
+            <span className="truncate">{groupBadge.name}</span>
+          </span>
+        )}
         <span className="mt-0.5 flex max-w-full items-center justify-center gap-1 text-xs">
           <span
             className={`flex items-center gap-1 ${
-              participant.connected && participant.hasVoted
+              participant.connected && participant.hasVoted && inTurn
                 ? 'text-on-table-primary'
                 : 'text-on-table-muted'
             }`}
           >
             {!participant.connected && <WifiOff className="size-3" aria-hidden="true" />}
-            {statusOf(participant, copy)}
+            {statusOf(participant, inTurn, copy)}
           </span>
           {extreme && (
             <span className="font-medium text-on-table-olive">
