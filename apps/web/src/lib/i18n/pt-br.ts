@@ -294,6 +294,11 @@ export const ptBR: Copy = {
     newRoundShortcut: 'Nova rodada (N)',
     waitingForVotes: 'Aguardando votos',
     waitingForFacilitator: (name: string) => `Aguardando ${name} revelar`,
+    mood: {
+      alone: 'Compartilhe o link e a mesa se enche',
+      gathering: 'Conversem, depois votem',
+      waiting: (missing: number) => (missing === 1 ? 'Falta 1' : `Faltam ${missing}`),
+    },
     presence: {
       joined: (name: string) => `${name} entrou`,
       returned: (name: string) => `${name} voltou`,

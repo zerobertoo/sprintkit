@@ -1,6 +1,6 @@
 language js
 
-// Compares a domain field with a string literal. Use the constants from @sprintkit/shared (ROOM_KIND, ERROR_CODE, ROUND_EASTER_EGG, CUSTOM_DECK), the type guards (isPokerRoom, isRetroRoom, hasRoomKind) or derived data (calm).
+// Compares a domain field with a string literal. Use the constants from @sprintkit/shared (ROOM_KIND, ERROR_CODE, ROUND_EASTER_EGG, CUSTOM_DECK, PHASE), the type guards (isPokerRoom, isRetroRoom, hasRoomKind, hasPhase) or derived data (calm).
 or {
   `$left === $right`,
   `$left !== $right`,
@@ -13,11 +13,13 @@ or {
     `$_.kind`,
     `level`,
     `$_.level`,
+    `phase`,
+    `$_.phase`,
     `error`,
     `$_.error`,
     `failure`,
     `easterEgg`,
     `$_.easterEgg`
   },
-  register_diagnostic(span=$comparison, message="Do not compare domain fields (kind, level, error, easterEgg) with string literals. Use the constants and type guards from @sprintkit/shared, or derived data.", severity="error")
+  register_diagnostic(span=$comparison, message="Do not compare domain fields (kind, level, error, easterEgg, phase) with string literals. Use the constants and type guards from @sprintkit/shared, or derived data.", severity="error")
 }

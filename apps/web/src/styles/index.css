@@ -194,6 +194,37 @@
     animation: ambient-breathe 4s ease-in-out infinite;
   }
 
+  /* The ring is a still shadow on a pseudo-element whose opacity pulses, so the pulse never repaints. */
+  .seat-waiting {
+    position: relative;
+  }
+
+  .seat-waiting::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 35%, transparent);
+    opacity: 0;
+    animation: seat-waiting 2.4s ease-in-out infinite;
+    animation-delay: inherit;
+  }
+
+  /* Opacity only, so the light never moves anything. */
+  .table-surface[data-ambient='true']::after {
+    transition: opacity 1.2s ease;
+  }
+
+  .table-surface[data-ambient='true'][data-mood='gathering']::after,
+  .table-surface[data-ambient='true'][data-mood='allVoted']::after {
+    opacity: 0.5;
+  }
+
+  .table-surface[data-ambient='true'][data-mood='alone']::after {
+    opacity: 0.2;
+  }
+
   .note-in {
     animation: note-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
@@ -214,6 +245,12 @@
   }
 }
 
+@keyframes seat-waiting {
+  50% {
+    opacity: 1;
+  }
+}
+
 @keyframes note-in {
   from {
     opacity: 0;
@@ -225,7 +262,7 @@
 @media (prefers-reduced-motion: reduce) {
   *:not(.ambient-breathe),
   *:not(.table-surface[data-ambient='true'])::before,
-  *:not(.table-surface[data-ambient='true'])::after {
+  *:not(.table-surface[data-ambient='true']):not(.seat-waiting)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

@@ -5,7 +5,6 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { EASTER_EGG_DELAY_MS, EASTER_EGG_VISIBLE_MS } from '../../lib/easter-egg-timing.ts'
 import { type CardTone, PlayingCard } from './playing-card.tsx'
 
-const MAX_FLYING_CARDS = 12
 const RAINING_CARDS = 18
 
 interface RoundEasterEggOverlayProps {
@@ -32,28 +31,28 @@ function pseudoRandom(seed: number): number {
 interface EasterEggLook {
   cardTone: CardTone
   titleClassName: string
-  titleStartY: number
   cardEntryRotate: number
   cardEntryDelay: number
-  cardSway: { animate: TargetAndTransition; duration: number; delay: number }
+  cardSway: { animate: TargetAndTransition; duration: number; delay: number } | null
+  titleByLetter: { startY: number } | null
 }
 
 const EASTER_EGG_LOOKS: Record<RoundEasterEgg, EasterEggLook> = {
   [ROUND_EASTER_EGG.unanimous]: {
     cardTone: 'primary',
     titleClassName: 'text-primary',
-    titleStartY: 70,
     cardEntryRotate: -18,
-    cardEntryDelay: 0.75,
-    cardSway: { animate: { y: [0, -10, 0], rotate: [-1.5, 1.5, -1.5] }, duration: 3, delay: 1.4 },
+    cardEntryDelay: 0.3,
+    cardSway: null,
+    titleByLetter: null,
   },
   [ROUND_EASTER_EGG.nobodyKnows]: {
     cardTone: 'accent',
     titleClassName: 'text-foreground',
-    titleStartY: -140,
     cardEntryRotate: 14,
     cardEntryDelay: 0.1,
     cardSway: { animate: { rotate: [-9, 9, -9], y: [0, -6, 0] }, duration: 2.2, delay: 0.9 },
+    titleByLetter: { startY: -140 },
   },
 }
 
@@ -73,13 +72,17 @@ function BigCard({ kind, card }: { kind: RoundEasterEgg; card: string }) {
     >
       <motion.div
         className="h-full w-full rounded-lg shadow-card"
-        animate={look.cardSway.animate}
-        transition={{
-          duration: look.cardSway.duration,
-          repeat: Number.POSITIVE_INFINITY,
-          ease: 'easeInOut',
-          delay: look.cardSway.delay,
-        }}
+        animate={look.cardSway?.animate}
+        transition={
+          look.cardSway
+            ? {
+                duration: look.cardSway.duration,
+                repeat: Number.POSITIVE_INFINITY,
+                ease: 'easeInOut',
+                delay: look.cardSway.delay,
+              }
+            : undefined
+        }
       >
         <PlayingCard value={card} tone={look.cardTone} size="large" />
       </motion.div>
@@ -89,16 +92,28 @@ function BigCard({ kind, card }: { kind: RoundEasterEgg; card: string }) {
 
 function Title({ text, tone, delay }: { text: string; tone: RoundEasterEgg; delay: number }) {
   const look = EASTER_EGG_LOOKS[tone]
+  const className = `flex flex-wrap justify-center font-serif text-5xl leading-none min-[480px]:text-7xl ${look.titleClassName}`
+  const { titleByLetter } = look
+  if (!titleByLetter) {
+    return (
+      <motion.h2
+        className={className}
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay, duration: 0.35, ease: 'easeOut' }}
+      >
+        {text}
+      </motion.h2>
+    )
+  }
   return (
-    <h2
-      className={`flex flex-wrap justify-center font-serif text-5xl leading-none min-[480px]:text-7xl ${look.titleClassName}`}
-    >
+    <h2 className={className}>
       {Array.from(text).map((letter, index) => (
         <motion.span
           key={index}
           className="inline-block whitespace-pre"
           initial={{
-            y: look.titleStartY,
+            y: titleByLetter.startY,
             opacity: 0,
             rotate: index % 2 ? 14 : -14,
           }}
@@ -114,73 +129,17 @@ function Title({ text, tone, delay }: { text: string; tone: RoundEasterEgg; dela
 
 function UnanimousScene({ card, voters }: { card: string; voters: number }) {
   const copy = useCopy()
-  const flying = Math.min(voters, MAX_FLYING_CARDS)
-  const cards = useMemo(
-    () =>
-      Array.from({ length: flying }, (_, index) => {
-        const angle = (index / flying) * Math.PI * 2 + pseudoRandom(index + 1) * 0.6
-        return {
-          x: Math.cos(angle) * 62,
-          y: Math.sin(angle) * 62,
-          rotate: (pseudoRandom(index + 40) - 0.5) * 140,
-          delay: 0.05 + index * 0.035,
-        }
-      }),
-    [flying],
-  )
 
   return (
     <>
-      <motion.div
-        className="absolute top-1/2 left-1/2 size-[170vmax] -translate-x-1/2 -translate-y-1/2 rounded-full"
-        style={{
-          background:
-            'repeating-conic-gradient(color-mix(in srgb, var(--primary) 28%, transparent) 0deg 9deg, transparent 9deg 18deg)',
-          maskImage: 'radial-gradient(circle, black 0%, transparent 38%)',
-          WebkitMaskImage: 'radial-gradient(circle, black 0%, transparent 38%)',
-        }}
-        initial={{ opacity: 0, scale: 0.3, rotate: 0 }}
-        animate={{ opacity: 1, scale: 1, rotate: 360 }}
-        transition={{
-          opacity: { delay: 0.7, duration: 0.5 },
-          scale: { delay: 0.7, duration: 0.9, ease: 'easeOut' },
-          rotate: { duration: 26, ease: 'linear', repeat: Number.POSITIVE_INFINITY },
-        }}
-      />
-      {[0, 1, 2].map((ring) => (
-        <motion.span
-          key={ring}
-          className="absolute top-1/2 left-1/2 -mt-24 -ml-24 size-48 rounded-full border-4 border-primary"
-          initial={{ scale: 0.3, opacity: 0 }}
-          animate={{ scale: 7, opacity: [0, 0.65, 0] }}
-          transition={{ delay: 0.75 + ring * 0.28, duration: 1.5, ease: 'easeOut' }}
-        />
-      ))}
-      {cards.map((flyingCard, index) => (
-        <motion.div
-          key={index}
-          className="absolute top-1/2 left-1/2 -mt-10 -ml-7 h-20 w-14"
-          initial={{
-            x: `${flyingCard.x}vw`,
-            y: `${flyingCard.y}vh`,
-            rotate: flyingCard.rotate,
-            scale: 1,
-            opacity: 1,
-          }}
-          animate={{ x: 0, y: 0, rotate: 0, scale: 0.5, opacity: [1, 1, 0] }}
-          transition={{ delay: flyingCard.delay, duration: 0.75, ease: [0.5, 0, 0.9, 0.4] }}
-        >
-          <PlayingCard value={card} tone="paper" size="seat" />
-        </motion.div>
-      ))}
       <BigCard kind="unanimous" card={card} />
       <div className="relative z-10 mt-10 flex flex-col items-center gap-3 px-4 text-center">
-        <Title text={copy.easterEgg.unanimousTitle} tone="unanimous" delay={1} />
+        <Title text={copy.easterEgg.unanimousTitle} tone="unanimous" delay={0.6} />
         <motion.p
           className="text-sm text-muted-foreground"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.7, duration: 0.4 }}
+          transition={{ delay: 0.9, duration: 0.3 }}
         >
           {copy.easterEgg.unanimousNote(voters)}
         </motion.p>
@@ -274,7 +233,7 @@ export function RoundEasterEggOverlay({
 
   useEffect(() => {
     if (!playing) return
-    const timer = setTimeout(() => setPlaying(null), EASTER_EGG_VISIBLE_MS)
+    const timer = setTimeout(() => setPlaying(null), EASTER_EGG_VISIBLE_MS[playing.kind])
     return () => clearTimeout(timer)
   }, [playing])
 

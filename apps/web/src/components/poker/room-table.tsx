@@ -1,15 +1,17 @@
-import type { PokerRoomView } from '@sprintkit/shared'
+import { hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
 import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { useArrivals } from '../../hooks/use-arrivals.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useMoodAnnouncement } from '../../hooks/use-mood-announcement.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
 import { useReactionBubbles } from '../../hooks/use-reaction-bubbles.ts'
 import { useTabVisible } from '../../hooks/use-tab-visible.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
+import { moodHintOf } from '../../lib/mood-hint.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
 import { seatExitMotion } from '../../lib/seat-exit.ts'
 import {
@@ -22,6 +24,7 @@ import {
   WIDE_TABLE_MIN_WIDTH,
 } from '../../lib/seat-layout.ts'
 import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts'
+import { missingVoterCount, TABLE_MOOD, tableMoodOf } from '../../lib/table-mood.ts'
 import { Button } from '../ui/button.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
@@ -90,6 +93,24 @@ function SeatSlot({
   )
 }
 
+// Hidden on phones, where the felt has no spare room; the hint line carries the meaning.
+function GhostSeats() {
+  return (
+    <>
+      {[0, 1].map((slot) => (
+        <span
+          key={slot}
+          aria-hidden="true"
+          style={{ animationDelay: `-${slot * 2}s` }}
+          className={`ambient-breathe pointer-events-none absolute top-1/2 -mt-4 hidden size-8 rounded-full border-2 border-dashed border-current text-on-table-muted opacity-40 min-[480px]:block ${
+            slot === 0 ? 'left-6' : 'right-6'
+          }`}
+        />
+      ))}
+    </>
+  )
+}
+
 function extremeKindOf(vote: string | undefined, extremes: ExtremeCards | null): ExtremeKind {
   if (!vote || !extremes) return null
   if (vote === extremes.lowest) return 'lowest'
@@ -110,16 +131,16 @@ function ShortcutKey({ children }: { children: string }) {
 }
 
 function CountdownOverlay({ countdown }: { countdown: number }) {
-  const reduced = useReducedMotion()
+  const { calm } = useMotionLevel()
   return (
     <div className="absolute inset-0 grid place-items-center">
       <AnimatePresence mode="wait">
         <motion.div
           key={countdown}
           className="font-serif text-7xl leading-none text-primary"
-          initial={{ opacity: 0, scale: reduced ? 1 : 0.6 }}
+          initial={{ opacity: 0, scale: calm ? 1 : 0.6 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: reduced ? 1 : 1.15 }}
+          exit={{ opacity: 0, scale: calm ? 1 : 1.15 }}
           transition={{ duration: 0.15 }}
           role="status"
         >
@@ -145,10 +166,11 @@ function TableCenter({
   onStopTimer,
   onSetLocked,
   horizontal,
+  moodHint,
 }: Omit<
   RoomTableProps,
   'extremes' | 'onTransferFacilitator' | 'onRemoveParticipant' | 'onRegenerateAvatar'
-> & { horizontal: boolean }) {
+> & { horizontal: boolean; moodHint: string | null }) {
   const copy = useCopy()
   const isFacilitator = view.viewerId === view.facilitatorId
   const connectedCount = view.participants.filter((participant) => participant.connected).length
@@ -156,7 +178,7 @@ function TableCenter({
     (participant) => participant.connected && participant.hasVoted,
   ).length
   const nobodyVoted = view.participants.every((participant) => !participant.hasVoted)
-  const everyoneVoted = connectedCount > 0 && votedCount === connectedCount
+  const everyoneVoted = tableMoodOf(view) === TABLE_MOOD.allVoted
   const counting = countdown !== null
   const signalSummary = signalSummaryText(summarizeSignals(view.participants), copy)
   const facilitatorName =
@@ -206,15 +228,17 @@ function TableCenter({
             {signalSummary}
           </p>
           <div className="mt-1 flex h-10 items-center">
-            {revealed && view.phase === 'revealed' ? (
+            {revealed && hasPhase(view, PHASE.revealed) ? (
               <p className="max-w-[20rem] text-xs text-balance text-on-table-muted">
                 {describeVerdict(view, copy).detail}
               </p>
             ) : view.timer ? (
               <TimerDisplay timer={view.timer} />
+            ) : moodHint ? (
+              <p className="max-w-[20rem] truncate text-xs text-on-table-muted">{moodHint}</p>
             ) : (
               !isFacilitator &&
-              view.phase === 'voting' && (
+              hasPhase(view, PHASE.voting) && (
                 <p className="text-xs text-on-table-muted">
                   {copy.room.waitingForFacilitator(facilitatorName)}
                 </p>
@@ -228,7 +252,7 @@ function TableCenter({
           }`}
         >
           {isFacilitator &&
-            (view.phase === 'revealed' ? (
+            (hasPhase(view, PHASE.revealed) ? (
               <Button
                 variant="primary"
                 onClick={onReset}
@@ -255,7 +279,7 @@ function TableCenter({
           <div className="flex flex-wrap items-center justify-center gap-1">
             {isFacilitator && (
               // Kept in place after the reveal (hidden) so the lock button does not slide sideways.
-              <div className={view.phase === 'voting' ? '' : 'invisible'}>
+              <div className={hasPhase(view, PHASE.voting) ? '' : 'invisible'}>
                 <TimerPicker
                   running={view.timer !== null}
                   onStart={onStartTimer}
@@ -311,7 +335,7 @@ export function RoomTable({
   const narrow = useNarrowScreen()
   const viewportHeight = useViewportHeight()
   const [measureRef, layoutWidth] = useMeasuredWidth()
-  const votes = view.phase === 'revealed' ? view.votes : {}
+  const votes = hasPhase(view, PHASE.revealed) ? view.votes : {}
   const viewerFirst = [
     ...view.participants.filter((participant) => participant.id === view.viewerId),
     ...view.participants.filter((participant) => participant.id !== view.viewerId),
@@ -331,6 +355,10 @@ export function RoomTable({
     seatCount: viewerFirst.length,
     tabVisible,
   })
+  const mood = tableMoodOf(view)
+  const moodHint = moodHintOf(mood, missingVoterCount(view), copy)
+  const moodAnnouncement = useMoodAnnouncement(mood, moodHint)
+  const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const reactions = useReactionBubbles()
   const reactorName = view.participants.find(
     ({ id }) => id === reactions.latest?.participantId,
@@ -347,6 +375,9 @@ export function RoomTable({
       compact={compact}
       justArrived={arrivals.has(participant.id)}
       ambient={ambient}
+      waiting={
+        ambient && mood === TABLE_MOOD.waiting && participant.connected && !participant.hasVoted
+      }
       seatCount={viewerFirst.length}
       bubbles={reactions.live.filter(({ participantId }) => participantId === participant.id)}
       onBubbleDone={reactions.release}
@@ -385,11 +416,16 @@ export function RoomTable({
       requiredTableLayoutWidth(sides, compact, WIDE_TABLE_MIN_WIDTH) <= layoutWidth)
 
   const reactionStatus = (
-    <p key={reactions.latest?.id} role="status" aria-live="polite" className="sr-only">
-      {reactions.latest && reactorName
-        ? copy.reactions.reacted(reactorName, copy.reactions.names[reactions.latest.kind])
-        : ''}
-    </p>
+    <>
+      <p key={reactions.latest?.id} role="status" aria-live="polite" className="sr-only">
+        {reactions.latest && reactorName
+          ? copy.reactions.reacted(reactorName, copy.reactions.names[reactions.latest.kind])
+          : ''}
+      </p>
+      <p role="status" aria-live="polite" className="sr-only">
+        {moodAnnouncement}
+      </p>
+    </>
   )
 
   const center = (
@@ -404,6 +440,7 @@ export function RoomTable({
       onStopTimer={onStopTimer}
       onSetLocked={onSetLocked}
       horizontal={wideTable}
+      moodHint={moodHint}
     />
   )
 
@@ -413,8 +450,10 @@ export function RoomTable({
         {reactionStatus}
         <div
           data-ambient={ambient}
+          data-mood={mood}
           className={`table-surface relative rounded-[2rem] px-3 ${narrow ? 'py-5' : 'py-4'} ${ringClasses}`}
         >
+          {showGhostSeats && <GhostSeats />}
           <div className="relative z-20 flex justify-center pb-4">{center}</div>
           <ul className="relative z-10 m-0 flex flex-wrap justify-center gap-y-3 p-0">
             <AnimatePresence custom={seatedIds}>
@@ -463,10 +502,12 @@ export function RoomTable({
       <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] items-center justify-center gap-x-4 gap-y-3">
         <div
           data-ambient={ambient}
+          data-mood={mood}
           className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${
             sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
           }`}
         >
+          {showGhostSeats && <GhostSeats />}
           {center}
         </div>
         {renderSide('top', 'col-start-2 row-start-1 items-end justify-evenly')}

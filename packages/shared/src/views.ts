@@ -30,7 +30,16 @@ export type RetroStage = (typeof RETRO_STAGES)[number]
 
 export const RETRO_VOTE_LIMIT = 3
 
-export type Phase = 'voting' | 'revealed'
+export const PHASE = { voting: 'voting', revealed: 'revealed' } as const
+export type Phase = (typeof PHASE)[keyof typeof PHASE]
+
+/** Narrows a poker view to one phase, so a revealed view can be read for its votes and results. */
+export function hasPhase<View extends { phase: Phase }, Wanted extends Phase>(
+  view: View,
+  phase: Wanted,
+): view is Extract<View, { phase: Wanted }> {
+  return view.phase === phase
+}
 
 export interface BaseParticipantView {
   id: string
@@ -88,12 +97,12 @@ interface PokerRoomViewBase extends RoomViewCommon {
 }
 
 export interface VotingRoomView extends PokerRoomViewBase {
-  phase: 'voting'
+  phase: typeof PHASE.voting
 }
 
 // Only a revealed room carries every vote and the round results.
 export interface RevealedRoomView extends PokerRoomViewBase {
-  phase: 'revealed'
+  phase: typeof PHASE.revealed
   votes: Record<string, string>
   results: RoundResults
 }

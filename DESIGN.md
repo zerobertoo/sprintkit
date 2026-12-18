@@ -307,13 +307,14 @@ Motion has two levels, chosen per browser. **Full** is the default. **Calm** is 
 | Presence | Someone joining, or coming back after more than 5s away (a blip of the connection is silent), pops into their seat with a spring, the avatar waves once, and a floating line under the header announces it for a few seconds. A dropped connection is silent: the seat stays, dimmed, with its text. A removed person fades out. The phase dot pulses over 2s while voting. In the retrospective, an avatar scales and fades in or out (200ms) with a short text notice. |
 | Reaction | A sticker rises about 40px from the sender's avatar over 1.6s and fades; at most 12 live at once; in calm it fades in place. A screen-reader line says who reacted. |
 | Signal | The badge pops onto the avatar with a spring (a fade in calm) and leaves with a fade; the center line changes text without moving anything. |
-| Ambient | Avatars breathe about 2% over 4s with evenly spread phases, a faint patch of light drifts over the felt (32s), and a seat hops once when its vote lands. All of it stops in calm, with more than 12 seats, and while the tab is hidden. |
+| Ambient | Avatars breathe about 2% over 4s with evenly spread phases, a faint patch of light drifts over the felt (32s), and a seat hops once when its vote lands. All of it stops in calm, with more than 15 seats, and while the tab is hidden. |
+| Table mood | The table reads its state: alone, gathering, waiting, everyone voted, or plain voting. A hint line in the fixed slot under the title says it in words, and the voted count does while a timer runs ("Share the link and the table fills up", "2 missing"). In ambient motion only, the felt light warms or dims with the mood, a seat that has not voted pulses a soft ring while the table waits, and two dashed outlines mark empty places when you are alone (hidden under 480px). |
 | Home | Cards float in 4.5 to 6.5s cycles and the art follows the pointer (soft spring parallax); off on touch and with reduced motion. |
 
 ### Named Rules
 **The Nothing Shifts Rule.** Motion happens inside boxes that already exist. A reaction, a signal, an arrival or the breathing never changes the size or position of a seat, the table center or the deck heading; announcements float out of the flow. The deck heading never gains a line at 390px.
 
-**The Calm Is Always There Rule.** Every moving thing stops in calm mode, and the toggle is in the header of every room. Ambient motion is capped (12 seats, visible tab only) and uses transforms and opacity so it stays cheap.
+**The Calm Is Always There Rule.** Every moving thing stops in calm mode, and the toggle is in the header of every room. Ambient motion is capped (15 seats, measured at p95 16.8ms with 15 people under a 4x CPU throttle; visible tab only) and uses transforms and opacity so it stays cheap.
 
 **The Words Come Along Rule.** An animation never carries meaning alone: reactions, signals and arrivals each have text (visible or for screen readers), and touch targets stay at 44px with text at 12px or more.
 

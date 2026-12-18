@@ -1,6 +1,7 @@
 import {
   type BaseParticipantView,
   type ParticipantView,
+  PHASE,
   type PokerRoomView,
   RETRO_STICKER_KINDS,
   type RetroRoomView,
@@ -62,10 +63,10 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
     timer: timerViewOf(room, now),
   }
 
-  if (room.phase === 'voting') return { ...base, phase: 'voting' }
+  if (room.phase === PHASE.voting) return { ...base, phase: PHASE.voting }
   return {
     ...base,
-    phase: 'revealed',
+    phase: PHASE.revealed,
     votes: { ...room.votes },
     results: calculateResults(room.cards, room.votes),
   }

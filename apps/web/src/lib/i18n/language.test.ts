@@ -32,6 +32,10 @@ describe('dictionaries', () => {
     expect(ptBR.results.voteCount(3)).toBe('3 votos')
     expect(ptBR.room.votedCount(1, 4)).toBe('1/4 votou')
     expect(ptBR.room.votedCount(2, 4)).toBe('2/4 votaram')
+    expect(en.room.mood.waiting(1)).toBe('1 missing')
+    expect(en.room.mood.waiting(2)).toBe('2 missing')
+    expect(ptBR.room.mood.waiting(1)).toBe('Falta 1')
+    expect(ptBR.room.mood.waiting(2)).toBe('Faltam 2')
   })
 
   it('name the coffee card for screen readers in each language', () => {

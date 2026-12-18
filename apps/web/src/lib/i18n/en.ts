@@ -289,6 +289,11 @@ export const en = {
     newRoundShortcut: 'New round (N)',
     waitingForVotes: 'Waiting for votes',
     waitingForFacilitator: (name: string) => `Waiting for ${name} to reveal`,
+    mood: {
+      alone: 'Share the link and the table fills up',
+      gathering: 'Talk it through, then vote',
+      waiting: (missing: number) => `${missing} missing`,
+    },
     presence: {
       joined: (name: string) => `${name} joined`,
       returned: (name: string) => `${name} is back`,

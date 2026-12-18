@@ -1,10 +1,11 @@
 import {
   easterEggOfRevealedRound,
+  hasPhase,
   hasRoomKind,
+  PHASE,
   type PokerRoomView,
   ROOM_KIND,
 } from '@sprintkit/shared'
-import { useReducedMotion } from 'motion/react'
 import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { DeckStrip } from '../components/poker/deck-strip.tsx'
@@ -19,6 +20,7 @@ import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
 import { useCopy } from '../hooks/use-copy.ts'
 import { useFacilitatorShortcuts } from '../hooks/use-facilitator-shortcuts.ts'
+import { useMotionLevel } from '../hooks/use-motion-level.ts'
 import { usePresenceAnnouncement } from '../hooks/use-presence-announcement.ts'
 import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
 import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
@@ -117,7 +119,7 @@ function JoinedRoom() {
 // Mounted only once the first room:state arrived, so a reload on a revealed round shows the cards at once.
 function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const copy = useCopy()
-  const reduced = useReducedMotion() ?? false
+  const { calm } = useMotionLevel()
   const online = useRoomStore((state) => state.online)
   const vote = useRoomStore((state) => state.vote)
   const reveal = useRoomStore((state) => state.reveal)
@@ -134,11 +136,11 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const presence = usePresenceAnnouncement(view.participants, view.viewerId, ARRIVAL_PRESENCE_KINDS)
 
-  const { countdown, revealed } = useRevealSequence(view.phase, view.round, reduced)
-  const revealedView = view.phase === 'revealed' ? view : null
+  const { countdown, revealed } = useRevealSequence(view.phase, view.round, calm)
+  const revealedView = hasPhase(view, PHASE.revealed) ? view : null
   const consensus = revealedView?.results.consensus ?? false
   const easterEgg = revealedView ? easterEggOfRevealedRound(revealedView) : null
-  useRoundConfetti(easterEgg, consensus, view.round, revealed, reduced)
+  useRoundConfetti(easterEgg, consensus, view.round, revealed, calm)
   const votedCards = revealedView ? Object.values(revealedView.votes) : []
 
   useEffect(() => {
@@ -229,7 +231,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
         active={revealed}
         card={votedCards[0] ?? ''}
         voters={votedCards.length}
-        reducedMotion={reduced}
+        reducedMotion={calm}
       />
     </div>
   )

@@ -1,7 +1,15 @@
-import type { Deck, ErrorCode, Phase, ReactionKind, SignalKind } from '@sprintkit/shared'
-import { motion, useReducedMotion } from 'motion/react'
+import {
+  type Deck,
+  type ErrorCode,
+  PHASE,
+  type Phase,
+  type ReactionKind,
+  type SignalKind,
+} from '@sprintkit/shared'
+import { motion } from 'motion/react'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
 import { shortcutLabelOf, useVoteShortcuts } from '../../hooks/use-vote-shortcuts.ts'
 import { PlayingCard } from './playing-card.tsx'
@@ -52,11 +60,11 @@ export function DeckStrip({
   onToggleReactions,
 }: DeckStripProps) {
   const copy = useCopy()
-  const reduced = useReducedMotion()
+  const { calm } = useMotionLevel()
   const narrow = useNarrowScreen()
   const sectionRef = useRef<HTMLElement>(null)
   const [reopened, setReopened] = useState(false)
-  const open = phase === 'voting'
+  const open = phase === PHASE.voting
   // On a phone a cast vote folds the deck, so the table gets the screen back; "Change vote" opens it again.
   const folded = open && narrow && selected !== null && !reopened
   useVoteShortcuts(cards, selected, open, onVote)
@@ -119,7 +127,7 @@ export function DeckStrip({
               <li key={card} className="list-none">
                 <motion.div
                   animate={{ y: chosen ? -12 : 0 }}
-                  whileHover={reduced ? {} : { y: -18, rotateZ: index < cards.length / 2 ? -3 : 3 }}
+                  whileHover={calm ? {} : { y: -18, rotateZ: index < cards.length / 2 ? -3 : 3 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 20 }}
                 >
                   <button

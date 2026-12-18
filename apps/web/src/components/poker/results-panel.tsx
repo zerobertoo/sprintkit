@@ -1,9 +1,10 @@
 import NumberFlow from '@number-flow/react'
 import { COFFEE_CARD, deckIsNumeric, type RevealedRoomView } from '@sprintkit/shared'
 import { Coffee } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
+import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
 
 interface ResultsPanelProps {
@@ -14,7 +15,7 @@ interface ResultsPanelProps {
 function Stat({ label, value }: { label: string; value: number | null }) {
   const copy = useCopy()
   const language = useLanguage()
-  const reduced = useReducedMotion()
+  const { calm } = useMotionLevel()
   return (
     <div className="flex items-baseline gap-3">
       <span className="w-16 text-[0.8125rem] text-muted-foreground">{label}</span>
@@ -24,7 +25,7 @@ function Stat({ label, value }: { label: string; value: number | null }) {
         ) : (
           <NumberFlow
             value={value}
-            animated={!reduced}
+            animated={!calm}
             locales={language}
             format={{ maximumFractionDigits: 1 }}
           />
@@ -38,7 +39,7 @@ function Stat({ label, value }: { label: string; value: number | null }) {
 // The verdict itself (title and sentence) is on the table; here are only the numbers behind it.
 export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
   const copy = useCopy()
-  const reduced = useReducedMotion()
+  const { calm } = useMotionLevel()
   const panelRef = useRef<HTMLElement>(null)
   const shown = view !== null && revealed
   const verdict = shown ? describeVerdict(view, copy) : null
@@ -50,12 +51,12 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
       () =>
         panelRef.current?.scrollIntoView({
           block: 'nearest',
-          behavior: reduced ? 'auto' : 'smooth',
+          behavior: calm ? 'auto' : 'smooth',
         }),
       900,
     )
     return () => clearTimeout(timer)
-  }, [shown, reduced])
+  }, [shown, calm])
 
   // The status node stays mounted while empty: screen readers announce changes to a live region, not one that appears already filled.
   const announcement = (
@@ -80,9 +81,9 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
         className={`mx-auto grid w-full items-center gap-x-16 gap-y-6 pb-4 ${
           numeric ? 'max-w-3xl min-[800px]:grid-cols-[auto_1fr]' : 'max-w-md'
         }`}
-        initial={{ opacity: 0, y: reduced ? 0 : 12 }}
+        initial={{ opacity: 0, y: calm ? 0 : 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: reduced ? 0 : 0.6, duration: 0.4 }}
+        transition={{ delay: calm ? 0 : 0.6, duration: 0.4 }}
       >
         {numeric && (
           <div className="grid gap-3">
@@ -112,12 +113,12 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: entry.count / Math.max(total, 1) }}
                     transition={{
-                      duration: reduced ? 0 : 0.6,
-                      delay: reduced ? 0 : 0.8 + index * 0.08,
+                      duration: calm ? 0 : 0.6,
+                      delay: calm ? 0 : 0.8 + index * 0.08,
                     }}
                   />
                 </span>
-                <NumberFlow value={entry.count} animated={!reduced} />
+                <NumberFlow value={entry.count} animated={!calm} />
               </li>
             ))}
           </ul>

@@ -1,4 +1,4 @@
-export const MAX_AMBIENT_SEATS = 12
+export const MAX_AMBIENT_SEATS = 15
 export const AMBIENT_CYCLE_SECONDS = 4
 
 interface AmbientInput {
