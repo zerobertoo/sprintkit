@@ -19,6 +19,7 @@ import type {
   RenameRetroColumnPayload,
   RetroThrowPayload,
   SendReactionPayload,
+  SetCardNotePayload,
   SetReactionsEnabledPayload,
   SetRetroCardVisibilityPayload,
   SetRetroColumnTonePayload,
@@ -77,6 +78,7 @@ export interface ClientToServerEvents {
   'participant:avatar:regenerate': (ack: (result: Ack) => void) => void
   'reaction:send': (payload: SendReactionPayload, ack: (result: Ack) => void) => void
   'signal:set': (payload: SetSignalPayload, ack: (result: Ack) => void) => void
+  'card-note:set': (payload: SetCardNotePayload, ack: (result: Ack) => void) => void
   'reactions:set': (payload: SetReactionsEnabledPayload, ack: (result: Ack) => void) => void
   'retro:card:add': (payload: AddRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:card:edit': (payload: EditRetroCardPayload, ack: (result: Ack) => void) => void
