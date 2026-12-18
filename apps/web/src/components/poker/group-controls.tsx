@@ -41,7 +41,7 @@ function GroupPicker({
           <ChevronDown className="size-4" aria-hidden="true" />
         </>
       }
-      triggerClassName="w-52 border border-border-strong"
+      triggerClassName="w-56 border border-border-strong"
       panelLabel={copy.groups.pickGroupLabel}
       panelClassName="w-64"
     >
@@ -180,10 +180,6 @@ function NewCardButton({
   )
 }
 
-/**
- * The group controls above the table. A room without groups shows the facilitator only "Add groups" and
- * nobody else anything; with groups, everyone gets the group picker and the facilitator the turn controls.
- */
 export function GroupControls({
   view,
   isFacilitator,

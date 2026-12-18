@@ -82,7 +82,7 @@ export function DeckStrip({
   }, [selected, open])
 
   const heading = (
-    <div className="relative flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 min-[480px]:px-12">
+    <div className="relative flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 px-11 min-[480px]:px-12">
       <div className="absolute -top-5 right-0 min-[480px]:top-1/2 min-[480px]:-translate-y-1/2">
         <ReactionPopover
           reactionsEnabled={reactionsEnabled}

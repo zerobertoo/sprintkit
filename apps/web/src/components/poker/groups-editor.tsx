@@ -165,12 +165,17 @@ function EditorForm({ view, onSave, onDone, onDirtyChange }: EditorFormProps) {
           )
         })}
       </ul>
-      <div className="mt-2 flex gap-2">
-        <Button variant="outline" disabled={!canAddGroup(drafts.length)} onClick={addDraft}>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          className="w-full"
+          disabled={!canAddGroup(drafts.length)}
+          onClick={addDraft}
+        >
           <Plus className="size-4" aria-hidden="true" />
           {copy.groups.addGroup}
         </Button>
-        <Button variant="outline" onClick={onDone}>
+        <Button variant="outline" className="flex-1" onClick={onDone}>
           {copy.groups.cancel}
         </Button>
         <Button type="submit" variant="primary" className="flex-1">
@@ -181,7 +186,6 @@ function EditorForm({ view, onSave, onDone, onDirtyChange }: EditorFormProps) {
   )
 }
 
-/** Facilitator-only popover to add, rename and remove the room's groups; the whole list is sent on "Done". */
 export function GroupsEditor({
   view,
   onSave,
