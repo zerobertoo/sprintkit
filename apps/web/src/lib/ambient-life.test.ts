@@ -14,6 +14,11 @@ describe('isAmbientActive', () => {
     expect(isAmbientActive({ ...base, seatCount: MAX_AMBIENT_SEATS })).toBe(true)
   })
 
+  it('is on at 15 seats and off at 16', () => {
+    expect(isAmbientActive({ ...base, seatCount: 15 })).toBe(true)
+    expect(isAmbientActive({ ...base, seatCount: 16 })).toBe(false)
+  })
+
   it('is off in calm mode', () => {
     expect(isAmbientActive({ ...base, calm: true })).toBe(false)
   })
