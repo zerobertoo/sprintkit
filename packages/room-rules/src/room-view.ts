@@ -46,6 +46,7 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
     ...participant,
     hasVoted: participant.id in room.votes,
     signal: room.participants[participant.id]?.signal ?? null,
+    groupId: null,
   }))
 
   const base = {
@@ -62,6 +63,11 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
     viewerId,
     viewerVote: room.votes[viewerId] ?? null,
     timer: timerViewOf(room, now),
+    groups: [],
+    activeGroupId: null,
+    groupResults: [],
+    totalEnabled: true,
+    groupTotal: null,
   }
 
   if (room.phase === PHASE.voting) return { ...base, phase: PHASE.voting }

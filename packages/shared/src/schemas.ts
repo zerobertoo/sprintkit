@@ -7,6 +7,8 @@ import {
   MAX_CARD_NOTE_LABEL_LENGTH,
   MAX_CARD_NOTE_URL_LENGTH,
   MAX_CUSTOM_CARDS,
+  MAX_GROUP_NAME_LENGTH,
+  MAX_GROUPS,
   MAX_NAME_LENGTH,
   MAX_RETRO_ACTION_TEXT_LENGTH,
   MAX_RETRO_CARD_LENGTH,
@@ -148,6 +150,29 @@ export const cardNoteSchema = z.object({
   label: z.string().trim().max(MAX_CARD_NOTE_LABEL_LENGTH),
   url: z.string().trim().max(MAX_CARD_NOTE_URL_LENGTH).refine(isHttpUrl),
 })
+export const setGroupsPayloadSchema = z.object({
+  groups: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(64).nullable(),
+        name: z.string().trim().min(1).max(MAX_GROUP_NAME_LENGTH),
+      }),
+    )
+    .max(MAX_GROUPS)
+    .refine(
+      (groups) => new Set(groups.map((group) => group.name.toLowerCase())).size === groups.length,
+    ),
+})
+
+export const setParticipantGroupPayloadSchema = z.object({
+  participantId: z.string().min(1).max(64).optional(),
+  groupId: z.string().min(1).max(64).nullable(),
+})
+
+export const setGroupTurnPayloadSchema = z.object({ groupId: z.string().min(1).max(64).nullable() })
+
+export const setTotalEnabledPayloadSchema = z.object({ enabled: z.boolean() })
+
 export const setCardNotePayloadSchema = z.object({ note: cardNoteSchema.nullable() })
 
 // Text may be empty or blank (that clears the draft), so it is not trimmed or required here.
@@ -242,6 +267,10 @@ export type RetroThrowPayload = z.infer<typeof retroThrowPayloadSchema>
 export type SetRetroThrowsEnabledPayload = z.infer<typeof setRetroThrowsEnabledPayloadSchema>
 export type SendReactionPayload = z.infer<typeof sendReactionPayloadSchema>
 export type SetSignalPayload = z.infer<typeof setSignalPayloadSchema>
+export type SetGroupsPayload = z.infer<typeof setGroupsPayloadSchema>
+export type SetParticipantGroupPayload = z.infer<typeof setParticipantGroupPayloadSchema>
+export type SetGroupTurnPayload = z.infer<typeof setGroupTurnPayloadSchema>
+export type SetTotalEnabledPayload = z.infer<typeof setTotalEnabledPayloadSchema>
 export type SetCardNotePayload = z.infer<typeof setCardNotePayloadSchema>
 export type SetReactionsEnabledPayload = z.infer<typeof setReactionsEnabledPayloadSchema>
 export type SetRetroCardVisibilityPayload = z.infer<typeof setRetroCardVisibilityPayloadSchema>

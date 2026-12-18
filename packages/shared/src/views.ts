@@ -1,5 +1,6 @@
 import type { CardNote } from './card-note.ts'
 import type { Deck } from './decks.ts'
+import type { RoomGroup } from './groups.ts'
 import type { SignalKind } from './interaction.ts'
 import type { RetroStickerKind } from './retro-extras.ts'
 import type { RetroSong } from './song.ts'
@@ -56,6 +57,7 @@ export interface ParticipantView extends BaseParticipantView {
   hasVoted: boolean
   // Says nothing about the vote: a raised hand, a request for context or for more time.
   signal: SignalKind | null
+  groupId: string | null
 }
 
 export interface DistributionEntry {
@@ -69,6 +71,13 @@ export interface RoundResults {
   average: number | null
   median: number | null
   consensus: boolean
+}
+
+export interface GroupResultView {
+  groupId: string
+  results: RoundResults
+  // The group's median rounded up to a card of the deck; null when the deck is not numeric or no numeric vote was cast.
+  value: string | null
 }
 
 // The client counts down to endsAt, correcting its own clock with the difference to serverNow.
@@ -97,6 +106,12 @@ interface PokerRoomViewBase extends RoomViewCommon {
   cardNote: CardNote | null
   participants: ParticipantView[]
   viewerVote: string | null
+  groups: RoomGroup[]
+  activeGroupId: string | null
+  groupResults: GroupResultView[]
+  totalEnabled: boolean
+  // Non-null only when the total is on, the deck is numeric and every group (at least one) has a numeric value.
+  groupTotal: number | null
 }
 
 export interface VotingRoomView extends PokerRoomViewBase {

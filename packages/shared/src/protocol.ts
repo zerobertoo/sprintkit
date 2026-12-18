@@ -20,6 +20,9 @@ import type {
   RetroThrowPayload,
   SendReactionPayload,
   SetCardNotePayload,
+  SetGroupsPayload,
+  SetGroupTurnPayload,
+  SetParticipantGroupPayload,
   SetReactionsEnabledPayload,
   SetRetroCardVisibilityPayload,
   SetRetroColumnTonePayload,
@@ -29,6 +32,7 @@ import type {
   SetRetroStickerPayload,
   SetRetroThrowsEnabledPayload,
   SetSignalPayload,
+  SetTotalEnabledPayload,
   StartTimerPayload,
   TransferFacilitatorPayload,
   UpdateRetroActionItemPayload,
@@ -80,6 +84,11 @@ export interface ClientToServerEvents {
   'signal:set': (payload: SetSignalPayload, ack: (result: Ack) => void) => void
   'card-note:set': (payload: SetCardNotePayload, ack: (result: Ack) => void) => void
   'reactions:set': (payload: SetReactionsEnabledPayload, ack: (result: Ack) => void) => void
+  'groups:set': (payload: SetGroupsPayload, ack: (result: Ack) => void) => void
+  'participant:group:set': (payload: SetParticipantGroupPayload, ack: (result: Ack) => void) => void
+  'group:turn:set': (payload: SetGroupTurnPayload, ack: (result: Ack) => void) => void
+  'total:set': (payload: SetTotalEnabledPayload, ack: (result: Ack) => void) => void
+  'card:next': (ack: (result: Ack) => void) => void
   'retro:card:add': (payload: AddRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:card:edit': (payload: EditRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:card:delete': (payload: DeleteRetroCardPayload, ack: (result: Ack) => void) => void

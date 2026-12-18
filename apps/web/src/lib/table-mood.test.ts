@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { missingVoterCount, TABLE_MOOD, tableMoodOf } from './table-mood.ts'
 
 function person(id: string, { connected = true, hasVoted = false } = {}): ParticipantView {
-  return { id, name: id, connected, joinedAt: 1, avatarSeed: id, hasVoted, signal: null }
+  return {
+    id,
+    name: id,
+    connected,
+    joinedAt: 1,
+    avatarSeed: id,
+    hasVoted,
+    signal: null,
+    groupId: null,
+  }
 }
 
 function room(
