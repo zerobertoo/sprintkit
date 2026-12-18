@@ -115,7 +115,8 @@ export function Seat({
 
   return (
     <motion.div
-      className={`seat relative flex items-center gap-2 text-center ${SIDE_LAYOUT[side]}`}
+      data-side={side}
+      className={`seat flex items-center gap-2 text-center ${SIDE_LAYOUT[side]}`}
       initial={{ opacity: 0, y: reduced ? 0 : 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: reduced ? 0 : index * 0.08 }}
@@ -134,7 +135,7 @@ export function Seat({
           )}
         </AnimatePresence>
       </div>
-      <div className={`flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
+      <div className={`relative flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
         <div className="relative size-11">
           {onRegenerateAvatar ? (
             <button
@@ -204,8 +205,8 @@ export function Seat({
             )}
           </div>
         )}
+        {revealed && vote && <span className="sr-only">{`${participant.name}: ${vote}`}</span>}
       </div>
-      {revealed && vote && <span className="sr-only">{`${participant.name}: ${vote}`}</span>}
     </motion.div>
   )
 }

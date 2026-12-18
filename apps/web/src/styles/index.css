@@ -198,6 +198,11 @@
       pointer-events: none;
     }
 
+    .seat[data-side='top'] .seat-actions {
+      top: auto;
+      bottom: 100%;
+    }
+
     .seat:hover .seat-actions,
     .seat:focus-within .seat-actions {
       opacity: 1;

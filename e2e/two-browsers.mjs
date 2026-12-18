@@ -103,7 +103,7 @@ try {
     (await custom.getByRole('button', { name: /^Vote / }).count()) === 5,
   )
 } catch (error) {
-  console.log(`FAIL unexpected: ${error.message.split('\n')[0]}`)
+  console.log(`FAIL unexpected: ${error.message.split('\n').slice(0, 14).join('\n')}`)
   failures.push('unexpected')
 } finally {
   await browser.close()

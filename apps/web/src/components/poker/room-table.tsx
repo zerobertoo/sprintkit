@@ -260,9 +260,7 @@ export function RoomTable({
       onStartTimer={onStartTimer}
       onStopTimer={onStopTimer}
       onSetLocked={onSetLocked}
-      horizontal={
-        wideTable || (!fitsAroundTable && !narrow && (layoutWidth === null || layoutWidth >= 640))
-      }
+      horizontal={wideTable}
     />
   )
 
@@ -272,7 +270,7 @@ export function RoomTable({
         <div
           className={`table-surface relative rounded-[2rem] px-4 ${narrow ? 'py-8' : 'py-4'} ${ringClasses}`}
         >
-          <div className={`relative z-10 flex justify-center ${narrow ? 'pb-8' : 'pb-3'}`}>
+          <div className={`relative z-20 flex justify-center ${narrow ? 'pb-8' : 'pb-5'}`}>
             {center}
           </div>
           <ul
