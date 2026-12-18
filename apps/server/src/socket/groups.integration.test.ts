@@ -182,6 +182,8 @@ describe('group turns over the wire', () => {
     const { ana, bia } = await tableWithGroups()
     expect((await ana.socket.emitWithAck('total:set', { enabled: false })).ok).toBe(true)
     await vi.waitFor(() => expect(bia.latest.totalEnabled).toBe(false))
+    expect((await ana.socket.emitWithAck('total:set', { enabled: true })).ok).toBe(true)
+    await vi.waitFor(() => expect(bia.latest.totalEnabled).toBe(true))
   })
 
   it('lets a participant choose their own group but not move someone else', async () => {
