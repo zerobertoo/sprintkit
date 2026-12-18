@@ -86,7 +86,6 @@ const CONSENSUS_PLAN: ConfettiPlan = {
   fire: (confetti) => fireConsensus(confetti),
 }
 
-// Nobody knows celebrates nothing, so it has no plan at all.
 const EASTER_EGG_CONFETTI_PLANS: Record<RoundEasterEgg, ConfettiPlan | null> = {
   [ROUND_EASTER_EGG.unanimous]: { delayMs: UNANIMOUS_DELAY_MS, fire: fireUnanimous },
   [ROUND_EASTER_EGG.nobodyKnows]: null,

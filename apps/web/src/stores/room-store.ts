@@ -31,7 +31,6 @@ export type RoomStatus =
   | 'removed'
   | 'error'
 
-// Statuses in which the room is already being entered, so a repeated enterRoom call changes nothing.
 const ENTERING_STATUSES: readonly RoomStatus[] = ['connecting', 'joined']
 
 interface JoinRefusal {

@@ -10,9 +10,7 @@ export interface PresenceChange {
 
 interface PresenceKindTraits {
   isArrival: boolean
-  // What a retro announcement says about it: someone showing up, or someone going away.
   retroWording: 'joined' | 'left'
-  // Poker wording for an arrival; null for kinds the poker table never announces.
   arrivalWording: 'joined' | 'returned' | null
   dropsConnection: boolean
   restoresConnection: boolean

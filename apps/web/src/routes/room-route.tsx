@@ -33,7 +33,6 @@ type StatusCopy = ReturnType<typeof useCopy>['status']
 interface BlockingStatusScreen {
   title: string
   note: string
-  // What the person can do from here: go back home, try again, or nothing.
   recovery: 'home' | 'retry' | null
 }
 

@@ -12,9 +12,7 @@ interface ThrowProfile {
   travelSeconds: number
   flight: 'glide' | 'lob'
   spinDegrees: number
-  // A tomato flattens and grows as it hits, instead of just fading out.
   splatsOnArrival: boolean
-  // A plane enters from a side edge; everything else is lobbed from the bottom.
   entersFromSide: boolean
   burst: ThrowBurst | null
 }
