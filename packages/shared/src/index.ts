@@ -1,4 +1,5 @@
 export * from './decks.ts'
+export * from './interaction.ts'
 export * from './limits.ts'
 export * from './protocol.ts'
 export * from './retro-extras.ts'

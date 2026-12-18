@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { CUSTOM_DECK, DECKS } from './decks.ts'
+import { REACTION_KINDS, SIGNAL_KINDS } from './interaction.ts'
 import {
   MAX_CARD_LENGTH,
   MAX_CUSTOM_CARDS,
@@ -136,6 +137,10 @@ export const retroThrowPayloadSchema = z
 
 export const setRetroThrowsEnabledPayloadSchema = z.object({ enabled: z.boolean() })
 
+export const sendReactionPayloadSchema = z.object({ kind: z.enum(REACTION_KINDS) })
+export const setSignalPayloadSchema = z.object({ signal: z.enum(SIGNAL_KINDS).nullable() })
+export const setReactionsEnabledPayloadSchema = z.object({ enabled: z.boolean() })
+
 // Text may be empty or blank (that clears the draft), so it is not trimmed or required here.
 export const updateRetroDraftPayloadSchema = z.object({
   column: retroCardIdSchema,
@@ -226,6 +231,9 @@ export type DeleteRetroCardPayload = z.infer<typeof deleteRetroCardPayloadSchema
 export type SetRetroStickerPayload = z.infer<typeof setRetroStickerPayloadSchema>
 export type RetroThrowPayload = z.infer<typeof retroThrowPayloadSchema>
 export type SetRetroThrowsEnabledPayload = z.infer<typeof setRetroThrowsEnabledPayloadSchema>
+export type SendReactionPayload = z.infer<typeof sendReactionPayloadSchema>
+export type SetSignalPayload = z.infer<typeof setSignalPayloadSchema>
+export type SetReactionsEnabledPayload = z.infer<typeof setReactionsEnabledPayloadSchema>
 export type SetRetroCardVisibilityPayload = z.infer<typeof setRetroCardVisibilityPayloadSchema>
 export type UpdateRetroDraftPayload = z.infer<typeof updateRetroDraftPayloadSchema>
 export type ClearRetroDraftPayload = z.infer<typeof clearRetroDraftPayloadSchema>

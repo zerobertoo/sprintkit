@@ -1,4 +1,5 @@
 import type { Deck } from './decks.ts'
+import type { SignalKind } from './interaction.ts'
 import type { RetroStickerKind } from './retro-extras.ts'
 import type { RetroSong } from './song.ts'
 
@@ -33,6 +34,8 @@ export interface BaseParticipantView {
 
 export interface ParticipantView extends BaseParticipantView {
   hasVoted: boolean
+  // Says nothing about the vote: a raised hand, a request for context or for more time.
+  signal: SignalKind | null
 }
 
 export interface DistributionEntry {
@@ -69,6 +72,8 @@ interface PokerRoomViewBase extends RoomViewCommon {
   deck: Deck
   cards: string[]
   round: number
+  // Facilitator switch: when off, nobody can send a reaction (signals are not affected).
+  reactionsEnabled: boolean
   participants: ParticipantView[]
   viewerVote: string | null
 }

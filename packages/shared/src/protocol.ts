@@ -1,3 +1,4 @@
+import type { ReactionSentEvent } from './interaction.ts'
 import type { RetroThrownEvent } from './retro-extras.ts'
 import type {
   AddRetroActionItemPayload,
@@ -17,6 +18,8 @@ import type {
   RemoveRetroColumnPayload,
   RenameRetroColumnPayload,
   RetroThrowPayload,
+  SendReactionPayload,
+  SetReactionsEnabledPayload,
   SetRetroCardVisibilityPayload,
   SetRetroColumnTonePayload,
   SetRetroSongPayload,
@@ -24,6 +27,7 @@ import type {
   SetRetroStagePayload,
   SetRetroStickerPayload,
   SetRetroThrowsEnabledPayload,
+  SetSignalPayload,
   StartTimerPayload,
   TransferFacilitatorPayload,
   UpdateRetroActionItemPayload,
@@ -71,6 +75,9 @@ export interface ClientToServerEvents {
   'room:lock': (payload: LockRoomPayload, ack: (result: Ack) => void) => void
   // No payload: the server picks the new seed, so nobody can set an arbitrary one.
   'participant:avatar:regenerate': (ack: (result: Ack) => void) => void
+  'reaction:send': (payload: SendReactionPayload, ack: (result: Ack) => void) => void
+  'signal:set': (payload: SetSignalPayload, ack: (result: Ack) => void) => void
+  'reactions:set': (payload: SetReactionsEnabledPayload, ack: (result: Ack) => void) => void
   'retro:card:add': (payload: AddRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:card:edit': (payload: EditRetroCardPayload, ack: (result: Ack) => void) => void
   'retro:card:delete': (payload: DeleteRetroCardPayload, ack: (result: Ack) => void) => void
@@ -101,6 +108,8 @@ export interface ServerToClientEvents {
   'room:state': (view: RoomView) => void
   // Ephemeral: never part of the room state, so nobody who joins later receives it.
   'retro:thrown': (event: RetroThrownEvent) => void
+  // Ephemeral like a throw: relayed to the room and never stored, so nobody who joins later receives it.
+  'reaction:sent': (event: ReactionSentEvent) => void
   // Sent to a participant the facilitator removed; the server then closes that connection.
   'room:removed': () => void
 }
