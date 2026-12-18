@@ -11,6 +11,7 @@ import type {
   RoomView,
   Session,
   SetRetroSongPayload,
+  SignalKind,
   UpdateRetroActionItemPayload,
 } from '@sprintkit/shared'
 import { create } from 'zustand'
@@ -58,6 +59,7 @@ interface RoomStore {
   throwRetroObject: (input: RetroThrowPayload) => Promise<ErrorCode | 'NETWORK' | null>
   sendReaction: (kind: ReactionKind) => Promise<ErrorCode | 'NETWORK' | null>
   setReactionsEnabled: (enabled: boolean) => Promise<void>
+  setSignal: (signal: SignalKind | null) => Promise<void>
   updateRetroDraft: (column: string, text: string, anonymous: boolean) => Promise<void>
   clearRetroDraft: (column: string) => Promise<void>
   setRetroStage: (stage: RetroStage) => Promise<void>
@@ -241,6 +243,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
       }
     },
     setReactionsEnabled: (enabled) => act(() => socket.emitWithAck('reactions:set', { enabled })),
+    setSignal: (signal) => act(() => socket.emitWithAck('signal:set', { signal })),
     setRetroStage: (stage) => act(() => socket.emitWithAck('retro:stage:set', { stage })),
     addRetroColumn: (title, tone) =>
       act(() => socket.emitWithAck('retro:column:add', { title, tone })),

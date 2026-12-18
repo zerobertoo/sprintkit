@@ -1,10 +1,11 @@
-import type { Deck, Phase } from '@sprintkit/shared'
+import type { Deck, ErrorCode, Phase, ReactionKind, SignalKind } from '@sprintkit/shared'
 import { motion, useReducedMotion } from 'motion/react'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
 import { shortcutLabelOf, useVoteShortcuts } from '../../hooks/use-vote-shortcuts.ts'
 import { PlayingCard } from './playing-card.tsx'
+import { ReactionPopover } from './reaction-popover.tsx'
 
 interface DeckStripProps {
   deck: Deck
@@ -12,6 +13,12 @@ interface DeckStripProps {
   phase: Phase
   selected: string | null
   onVote: (card: string | null) => void
+  reactionsEnabled: boolean
+  signal: SignalKind | null
+  isFacilitator: boolean
+  onReact: (kind: ReactionKind) => Promise<ErrorCode | 'NETWORK' | null>
+  onSignal: (signal: SignalKind | null) => void
+  onToggleReactions: (enabled: boolean) => void
 }
 
 // Lets the page's scroll padding match the pinned deck, so a focused control is never left underneath it.
@@ -31,7 +38,19 @@ function useReserveScrollSpace(sectionRef: RefObject<HTMLElement | null>) {
   }, [sectionRef])
 }
 
-export function DeckStrip({ deck, cards, phase, selected, onVote }: DeckStripProps) {
+export function DeckStrip({
+  deck,
+  cards,
+  phase,
+  selected,
+  onVote,
+  reactionsEnabled,
+  signal,
+  isFacilitator,
+  onReact,
+  onSignal,
+  onToggleReactions,
+}: DeckStripProps) {
   const copy = useCopy()
   const reduced = useReducedMotion()
   const narrow = useNarrowScreen()
@@ -48,11 +67,21 @@ export function DeckStrip({ deck, cards, phase, selected, onVote }: DeckStripPro
   }, [selected, open])
 
   const heading = (
-    <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
+    <div className="relative flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 min-[480px]:px-12">
+      <div className="absolute -top-3 right-0 min-[480px]:top-1/2 min-[480px]:-translate-y-1/2">
+        <ReactionPopover
+          reactionsEnabled={reactionsEnabled}
+          signal={signal}
+          isFacilitator={isFacilitator}
+          onReact={onReact}
+          onSignal={onSignal}
+          onToggleReactions={onToggleReactions}
+        />
+      </div>
       <h2 id="deck-title" className="text-[0.9375rem] font-semibold">
         {copy.deck.title}
       </h2>
-      <span className="font-mono text-xs text-muted-foreground">
+      <span className="hidden font-mono text-xs text-muted-foreground min-[480px]:inline">
         {copy.deckNames[deck]} · {copy.deck.cardsCount(cards.length)}
       </span>
       <span className="flex items-baseline gap-2 text-xs text-muted-foreground">

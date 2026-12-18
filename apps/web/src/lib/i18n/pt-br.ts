@@ -232,6 +232,30 @@ export const ptBR: Copy = {
       look: 'Olha só',
     },
     reacted: (name: string, reaction: string) => `${name} reagiu: ${reaction}`,
+    open: 'Reações e sinais',
+    reactionsTitle: 'Reagir',
+    signalsTitle: 'Avise a sala',
+    switchLabel: 'Reações na mesa',
+    switchedOffReason: 'A facilitação desligou as reações',
+    tooFast: 'Calma, mais devagar',
+    failed: 'Não foi possível enviar. Tente de novo.',
+  },
+  signals: {
+    names: {
+      hand: 'Quero falar',
+      context: 'Preciso de contexto',
+      time: 'Preciso de mais tempo',
+    },
+    badge: {
+      hand: 'Quer falar',
+      context: 'Precisa de contexto',
+      time: 'Precisa de mais tempo',
+    },
+    summary: {
+      hand: (count: number) => `${count} ${count === 1 ? 'quer' : 'querem'} falar`,
+      context: (count: number) => `${count} ${count === 1 ? 'precisa' : 'precisam'} de contexto`,
+      time: (count: number) => `${count} ${count === 1 ? 'precisa' : 'precisam'} de mais tempo`,
+    },
   },
   motion: {
     calmOn: 'Ativar o modo calmo',

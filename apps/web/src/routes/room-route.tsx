@@ -100,6 +100,9 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const removeParticipant = useRoomStore((state) => state.removeParticipant)
   const setLocked = useRoomStore((state) => state.setLocked)
   const regenerateAvatar = useRoomStore((state) => state.regenerateAvatar)
+  const sendReaction = useRoomStore((state) => state.sendReaction)
+  const setSignal = useRoomStore((state) => state.setSignal)
+  const setReactionsEnabled = useRoomStore((state) => state.setReactionsEnabled)
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const presence = usePresenceAnnouncement(view.participants, view.viewerId, ARRIVAL_PRESENCE_KINDS)
 
@@ -181,6 +184,12 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
           phase={view.phase}
           selected={view.viewerVote}
           onVote={(card) => void vote(card)}
+          reactionsEnabled={view.reactionsEnabled}
+          signal={view.participants.find((p) => p.id === view.viewerId)?.signal ?? null}
+          isFacilitator={isFacilitator}
+          onReact={sendReaction}
+          onSignal={(signal) => void setSignal(signal)}
+          onToggleReactions={(enabled) => void setReactionsEnabled(enabled)}
         />
       </main>
       <RoundEasterEggOverlay

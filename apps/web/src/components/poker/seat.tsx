@@ -11,6 +11,7 @@ import { Avatar } from '../ui/avatar.tsx'
 import { PlayingCard } from './playing-card.tsx'
 import { ReactionBubbles } from './reaction-bubbles.tsx'
 import { SeatMenu } from './seat-menu.tsx'
+import { SignalBadge } from './signal-badge.tsx'
 
 export type ExtremeKind = 'lowest' | 'highest' | null
 
@@ -189,6 +190,7 @@ export function Seat({
           ) : (
             avatar
           )}
+          <SignalBadge signal={participant.signal} />
           {isFacilitator && (
             <span
               className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-background bg-olive text-olive-foreground"

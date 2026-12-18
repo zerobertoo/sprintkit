@@ -228,6 +228,30 @@ export const en = {
       look: 'Look',
     },
     reacted: (name: string, reaction: string) => `${name} reacted: ${reaction}`,
+    open: 'Reactions and signals',
+    reactionsTitle: 'React',
+    signalsTitle: 'Let the room know',
+    switchLabel: 'Reactions on the table',
+    switchedOffReason: 'The facilitator turned reactions off',
+    tooFast: 'Slow down a little',
+    failed: 'Could not send that. Try again.',
+  },
+  signals: {
+    names: {
+      hand: 'I want to talk',
+      context: 'I need context',
+      time: 'I need more time',
+    },
+    badge: {
+      hand: 'Wants to talk',
+      context: 'Needs context',
+      time: 'Needs more time',
+    },
+    summary: {
+      hand: (count: number) => `${count} ${count === 1 ? 'wants' : 'want'} to talk`,
+      context: (count: number) => `${count} ${count === 1 ? 'needs' : 'need'} context`,
+      time: (count: number) => `${count} ${count === 1 ? 'needs' : 'need'} more time`,
+    },
   },
   motion: {
     calmOn: 'Switch to calm mode',

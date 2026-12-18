@@ -1,0 +1,178 @@
+import {
+  type ErrorCode,
+  REACTION_KINDS,
+  type ReactionKind,
+  SIGNAL_KINDS,
+  type SignalKind,
+} from '@sprintkit/shared'
+import { Hand, MessageCircleQuestion, SmilePlus, Timer } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useCopy } from '../../hooks/use-copy.ts'
+import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
+import { StickerIcon } from '../retro/sticker-icons.tsx'
+
+const SIGNAL_ICONS = { hand: Hand, context: MessageCircleQuestion, time: Timer } as const
+const NOTICE_MS = 2500
+
+interface ReactionPopoverProps {
+  reactionsEnabled: boolean
+  signal: SignalKind | null
+  isFacilitator: boolean
+  onReact: (kind: ReactionKind) => Promise<ErrorCode | 'NETWORK' | null>
+  onSignal: (signal: SignalKind | null) => void
+  onToggleReactions: (enabled: boolean) => void
+}
+
+export function ReactionPopover({
+  reactionsEnabled,
+  signal,
+  isFacilitator,
+  onReact,
+  onSignal,
+  onToggleReactions,
+}: ReactionPopoverProps) {
+  const copy = useCopy()
+  const [open, setOpen] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  // The deck strip scrolls and sits in its own stacking context, so the panel lives in the body, fixed above the trigger.
+  const [anchor, setAnchor] = useState<{ bottom: number; right: number }>({ bottom: 0, right: 0 })
+
+  function toggle() {
+    const rect = triggerRef.current?.getBoundingClientRect()
+    if (rect) {
+      setAnchor({
+        bottom: window.innerHeight - rect.top + 8,
+        right: Math.max(8, window.innerWidth - rect.right),
+      })
+    }
+    setOpen((current) => !current)
+  }
+
+  const close = useCallback(() => {
+    setOpen(false)
+    triggerRef.current?.focus()
+  }, [])
+  const insideRefs = useMemo(() => [containerRef, panelRef], [])
+  useDismissOnOutside(open, close, insideRefs)
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+
+  async function react(kind: ReactionKind) {
+    const error = await onReact(kind)
+    if (error === 'RATE_LIMITED') setNotice(copy.reactions.tooFast)
+    else if (error) setNotice(copy.reactions.failed)
+  }
+
+  const optionClass =
+    'flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50'
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        aria-label={copy.reactions.open}
+        title={copy.reactions.open}
+        onClick={toggle}
+        className="grid size-11 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+      >
+        <SmilePlus className="size-5" aria-hidden="true" />
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={panelRef}
+            style={anchor}
+            className="fixed z-50 w-64 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-surface p-3 shadow-card"
+          >
+            <p className="mb-1 text-xs font-medium text-muted-foreground">
+              {copy.reactions.reactionsTitle}
+            </p>
+            <div className="flex justify-between">
+              {REACTION_KINDS.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  disabled={!reactionsEnabled}
+                  aria-label={copy.reactions.names[kind]}
+                  title={
+                    reactionsEnabled ? copy.reactions.names[kind] : copy.reactions.switchedOffReason
+                  }
+                  onClick={() => react(kind)}
+                  className={optionClass}
+                >
+                  <StickerIcon kind={kind} className="size-6" />
+                </button>
+              ))}
+            </div>
+            {!reactionsEnabled && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {copy.reactions.switchedOffReason}
+              </p>
+            )}
+            <p className="mt-2 mb-1 text-xs font-medium text-muted-foreground">
+              {copy.reactions.signalsTitle}
+            </p>
+            <div className="flex flex-col">
+              {SIGNAL_KINDS.map((kind) => {
+                const Icon = SIGNAL_ICONS[kind]
+                const active = signal === kind
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onSignal(active ? null : kind)}
+                    className={`${optionClass} justify-start gap-2 px-2 text-[0.8125rem] ${
+                      active ? 'bg-accent font-medium text-primary' : ''
+                    }`}
+                  >
+                    <Icon className="size-4" aria-hidden="true" />
+                    {copy.signals.names[kind]}
+                  </button>
+                )
+              })}
+            </div>
+            {isFacilitator && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={reactionsEnabled}
+                onClick={() => onToggleReactions(!reactionsEnabled)}
+                className={`${optionClass} mt-2 w-full justify-between gap-2 border-t border-border px-2 text-[0.8125rem]`}
+              >
+                {copy.reactions.switchLabel}
+                <span
+                  aria-hidden="true"
+                  className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
+                    reactionsEnabled ? 'bg-primary' : 'bg-border'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 size-4 rounded-full bg-background transition-[left] ${
+                      reactionsEnabled ? 'left-[1.125rem]' : 'left-0.5'
+                    }`}
+                  />
+                </span>
+              </button>
+            )}
+            <p role="status" className="mt-1 min-h-4 text-xs text-muted-foreground">
+              {notice}
+            </p>
+          </div>,
+          document.body,
+        )}
+    </div>
+  )
+}

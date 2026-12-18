@@ -19,6 +19,7 @@ import {
   tableFitsViewportHeight,
   WIDE_TABLE_MIN_WIDTH,
 } from '../../lib/seat-layout.ts'
+import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts'
 import { Button } from '../ui/button.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
@@ -144,6 +145,7 @@ function TableCenter({
   const nobodyVoted = view.participants.every((participant) => !participant.hasVoted)
   const everyoneVoted = connectedCount > 0 && votedCount === connectedCount
   const counting = countdown !== null
+  const signalSummary = signalSummaryText(summarizeSignals(view.participants), copy)
   const facilitatorName =
     view.participants.find((participant) => participant.id === view.facilitatorId)?.name ?? ''
 
@@ -183,7 +185,14 @@ function TableCenter({
               {copy.room.votedCount(votedCount, connectedCount)}
             </span>
           </p>
-          <div className="mt-2 flex h-10 items-center">
+          <p
+            aria-live="polite"
+            title={signalSummary ?? undefined}
+            className="mt-1 h-4 max-w-[20rem] truncate text-xs text-on-table-primary"
+          >
+            {signalSummary}
+          </p>
+          <div className="mt-1 flex h-10 items-center">
             {revealed && view.phase === 'revealed' ? (
               <p className="max-w-[20rem] text-xs text-balance text-on-table-muted">
                 {describeVerdict(view, copy).detail}
