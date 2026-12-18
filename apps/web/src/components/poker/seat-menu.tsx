@@ -24,7 +24,10 @@ interface SeatMenuProps {
 const VIEWPORT_MARGIN = 8
 const TRIGGER_GAP = 6
 
-// Removing a person and handing the room over ask for a confirmation: a stray tap during a call must not do either.
+/**
+ * The menu on a seat: make the person facilitator, move them to a group, or remove them.
+ * Removing and handing the room over ask for a confirmation: a stray tap during a call must not do either.
+ */
 export function SeatMenu({
   participantName,
   children,

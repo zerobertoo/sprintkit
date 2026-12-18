@@ -8,3 +8,16 @@ export function groupColorOf(groups: readonly RoomGroup[], groupId: string | nul
   if (index === -1) return null
   return GROUP_PALETTE[index % GROUP_PALETTE.length] ?? null
 }
+
+// Undefined while the room has no groups, so a plain room shows no badge at all.
+export function groupBadgeOf(
+  groups: readonly RoomGroup[],
+  groupId: string | null,
+  noGroupName: string,
+): { name: string; color: string | null } | undefined {
+  if (groups.length === 0) return undefined
+  return {
+    name: groups.find((group) => group.id === groupId)?.name ?? noGroupName,
+    color: groupColorOf(groups, groupId),
+  }
+}

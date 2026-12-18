@@ -70,6 +70,15 @@ describe('viewerTurnState', () => {
   it('is observer when the viewer has no group while a turn is open', () => {
     expect(viewerTurnState(room({ activeGroupId: DEV.id }))).toBe(VIEWER_TURN_STATE.observer)
   })
+
+  it('is noTurn for a viewer without a group when no turn is open', () => {
+    expect(viewerTurnState(room())).toBe(VIEWER_TURN_STATE.noTurn)
+  })
+
+  it('treats a turn that names a missing group as no turn', () => {
+    const view = room({ activeGroupId: 'ghost', viewerGroupId: DEV.id })
+    expect(viewerTurnState(view)).toBe(VIEWER_TURN_STATE.noTurn)
+  })
 })
 
 describe('viewerGroup and activeGroup', () => {

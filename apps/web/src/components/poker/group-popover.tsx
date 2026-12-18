@@ -22,6 +22,8 @@ interface GroupPopoverProps {
   initialFocusSelector?: string
   // Runs on a click that would open the panel; returning false keeps it closed (the action was handled directly).
   onBeforeOpen?: () => boolean
+  // False when a click does its action directly, so the trigger does not announce a panel that never opens.
+  opensPanel?: boolean
   children: (close: () => void, setDirty: (dirty: boolean) => void) => ReactNode
 }
 
@@ -33,6 +35,7 @@ export function GroupPopover({
   panelClassName = 'w-72',
   initialFocusSelector,
   onBeforeOpen,
+  opensPanel = true,
   children,
 }: GroupPopoverProps) {
   const [open, setOpen] = useState(false)
@@ -121,8 +124,8 @@ export function GroupPopover({
       <button
         ref={triggerRef}
         type="button"
-        aria-expanded={open}
-        aria-haspopup="dialog"
+        aria-expanded={opensPanel ? open : undefined}
+        aria-haspopup={opensPanel ? 'dialog' : undefined}
         aria-controls={open ? panelId : undefined}
         onClick={() => {
           if (open) {

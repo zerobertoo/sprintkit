@@ -12,7 +12,7 @@ export function GroupResults({ view }: { view: GroupResultsView }) {
   if (!summary) return null
 
   const format = new Intl.NumberFormat(language, { maximumFractionDigits: 1 })
-  const pending = copy.deck.noVote
+  const pending = copy.groups.pending
 
   return (
     <section

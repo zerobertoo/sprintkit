@@ -96,7 +96,7 @@ function useVoteSwapCount(ownVote: string | null): number {
 
 function statusOf(participant: ParticipantView, inTurn: boolean, copy: Copy): string {
   if (!participant.connected) return copy.seat.disconnected
-  if (!inTurn) return copy.groups.notInTurn
+  if (!inTurn) return participant.groupId === null ? copy.groups.observer : copy.groups.notInTurn
   return participant.hasVoted ? copy.seat.voted : copy.seat.thinking
 }
 

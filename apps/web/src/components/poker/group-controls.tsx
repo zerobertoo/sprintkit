@@ -149,6 +149,7 @@ function NewCardButton({
       panelLabel={copy.groups.newCard}
       panelClassName="w-64"
       initialFocusSelector="[data-confirm]"
+      opensPanel={needsConfirmation}
       onBeforeOpen={() => {
         if (needsConfirmation) return true
         onConfirm()

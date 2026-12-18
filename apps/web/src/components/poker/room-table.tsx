@@ -14,7 +14,7 @@ import { useTabVisible } from '../../hooks/use-tab-visible.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
 import { particlesActive } from '../../lib/effects/reaction-particles.ts'
-import { groupColorOf } from '../../lib/group-palette.ts'
+import { groupBadgeOf } from '../../lib/group-palette.ts'
 import { isParticipantInTurn } from '../../lib/group-turn.ts'
 import { tableHintOf } from '../../lib/mood-hint.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
@@ -30,7 +30,7 @@ import {
 } from '../../lib/seat-layout.ts'
 import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts'
 import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
-import { TABLE_MOOD, tableMoodOf, turnVoteCounts } from '../../lib/table-mood.ts'
+import { nobodyVotedInTurn, TABLE_MOOD, tableMoodOf, turnVoteCounts } from '../../lib/table-mood.ts'
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
 import { Button } from '../ui/button.tsx'
 import { FeltDust } from './felt-dust.tsx'
@@ -190,7 +190,7 @@ function TableCenter({
   const copy = useCopy()
   const isFacilitator = view.viewerId === view.facilitatorId
   const { voted: votedCount, connected: connectedCount } = turnVoteCounts(view)
-  const nobodyVoted = turnVoteCounts(view).voted === 0
+  const nobodyVoted = nobodyVotedInTurn(view)
   const everyoneVoted = tableMoodOf(view) === TABLE_MOOD.allVoted
   const counting = countdown !== null
   const signalSummary = signalSummaryText(summarizeSignals(view.participants), copy)
@@ -412,16 +412,7 @@ export function RoomTable({
         !participant.hasVoted &&
         isParticipantInTurn(view, participant)
       }
-      groupBadge={
-        view.groups.length === 0
-          ? undefined
-          : {
-              name:
-                view.groups.find((group) => group.id === participant.groupId)?.name ??
-                copy.groups.noGroup,
-              color: groupColorOf(view.groups, participant.groupId),
-            }
-      }
+      groupBadge={groupBadgeOf(view.groups, participant.groupId, copy.groups.noGroup)}
       inTurn={isParticipantInTurn(view, participant)}
       seatCount={viewerFirst.length}
       ownVote={participant.id === view.viewerId ? view.viewerVote : null}
