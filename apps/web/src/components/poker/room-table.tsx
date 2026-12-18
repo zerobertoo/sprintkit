@@ -366,7 +366,7 @@ export function RoomTable({
   })
   const mood = tableMoodOf(view)
   const moodHint = tableHintOf(view, mood, copy)
-  const moodAnnouncement = useMoodAnnouncement(mood, moodHint)
+  const moodAnnouncement = useMoodAnnouncement(mood, moodHint, view.activeGroupId)
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const trippedEffects = useEffectsStore((state) => state.trippedEffects)
   const particlesOn = particlesActive({
@@ -440,7 +440,7 @@ export function RoomTable({
   const sides = seatsBySide(viewerFirst.length)
   const fitsAroundTable =
     !narrow &&
-    tableFitsViewportHeight(sides, viewportHeight) &&
+    tableFitsViewportHeight(sides, viewportHeight, view.groups.length > 0) &&
     viewerFirst.length <= MAX_SEATS_AROUND_TABLE_ON_DESKTOP &&
     (layoutWidth === null || requiredTableLayoutWidth(sides, compact) <= layoutWidth)
   const wideTable =

@@ -302,6 +302,7 @@ export const ptBR: Copy = {
     totalToggle: 'Mostrar o total',
     resultsTitle: 'Resultados dos grupos',
     notInTurn: 'Aguardando',
+    resultsFor: (group: string) => `Resultado do grupo ${group}`,
   },
   language: { label: 'Idioma' },
   header: {

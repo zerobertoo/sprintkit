@@ -6,6 +6,8 @@ import { useEffect, useRef } from 'react'
 import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
+import { groupColorOf } from '../../lib/group-palette.ts'
+import { activeGroup } from '../../lib/group-turn.ts'
 
 interface ResultsPanelProps {
   view: RevealedRoomView | null
@@ -43,6 +45,7 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
   const panelRef = useRef<HTMLElement>(null)
   const shown = view !== null && revealed
   const verdict = shown ? describeVerdict(view, copy) : null
+  const turnGroup = shown ? activeGroup(view) : null
 
   // On a phone the numbers land below the fold: bring them into view once, after the cards flip.
   useEffect(() => {
@@ -61,7 +64,9 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
   // The status node stays mounted while empty: screen readers announce changes to a live region, not one that appears already filled.
   const announcement = (
     <p role="status" className="sr-only">
-      {verdict ? `${verdict.title}. ${verdict.detail}` : ''}
+      {verdict
+        ? `${turnGroup ? `${copy.groups.resultsFor(turnGroup.name)}. ` : ''}${verdict.title}. ${verdict.detail}`
+        : ''}
     </p>
   )
   if (!shown || !verdict) return announcement
@@ -85,6 +90,16 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: calm ? 0 : 0.6, duration: 0.4 }}
       >
+        {turnGroup && (
+          <p className="col-span-full m-0 flex items-center justify-center gap-2 text-[0.9375rem] font-medium">
+            <span
+              aria-hidden="true"
+              className="size-2.5 shrink-0 rounded-full"
+              style={{ background: groupColorOf(view.groups, turnGroup.id) ?? undefined }}
+            />
+            {copy.groups.resultsFor(turnGroup.name)}
+          </p>
+        )}
         {numeric && (
           <div className="grid gap-3">
             <Stat label={copy.results.average} value={view.results.average} />

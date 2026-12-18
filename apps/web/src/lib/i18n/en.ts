@@ -298,6 +298,7 @@ export const en = {
     totalToggle: 'Show the total',
     resultsTitle: 'Group results',
     notInTurn: 'Waiting',
+    resultsFor: (group: string) => `${group} results`,
   },
   language: { label: 'Language' },
   header: {
