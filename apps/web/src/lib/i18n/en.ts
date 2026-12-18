@@ -219,6 +219,11 @@ export const en = {
     custom: 'Your own cards',
   },
   theme: { toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
+  motion: {
+    calmOn: 'Switch to calm mode',
+    calmOff: 'Switch to full motion',
+    calmFromSystem: 'Calm mode (your system asks for reduced motion). Switch to full motion',
+  },
   language: { label: 'Language' },
   header: {
     round: 'Round',

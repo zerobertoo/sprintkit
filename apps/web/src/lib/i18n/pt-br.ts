@@ -223,6 +223,11 @@ export const ptBR: Copy = {
     custom: 'Suas próprias cartas',
   },
   theme: { toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro' },
+  motion: {
+    calmOn: 'Ativar o modo calmo',
+    calmOff: 'Voltar ao movimento completo',
+    calmFromSystem: 'Modo calmo (seu sistema pede menos movimento). Voltar ao movimento completo',
+  },
   language: { label: 'Idioma' },
   header: {
     round: 'Rodada',
