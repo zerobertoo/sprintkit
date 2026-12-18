@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ComponentProps } from 'react'
 
 type ButtonVariant = 'primary' | 'outline' | 'ghost'
 type ButtonSize = 'default' | 'action' | 'icon'
@@ -16,7 +16,7 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
   icon: 'size-11',
 }
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ComponentProps<'button'> {
   variant?: ButtonVariant
   size?: ButtonSize
 }

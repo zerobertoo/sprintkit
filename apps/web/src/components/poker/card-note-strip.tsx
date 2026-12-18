@@ -1,13 +1,14 @@
 import type { CardNote } from '@sprintkit/shared'
 import { MAX_CARD_NOTE_LABEL_LENGTH, MAX_CARD_NOTE_URL_LENGTH } from '@sprintkit/shared'
 import { AlertCircle, Link2, Pencil, Plus, X } from 'lucide-react'
-import { useCallback, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useCardNoteHighlight } from '../../hooks/use-card-note-highlight.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import {
   type CardNoteDraftProblem,
+  cardNoteHostOf,
   cardNoteLabelOf,
   validateCardNoteDraft,
 } from '../../lib/card-note.ts'
@@ -32,10 +33,23 @@ export function CardNoteStrip({ note, isFacilitator, onSave }: CardNoteStripProp
   const [label, setLabel] = useState('')
   const [url, setUrl] = useState('')
   const [problem, setProblem] = useState<CardNoteDraftProblem | null>(null)
-  const close = useCallback(() => setOpen(false), [])
-  useDismissOnOutside(open, close, rootRef)
+  const urlFieldRef = useRef<HTMLInputElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const editing = open && isFacilitator
+  const close = useCallback(() => {
+    setOpen(false)
+    triggerRef.current?.focus()
+  }, [])
+  useDismissOnOutside(editing, close, rootRef)
+  useEffect(() => {
+    if (editing) urlFieldRef.current?.focus()
+  }, [editing])
 
-  function openEditor() {
+  function toggleEditor() {
+    if (open) {
+      close()
+      return
+    }
     setLabel(note?.label ?? '')
     setUrl(note?.url ?? '')
     setProblem(null)
@@ -47,7 +61,7 @@ export function CardNoteStrip({ note, isFacilitator, onSave }: CardNoteStripProp
     setProblem(found)
     if (found) return
     onSave({ label: label.trim(), url: url.trim() })
-    setOpen(false)
+    close()
   }
 
   const announcement =
@@ -58,6 +72,7 @@ export function CardNoteStrip({ note, isFacilitator, onSave }: CardNoteStripProp
         : copy.cardNote.cleared
 
   return (
+    // Always reserved, even empty for guests, so publishing a link never moves the table.
     <div ref={rootRef} className="relative h-[2.875rem]">
       <p role="status" className="sr-only">
         {announcement}
@@ -75,19 +90,25 @@ export function CardNoteStrip({ note, isFacilitator, onSave }: CardNoteStripProp
             target="_blank"
             rel="noopener noreferrer"
             title={note.url}
-            className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium underline underline-offset-2"
+            className="min-w-0 truncate text-[0.8125rem] font-medium underline underline-offset-2"
           >
             {cardNoteLabelOf(note)}
           </a>
+          {note.label !== '' && cardNoteHostOf(note) && (
+            <span className="shrink-0 font-mono text-xs text-muted-foreground max-[479px]:sr-only">
+              {cardNoteHostOf(note)}
+            </span>
+          )}
           {isFacilitator && (
-            <>
+            <div className="ml-auto flex shrink-0">
               <Button
                 variant="ghost"
                 size="icon"
                 aria-label={copy.cardNote.edit}
                 title={copy.cardNote.edit}
                 aria-expanded={open}
-                onClick={openEditor}
+                ref={triggerRef}
+                onClick={toggleEditor}
               >
                 <Pencil className="size-4" aria-hidden="true" />
               </Button>
@@ -103,19 +124,20 @@ export function CardNoteStrip({ note, isFacilitator, onSave }: CardNoteStripProp
               >
                 <X className="size-4" aria-hidden="true" />
               </Button>
-            </>
+            </div>
           )}
         </div>
       ) : (
         isFacilitator && (
-          <Button variant="outline" aria-expanded={open} onClick={openEditor}>
+          <Button variant="outline" aria-expanded={open} ref={triggerRef} onClick={toggleEditor}>
             <Plus className="size-4" aria-hidden="true" />
             {copy.cardNote.add}
           </Button>
         )
       )}
-      {open && (
+      {editing && (
         <form
+          noValidate
           className="absolute top-full left-0 z-30 mt-1 flex w-[min(24rem,calc(100vw-3rem))] flex-col gap-3 rounded-md border border-border bg-surface p-3 shadow-small-card"
           onSubmit={(event) => {
             event.preventDefault()
@@ -128,6 +150,7 @@ export function CardNoteStrip({ note, isFacilitator, onSave }: CardNoteStripProp
             </label>
             <input
               id={`${fieldId}-url`}
+              ref={urlFieldRef}
               type="url"
               inputMode="url"
               autoComplete="off"

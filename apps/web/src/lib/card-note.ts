@@ -8,16 +8,19 @@ export const CARD_NOTE_DRAFT_PROBLEM = {
 export type CardNoteDraftProblem =
   (typeof CARD_NOTE_DRAFT_PROBLEM)[keyof typeof CARD_NOTE_DRAFT_PROBLEM]
 
-export function cardNoteLabelOf(note: CardNote): string {
-  if (note.label !== '') return note.label
+export function cardNoteHostOf(note: CardNote): string | null {
   try {
     return new URL(note.url).hostname
   } catch {
-    return note.url
+    return null
   }
 }
 
-function cardNoteKeyOf(note: CardNote | null): string {
+export function cardNoteLabelOf(note: CardNote): string {
+  return note.label !== '' ? note.label : (cardNoteHostOf(note) ?? note.url)
+}
+
+export function cardNoteKeyOf(note: CardNote | null): string {
   return note ? JSON.stringify([note.label, note.url]) : ''
 }
 
@@ -29,7 +32,6 @@ export function cardNoteChanged(
   return previous !== undefined && cardNoteKeyOf(previous) !== cardNoteKeyOf(current)
 }
 
-/** The first problem with what the facilitator typed, or null when it can be sent. */
 export function validateCardNoteDraft(label: string, url: string): CardNoteDraftProblem | null {
   if (url.trim() === '') return CARD_NOTE_DRAFT_PROBLEM.urlRequired
   if (!isHttpUrl(url.trim())) return CARD_NOTE_DRAFT_PROBLEM.urlInvalid

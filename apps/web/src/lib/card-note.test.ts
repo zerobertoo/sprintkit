@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   CARD_NOTE_DRAFT_PROBLEM,
   cardNoteChanged,
+  cardNoteHostOf,
+  cardNoteKeyOf,
   cardNoteLabelOf,
   validateCardNoteDraft,
 } from './card-note.ts'
@@ -13,6 +15,21 @@ describe('cardNoteLabelOf', () => {
     expect(cardNoteLabelOf(NOTE)).toBe('PROJ-12')
     expect(cardNoteLabelOf({ label: '', url: 'https://example.com/a/b' })).toBe('example.com')
     expect(cardNoteLabelOf({ label: '', url: 'not a link' })).toBe('not a link')
+  })
+})
+
+describe('cardNoteKeyOf', () => {
+  it('is the same for the same content in a new object, and differs otherwise', () => {
+    expect(cardNoteKeyOf({ ...NOTE })).toBe(cardNoteKeyOf(NOTE))
+    expect(cardNoteKeyOf({ ...NOTE, label: 'x' })).not.toBe(cardNoteKeyOf(NOTE))
+    expect(cardNoteKeyOf(null)).toBe('')
+  })
+})
+
+describe('cardNoteHostOf', () => {
+  it('names where the link goes, or nothing when it cannot be read', () => {
+    expect(cardNoteHostOf(NOTE)).toBe('example.com')
+    expect(cardNoteHostOf({ label: '', url: 'not a link' })).toBeNull()
   })
 })
 

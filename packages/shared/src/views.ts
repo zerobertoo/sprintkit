@@ -93,7 +93,6 @@ interface PokerRoomViewBase extends RoomViewCommon {
   round: number
   // Facilitator switch: when off, nobody can send a reaction (signals are not affected).
   reactionsEnabled: boolean
-  // Set by the facilitator and kept for the whole room: a reset does not clear it.
   cardNote: CardNote | null
   participants: ParticipantView[]
   viewerVote: string | null
