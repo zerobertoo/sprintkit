@@ -1,5 +1,6 @@
 import {
   type BaseParticipantView,
+  type GroupResultView,
   type ParticipantView,
   PHASE,
   type PokerRoomView,
@@ -10,7 +11,7 @@ import {
   type RoomView,
   type TimerView,
 } from '@sprintkit/shared'
-import { calculateResults } from './results.ts'
+import { calculateResults, sumGroupValues } from './results.ts'
 import {
   isPokerRoom,
   type PokerRoom,
@@ -41,13 +42,32 @@ function timerViewOf(room: Room, now: number): TimerView | null {
   return room.timer ? { ...room.timer, serverNow: now } : null
 }
 
+// The group in turn only shows a result once revealed: while voting or held, an old value must not look current and the hold must not leak.
+function shownGroupResultsOf(room: PokerRoom, revealed: boolean): GroupResultView[] {
+  return room.groups.flatMap(({ id }) => {
+    const stored = room.groupResults[id]
+    if (!stored || (id === room.activeGroupId && !revealed)) return []
+    return [{ groupId: id, results: stored.results, value: stored.value }]
+  })
+}
+
+function groupTotalOf(room: PokerRoom, shown: GroupResultView[]): number | null {
+  if (!room.totalEnabled || room.groups.length === 0) return null
+  return sumGroupValues(
+    room.groups.map(({ id }) => shown.find(({ groupId }) => groupId === id)?.value ?? null),
+  )
+}
+
 function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerRoomView {
   const participants: ParticipantView[] = sortedBaseParticipants(room).map((participant) => ({
     ...participant,
     hasVoted: participant.id in room.votes,
     signal: room.participants[participant.id]?.signal ?? null,
-    groupId: null,
+    groupId: room.participants[participant.id]?.groupId ?? null,
   }))
+
+  const revealed = room.phase !== PHASE.voting && !(room.revealsAt !== null && now < room.revealsAt)
+  const groupResults = shownGroupResultsOf(room, revealed)
 
   const base = {
     id: room.id,
@@ -63,11 +83,11 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
     viewerId,
     viewerVote: room.votes[viewerId] ?? null,
     timer: timerViewOf(room, now),
-    groups: [],
-    activeGroupId: null,
-    groupResults: [],
-    totalEnabled: true,
-    groupTotal: null,
+    groups: room.groups,
+    activeGroupId: room.activeGroupId,
+    groupResults,
+    totalEnabled: room.totalEnabled,
+    groupTotal: groupTotalOf(room, groupResults),
   }
 
   if (room.phase === PHASE.voting) return { ...base, phase: PHASE.voting }
