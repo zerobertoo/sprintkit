@@ -45,6 +45,7 @@ const COPY = {
     historyTrigger: /^History/,
     historyDialog: 'History',
     historyLine: 'Dev 8',
+    tshirtDeck: /T-shirt/,
   },
   'pt-BR': {
     name: 'Seu nome',
@@ -73,6 +74,7 @@ const COPY = {
     historyTrigger: /^Histórico/,
     historyDialog: 'Histórico',
     historyLine: 'Dev 8',
+    tshirtDeck: /Camiseta/,
   },
 }
 
@@ -333,11 +335,127 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
   await host.setViewportSize({ width: 1440, height: 900 })
 }
 
+const EXTENDED_GROUP_NAMES = ['Dev', 'QA', 'Ops', 'Data', 'UX', 'Sec', 'Doc', 'Mobile']
+const MISSING_VOTERS_TEXT = { 'en-US': /1 vote missing from Dev/, 'pt-BR': /Falta 1 voto de Dev/ }
+
+// Eight groups on the T-shirt deck, with a voter missing from the group in turn: the proposal, the
+// open popover, the final and a changed final must never move the table or the results block.
+async function runExtended({ locale, scheme, reducedMotion = 'no-preference' }, browser) {
+  const copy = COPY[locale]
+  const prefix = `${locale}-${scheme}${reducedMotion === 'reduce' ? '-calm' : ''}-8groups-tshirt`
+  const host = await (
+    await browser.newContext({ locale, colorScheme: scheme, reducedMotion })
+  ).newPage()
+  await host.setViewportSize({ width: 1440, height: 900 })
+  await host.goto(baseUrl)
+  await host.getByRole('button', { name: copy.tshirtDeck }).click()
+  await host.getByLabel(copy.name).fill('Ana')
+  await host.getByRole('button', { name: copy.create }).click()
+  await host.waitForURL(/\/r\//)
+  const dev = await joinRoom(browser, locale, scheme, copy, host.url(), 'Davi', reducedMotion)
+  const second = await joinRoom(browser, locale, scheme, copy, host.url(), 'Quenia', reducedMotion)
+  for (const page of [host, dev, second]) {
+    await page.waitForFunction(() => document.querySelectorAll('.seat').length === 3)
+  }
+
+  await host.getByRole('button', { name: copy.addGroups }).click()
+  for (const [index, groupName] of EXTENDED_GROUP_NAMES.entries()) {
+    if (index > 0) await host.getByRole('button', { name: copy.addGroup, exact: true }).click()
+    await host.getByRole('textbox', { name: copy.groupName }).last().fill(groupName)
+  }
+  await host.getByRole('button', { name: copy.done }).click()
+  await host.getByRole('button', { name: copy.pickTrigger }).waitFor()
+
+  for (const page of [dev, second]) {
+    await page.getByRole('button', { name: copy.pickTrigger }).click()
+    await pickFromPopover(page, copy.pickDialog, 'Dev')
+    await page.getByRole('button', { name: copy.pickTrigger }).filter({ hasText: 'Dev' }).waitFor()
+  }
+
+  await host.getByRole('button', { name: copy.turnTrigger }).click()
+  await pickFromPopover(host, copy.turnDialog, 'Dev')
+  await dev.getByRole('button', { name: copy.vote('M'), exact: true }).click()
+  await host.getByRole('button', { name: copy.reveal }).click()
+  // Letter cards have no median, so the group has no proposal: the facilitator picks the value by hand.
+  await host.getByRole('button', { name: copy.finalDialog }).waitFor({ timeout: 8000 })
+
+  const measureAt = async (state) => {
+    const layouts = {}
+    for (const viewport of WIDTHS) {
+      await host.setViewportSize({ width: viewport.width, height: viewport.height })
+      await host.waitForTimeout(350)
+      layouts[viewport.name] = await layoutOf(host)
+      await host.screenshot({
+        path: `${outputDir}/${prefix}-${state}-host-${viewport.name}.png`,
+        fullPage: true,
+      })
+    }
+    await host.setViewportSize({ width: 1440, height: 900 })
+    return layouts
+  }
+  const sameLayout = (label, reference, current) => {
+    for (const viewport of WIDTHS) {
+      check(
+        `${prefix} host@${viewport.name} table and results keep their box in "${label}"`,
+        current[viewport.name].table === reference[viewport.name].table &&
+          current[viewport.name].results === reference[viewport.name].results,
+      )
+    }
+  }
+
+  const proposalLayouts = await measureAt('proposal')
+  const finalControl = host.getByRole('button', { name: copy.finalDialog })
+  await finalControl.click()
+  const popover = host.getByRole('dialog', { name: copy.finalDialog })
+  check(
+    `${prefix} the popover says in text who has not voted yet`,
+    (await popover.getByText(MISSING_VOTERS_TEXT[locale]).count()) === 1,
+  )
+  await host.screenshot({ path: `${outputDir}/${prefix}-popover-host-1440.png`, fullPage: true })
+  await popover.getByRole('button', { name: 'L', exact: true }).click()
+  await host.waitForFunction(
+    () => document.querySelector('[data-group-value]')?.textContent === 'L',
+    null,
+    { timeout: 5000 },
+  )
+  sameLayout('final', proposalLayouts, await measureAt('final'))
+
+  await finalControl.click()
+  await host
+    .getByRole('dialog', { name: copy.finalDialog })
+    .getByRole('button', { name: 'XL', exact: true })
+    .click()
+  await host.waitForFunction(
+    () => document.querySelector('[data-group-value]')?.textContent === 'XL',
+    null,
+    { timeout: 5000 },
+  )
+  sameLayout('changed final', proposalLayouts, await measureAt('changed-final'))
+  for (const [label, page] of [
+    ['dev', dev],
+    ['second member', second],
+  ]) {
+    await page.waitForFunction(
+      () => document.querySelector('[data-group-value]')?.textContent === 'XL',
+      null,
+      { timeout: 5000 },
+    )
+    check(`${prefix} ${label} sees the changed final XL`, true)
+    check(
+      `${prefix} ${label} gets no final value control`,
+      (await page.getByRole('button', { name: copy.finalDialog }).count()) === 0,
+    )
+  }
+}
+
 const browser = await chromium.launch()
 try {
   for (const locale of ['en-US', 'pt-BR']) {
     for (const scheme of ['light', 'dark']) await runOne({ locale, scheme }, browser)
     await runOne({ locale, scheme: 'light', reducedMotion: 'reduce' }, browser)
+    await runExtended({ locale, scheme: 'light' }, browser)
+    await runExtended({ locale, scheme: 'dark' }, browser)
+    await runExtended({ locale, scheme: 'light', reducedMotion: 'reduce' }, browser)
   }
 } finally {
   await browser.close()
