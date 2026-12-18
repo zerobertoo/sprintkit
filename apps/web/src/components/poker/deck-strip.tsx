@@ -69,14 +69,12 @@ export function DeckStrip({ deck, cards, phase, selected, onVote }: DeckStripPro
                   <PlayingCard value={card} size="deck" tone={chosen ? 'primary' : 'paper'} />
                 </button>
               </motion.div>
-              {key && (
-                <span
-                  aria-hidden="true"
-                  className="mt-1 hidden text-center font-mono text-xs text-muted-foreground [@media(pointer:fine)]:block"
-                >
-                  {key}
-                </span>
-              )}
+              <span
+                aria-hidden="true"
+                className="mt-1 hidden text-center font-mono text-xs text-muted-foreground [@media(pointer:fine)]:block"
+              >
+                {key ?? '\u00a0'}
+              </span>
             </li>
           )
         })}

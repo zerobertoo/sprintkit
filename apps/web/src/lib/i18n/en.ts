@@ -260,7 +260,6 @@ export const en = {
     lowest: 'Lowest',
     highest: 'Highest',
     makeFacilitator: 'Make facilitator',
-    makeFacilitatorFor: (name: string) => `Make ${name} the facilitator`,
     remove: 'Remove',
     removeFor: (name: string) => `Remove ${name} from the room`,
     optionsFor: (name: string) => `Options for ${name}`,

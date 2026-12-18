@@ -265,7 +265,6 @@ export const ptBR: Copy = {
     lowest: 'Menor',
     highest: 'Maior',
     makeFacilitator: 'Passar facilitação',
-    makeFacilitatorFor: (name: string) => `Passar a facilitação para ${name}`,
     remove: 'Remover',
     removeFor: (name: string) => `Remover ${name} da sala`,
     optionsFor: (name: string) => `Opções de ${name}`,

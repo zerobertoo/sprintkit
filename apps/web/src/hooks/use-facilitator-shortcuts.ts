@@ -31,7 +31,9 @@ export function useFacilitatorShortcuts(
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
-      if (isTypingTarget(event.target)) return
+      if (event.defaultPrevented || isTypingTarget(event.target)) return
+      // A seat menu waiting for a confirmation owns the keyboard until it closes.
+      if (event.target instanceof Element && event.target.closest('[data-seat-menu]')) return
       const shortcut = facilitatorShortcutFor(event.key, phase, canReveal)
       if (!shortcut) return
       event.preventDefault()

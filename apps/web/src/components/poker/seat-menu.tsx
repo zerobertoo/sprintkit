@@ -79,6 +79,12 @@ export function SeatMenu({
     }
   }, [open, close])
 
+  // The person may disconnect while the question is open: fall back to the options instead of a Confirm that does nothing.
+  useEffect(() => {
+    if (step === 'confirm-facilitator' && !onMakeFacilitator) setStep('options')
+    if (step === 'confirm-remove' && !onRemove) setStep('options')
+  }, [step, onMakeFacilitator, onRemove])
+
   useEffect(() => {
     if (open) panelRef.current?.querySelector<HTMLElement>('button')?.focus()
   }, [open, step])
@@ -99,7 +105,6 @@ export function SeatMenu({
         aria-label={copy.seat.optionsFor(participantName)}
         title={copy.seat.optionsFor(participantName)}
         aria-expanded={open}
-        aria-haspopup="true"
         onClick={() => (open ? close() : setStep('options'))}
         className="group relative size-11 cursor-pointer rounded-full"
       >
@@ -112,6 +117,7 @@ export function SeatMenu({
         createPortal(
           <fieldset
             ref={panelRef}
+            data-seat-menu
             style={{ top: position.top, left: position.left }}
             className="fixed z-50 m-0 w-64 max-w-[calc(100vw-1rem)] rounded-md border border-border bg-surface p-1 text-foreground shadow-small-card"
           >
