@@ -8,6 +8,11 @@ export function isCalmMotion(level: MotionLevel): boolean {
   return level === MOTION_LEVEL.calm
 }
 
+// Motion's own setting follows the system by default, which would override a stored choice of full.
+export function motionConfigSettingOf(level: MotionLevel): 'always' | 'never' {
+  return isCalmMotion(level) ? 'always' : 'never'
+}
+
 function isMotionLevel(value: unknown): value is MotionLevel {
   return MOTION_LEVELS.includes(value as MotionLevel)
 }

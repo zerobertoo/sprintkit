@@ -1,5 +1,5 @@
-import { MotionConfig } from 'motion/react'
 import { BrowserRouter, Route, Routes } from 'react-router'
+import { MotionLevelConfig } from './components/motion-level-config.tsx'
 import { HomeRoute } from './routes/home-route.tsx'
 import { NotFoundRoute } from './routes/not-found-route.tsx'
 import { RoomRoute } from './routes/room-route.tsx'
@@ -7,7 +7,7 @@ import { TeamAdminRoute, TeamCreateRoute, TeamInviteRoute } from './routes/team-
 
 export function App() {
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionLevelConfig>
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomeRoute />} />
@@ -18,6 +18,6 @@ export function App() {
           <Route path="*" element={<NotFoundRoute />} />
         </Routes>
       </BrowserRouter>
-    </MotionConfig>
+    </MotionLevelConfig>
   )
 }

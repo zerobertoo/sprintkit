@@ -104,7 +104,7 @@ export function useRoundConfetti(
         const instance = confetti.create(canvas, {
           resize: true,
           useWorker: false,
-          disableForReducedMotion: true,
+          disableForReducedMotion: false,
         })
         const timers: number[] = [window.setTimeout(() => canvas.remove(), CONFETTI_CLEANUP_MS)]
         running.current = { canvas, instance, timers }

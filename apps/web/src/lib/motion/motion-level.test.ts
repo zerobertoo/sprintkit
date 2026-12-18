@@ -1,9 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MOTION_LEVEL,
+  motionConfigSettingOf,
   readStoredMotionChoice,
   resolveMotionLevel,
   writeStoredMotionChoice,
 } from './motion-level.ts'
+
+describe('motionConfigSettingOf', () => {
+  it('reduces every animation in calm, whatever the system says', () => {
+    expect(motionConfigSettingOf(MOTION_LEVEL.calm)).toBe('always')
+  })
+
+  it('plays full motion even when the system asks for reduced motion', () => {
+    expect(motionConfigSettingOf(MOTION_LEVEL.full)).toBe('never')
+  })
+})
 
 describe('resolveMotionLevel', () => {
   it('lets a stored full choice beat a system that asks for reduced motion', () => {
