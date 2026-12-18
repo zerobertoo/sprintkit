@@ -13,7 +13,6 @@ interface ReactionParticleSpec {
   shape: ParticleShape
   count: number
   spread: number
-  // Design tokens read at fire time, so the colors follow the theme.
   colorTokens: string[]
 }
 

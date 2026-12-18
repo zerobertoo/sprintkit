@@ -16,7 +16,6 @@ interface FeltDustProps {
   active: boolean
 }
 
-// One canvas behind the seats, inside the rail; it takes no space and never receives the pointer.
 export function FeltDust({ mood, active }: FeltDustProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const countRef = useRef(DUST_COUNT_BY_MOOD[mood])

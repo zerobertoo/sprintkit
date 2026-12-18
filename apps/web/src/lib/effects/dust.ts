@@ -10,7 +10,6 @@ export interface DustMote {
   alpha: number
 }
 
-// A table that is alone or just forming gets a few motes, the busy moods a few more, and a revealed one none.
 export const DUST_COUNT_BY_MOOD: Record<TableMood, number> = {
   [TABLE_MOOD.alone]: 8,
   [TABLE_MOOD.gathering]: 14,
