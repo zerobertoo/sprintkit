@@ -20,6 +20,8 @@ const DECK_COMPARED_STATES = new Set([
   '6-first-turn-in-turn',
   '7-first-turn-waiting',
   '8-first-turn-observer',
+  '10-second-turn-in-turn',
+  '10-second-turn-waiting',
   '13-turn-closed',
 ])
 const WIDTHS = [
@@ -109,7 +111,14 @@ async function measureLayout(page) {
     const deck = document.querySelector('section[aria-labelledby="deck-title"]')
     const hintText = hint?.querySelector('p')
     const hintClipped = hintText ? hintText.scrollHeight > hintText.clientHeight : false
-    return { table: box(table), hint: box(hint), deck: box(deck), hintClipped }
+    const changeVoteRow = deck?.querySelector('div.basis-full button')?.parentElement
+    return {
+      table: box(table),
+      hint: box(hint),
+      deck: box(deck),
+      hintClipped,
+      foldedRowHeight: changeVoteRow ? changeVoteRow.getBoundingClientRect().height : null,
+    }
   })
 }
 
@@ -146,6 +155,12 @@ function createLayoutLedger() {
       const measured = await measureLayout(page)
       if (viewport.width <= 390) {
         check(`${key} hint text is not clipped in "${state}"`, !measured.hintClipped)
+      }
+      if (measured.foldedRowHeight !== null) {
+        check(
+          `${key} folded deck keeps Change vote on the vote row in "${state}" (${measured.foldedRowHeight}px)`,
+          measured.foldedRowHeight <= 48,
+        )
       }
       if (DECK_COMPARED_STATES.has(state)) {
         const deckKey = viewport.name
@@ -318,6 +333,12 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
 
   await dev.getByRole('button', { name: copy.vote('5') }).click()
   await host.waitForTimeout(500)
+  await shoot(dev, 'dev', '6-first-turn-voted')
+  check(
+    `${prefix} Vote again does not announce N while voting`,
+    (await host.getByRole('button', { name: copy.voteAgain }).getAttribute('aria-keyshortcuts')) ===
+      null,
+  )
   await host.getByRole('button', { name: copy.reveal }).click()
   await host
     .getByRole('button', { name: copy.reveal })

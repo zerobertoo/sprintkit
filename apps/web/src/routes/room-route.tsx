@@ -22,7 +22,10 @@ import { RetroRoomScreen } from '../components/retro/retro-room-screen.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
 import { useCopy } from '../hooks/use-copy.ts'
-import { useFacilitatorShortcuts } from '../hooks/use-facilitator-shortcuts.ts'
+import {
+  facilitatorShortcutFor,
+  useFacilitatorShortcuts,
+} from '../hooks/use-facilitator-shortcuts.ts'
 import { useMotionLevel } from '../hooks/use-motion-level.ts'
 import { usePresenceAnnouncement } from '../hooks/use-presence-announcement.ts'
 import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
@@ -215,6 +218,9 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
           <GroupControls
             view={view}
             isFacilitator={isFacilitator}
+            resetShortcutActive={
+              countdown === null && facilitatorShortcutFor('n', view.phase, false) === 'reset'
+            }
             onSetGroups={(groups) => void setGroups(groups)}
             onPickOwnGroup={(groupId) => void setParticipantGroup(groupId)}
             onOpenTurn={(groupId) => void setGroupTurn(groupId)}

@@ -86,6 +86,25 @@ export function DeckStrip({
     if (selected === null || !open) setReopened(false)
   }, [selected, open])
 
+  const inVoteRow = !(open && !cardsEnabled && turnNotice)
+  const yourVote = (
+    <span className="flex items-baseline gap-2 text-xs text-muted-foreground">
+      {open ? copy.deck.yourVote : `${copy.deck.closed}. ${copy.deck.yourVote}`}
+      <strong className="min-w-6 font-mono text-sm text-primary">
+        {selected ?? copy.deck.noVote}
+      </strong>
+    </span>
+  )
+  const changeVoteButton = folded && (
+    <button
+      type="button"
+      onClick={() => setReopened(true)}
+      className="min-h-11 cursor-pointer rounded-md px-3 text-[0.8125rem] font-medium text-primary hover:bg-accent"
+    >
+      {copy.deck.changeVote}
+    </button>
+  )
+
   const heading = (
     <div className="relative flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 px-11 min-[480px]:px-12">
       <div className="absolute -top-5 right-0 min-[480px]:top-1/2 min-[480px]:-translate-y-1/2">
@@ -111,33 +130,21 @@ export function DeckStrip({
         >
           {turnNotice}
         </span>
+      ) : inGroupRoom ? (
+        <div
+          className={`flex basis-full items-center justify-center gap-3 max-[479px]:min-h-11 ${folded ? 'min-[480px]:min-h-11' : 'min-[480px]:h-6'}`}
+        >
+          {yourVote}
+          {changeVoteButton}
+        </div>
       ) : (
-        <span
-          className={
-            inGroupRoom
-              ? 'flex basis-full items-baseline justify-center gap-2 text-xs text-muted-foreground max-[479px]:min-h-11 min-[480px]:h-6'
-              : 'flex items-baseline gap-2 text-xs text-muted-foreground'
-          }
-        >
-          {open ? copy.deck.yourVote : `${copy.deck.closed}. ${copy.deck.yourVote}`}
-          <strong className="min-w-6 font-mono text-sm text-primary">
-            {selected ?? copy.deck.noVote}
-          </strong>
-        </span>
+        yourVote
       )}
-      {folded && (
-        <button
-          type="button"
-          onClick={() => setReopened(true)}
-          className="min-h-11 cursor-pointer rounded-md px-3 text-[0.8125rem] font-medium text-primary hover:bg-accent"
-        >
-          {copy.deck.changeVote}
-        </button>
-      )}
+      {!(inGroupRoom && inVoteRow) && changeVoteButton}
     </div>
   )
 
-  // After the reveal the cards are no use: the deck shrinks to one line and gives the room back to the results.
+  // After the reveal the cards are no use: they go away and give the room back to the results.
   return (
     <section
       ref={sectionRef}
