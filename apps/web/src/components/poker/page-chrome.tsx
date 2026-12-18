@@ -60,7 +60,7 @@ export function PageHeader({
   return (
     <header className="border-b border-border">
       <div
-        className={`page-width flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 ${
+        className={`page-width flex flex-wrap items-center justify-between gap-x-1 gap-y-2 py-2 min-[480px]:gap-x-4 ${
           compact ? 'min-h-14 min-[800px]:py-1' : 'min-h-20'
         }`}
       >
@@ -78,11 +78,12 @@ export function PageHeader({
             </span>
           </Link>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1 min-[480px]:gap-2">
           {actions}
           {onCopyLink && (
             <Button
               variant="outline"
+              className="max-[479px]:px-0 max-[479px]:min-w-11"
               onClick={onCopyLink}
               aria-label={copy.header.copyLink}
               title={copy.header.copyLink}

@@ -12,7 +12,7 @@ export function LanguageSwitcher() {
   const setLanguage = useLanguageStore((state) => state.setLanguage)
 
   return (
-    <fieldset className="m-0 inline-flex min-w-0 gap-1 rounded-md border border-border-strong bg-surface p-1">
+    <fieldset className="m-0 inline-flex min-w-0 gap-1 rounded-md border border-border-strong bg-surface p-1 max-[479px]:gap-0.5 max-[479px]:p-0.5">
       <legend className="sr-only">{copy.language.label}</legend>
       {LANGUAGES.map((option) => {
         const selected = option === language
