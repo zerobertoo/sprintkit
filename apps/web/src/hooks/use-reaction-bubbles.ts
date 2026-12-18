@@ -2,6 +2,8 @@ import type { ReactionSentEvent } from '@sprintkit/shared'
 import { useCallback, useEffect, useState } from 'react'
 import { addBubble, type Bubble, removeBubble } from '../lib/reaction-bubbles.ts'
 import { socket } from '../lib/socket.ts'
+import { REACTION_CUE } from '../lib/sound/sound-cues.ts'
+import { useSound } from './use-sound.ts'
 
 interface ReactionBubbles {
   live: Bubble[]
@@ -13,17 +15,19 @@ interface ReactionBubbles {
 export function useReactionBubbles(): ReactionBubbles {
   const [live, setLive] = useState<Bubble[]>([])
   const [latest, setLatest] = useState<ReactionSentEvent | null>(null)
+  const { play } = useSound()
 
   useEffect(() => {
     function onSent(event: ReactionSentEvent) {
       setLive((current) => addBubble(current, event, Math.random))
       setLatest(event)
+      play(REACTION_CUE[event.kind])
     }
     socket.on('reaction:sent', onSent)
     return () => {
       socket.off('reaction:sent', onSent)
     }
-  }, [])
+  }, [play])
 
   const release = useCallback((id: string) => setLive((current) => removeBubble(current, id)), [])
 

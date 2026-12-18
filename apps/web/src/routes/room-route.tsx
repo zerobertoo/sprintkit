@@ -23,7 +23,9 @@ import { useFacilitatorShortcuts } from '../hooks/use-facilitator-shortcuts.ts'
 import { useMotionLevel } from '../hooks/use-motion-level.ts'
 import { usePresenceAnnouncement } from '../hooks/use-presence-announcement.ts'
 import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
+import { useRoomSounds } from '../hooks/use-room-sounds.ts'
 import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
+import { useTimerEndChime } from '../hooks/use-timer-end-chime.ts'
 import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
 import { findExtremeCards } from '../lib/round.ts'
 import { type RoomStatus, useRoomStore } from '../stores/room-store.ts'
@@ -141,6 +143,8 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const consensus = revealedView?.results.consensus ?? false
   const easterEgg = revealedView ? easterEggOfRevealedRound(revealedView) : null
   useRoundConfetti(easterEgg, consensus, view.round, revealed, calm)
+  useRoomSounds(view, revealed, easterEgg)
+  useTimerEndChime(view.timer)
   const votedCards = revealedView ? Object.values(revealedView.votes) : []
 
   useEffect(() => {

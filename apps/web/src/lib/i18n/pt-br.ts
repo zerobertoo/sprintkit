@@ -184,8 +184,8 @@ export const ptBR: Copy = {
     throwAim: 'Escolha um objeto e arraste no quadro para jogar',
     throwAimKeyboard: 'As setas movem a mira, Enter joga, Esc cancela',
     throwWithName: 'Mostrar meu nome quando eu jogar',
-    muteThrows: 'Silenciar arremessos',
-    unmuteThrows: 'Reativar arremessos',
+    muteThrows: 'Ocultar arremessos',
+    unmuteThrows: 'Mostrar arremessos',
     throwsOn: 'Arremessos ligados',
     throwsOff: 'Arremessos desligados',
     actions: {
@@ -262,6 +262,7 @@ export const ptBR: Copy = {
     calmOff: 'Voltar ao movimento completo',
     calmFromSystem: 'Modo calmo (seu sistema pede menos movimento). Voltar ao movimento completo',
   },
+  sound: { mute: 'Silenciar os sons', unmute: 'Ativar os sons' },
   language: { label: 'Idioma' },
   header: {
     round: 'Rodada',
@@ -395,8 +396,6 @@ export const ptBR: Copy = {
     stopShort: 'Parar',
     close: 'Fechar as opções do cronômetro',
     addMinute: '+1 min',
-    mute: 'Silenciar o som do cronômetro',
-    unmute: 'Ativar o som do cronômetro',
     endingSoon: 'Quase lá',
     timeIsUp: 'Acabou o tempo',
     tenSecondsLeft: 'Faltam dez segundos',
