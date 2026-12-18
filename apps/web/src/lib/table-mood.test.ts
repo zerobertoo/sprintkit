@@ -1,6 +1,12 @@
 import { type ParticipantView, PHASE, type Phase } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
-import { missingVoterCount, TABLE_MOOD, tableMoodOf, turnVoteCounts } from './table-mood.ts'
+import {
+  missingVoterCount,
+  nobodyVotedInTurn,
+  TABLE_MOOD,
+  tableMoodOf,
+  turnVoteCounts,
+} from './table-mood.ts'
 
 function person(id: string, { connected = true, hasVoted = false } = {}): ParticipantView {
   return {
@@ -175,6 +181,34 @@ describe('turnVoteCounts', () => {
       activeGroupId: 'dev',
     }
     expect(turnVoteCounts(view).voted).toBe(0)
+  })
+})
+
+describe('nobodyVotedInTurn', () => {
+  it('counts a disconnected voter in a room without groups, like before groups existed', () => {
+    expect(
+      nobodyVotedInTurn(room([person('a'), person('b', { connected: false, hasVoted: true })])),
+    ).toBe(false)
+    expect(nobodyVotedInTurn(room([person('a'), person('b')]))).toBe(true)
+  })
+
+  it('counts only people in the group in turn, connected or not', () => {
+    const groups = [
+      { id: 'dev', name: 'Dev' },
+      { id: 'qa', name: 'QA' },
+    ]
+    const outside = {
+      ...room([{ ...person('q1', { hasVoted: true }), groupId: 'qa' }, person('d1')]),
+      groups,
+      activeGroupId: 'dev',
+    }
+    expect(nobodyVotedInTurn(outside)).toBe(true)
+    const inside = {
+      ...room([{ ...person('d1', { connected: false, hasVoted: true }), groupId: 'dev' }]),
+      groups,
+      activeGroupId: 'dev',
+    }
+    expect(nobodyVotedInTurn(inside)).toBe(false)
   })
 })
 

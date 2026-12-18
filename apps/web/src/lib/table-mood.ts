@@ -47,6 +47,15 @@ export function turnVoteCounts(view: CountInput): { voted: number; connected: nu
   return { voted, connected }
 }
 
+// Disconnected voters still count: their vote is in the round and Reveal has to stay available.
+export function nobodyVotedInTurn(view: CountInput): boolean {
+  const { groups = [], activeGroupId = null } = view
+  return !view.participants.some(
+    (participant) =>
+      participant.hasVoted && isParticipantInTurn({ groups, activeGroupId }, participant),
+  )
+}
+
 export function missingVoterCount(view: CountInput): number {
   const { connected, voted } = countConnected(view)
   return connected - voted

@@ -33,7 +33,7 @@ import { viewerTurnState } from '../lib/group-turn.ts'
 import { turnHintOf } from '../lib/mood-hint.ts'
 import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
 import { findExtremeCards } from '../lib/round.ts'
-import { turnVoteCounts } from '../lib/table-mood.ts'
+import { nobodyVotedInTurn } from '../lib/table-mood.ts'
 import { type RoomStatus, useRoomStore } from '../stores/room-store.ts'
 
 type CopyState = 'idle' | 'copied' | 'failed'
@@ -176,7 +176,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
 
   const extremes = revealedView ? findExtremeCards(view.cards, revealedView.votes) : null
   const isFacilitator = view.viewerId === view.facilitatorId
-  const nobodyVoted = turnVoteCounts(view).voted === 0
+  const nobodyVoted = nobodyVotedInTurn(view)
   useFacilitatorShortcuts(
     isFacilitator && countdown === null,
     view.phase,
