@@ -16,6 +16,7 @@ import {
   isPokerRoom,
   joinRoom,
   moveRetroColumn,
+  openGroupTurn,
   type Room,
   type RuleResult,
   regenerateAvatar,
@@ -28,6 +29,8 @@ import {
   resolveRetroThrow,
   revealRound,
   setCardNote,
+  setGroups,
+  setParticipantGroup,
   setParticipantSignal,
   setReactionsEnabled,
   setRetroCardVisibility,
@@ -38,6 +41,8 @@ import {
   setRetroSticker,
   setRetroThrowsEnabled,
   setRoomLocked,
+  setTotalEnabled,
+  startNewCard,
   startTimer,
   stopTimer,
   transferFacilitator,
@@ -76,6 +81,9 @@ import {
   type Session,
   sendReactionPayloadSchema,
   setCardNotePayloadSchema,
+  setGroupsPayloadSchema,
+  setGroupTurnPayloadSchema,
+  setParticipantGroupPayloadSchema,
   setReactionsEnabledPayloadSchema,
   setRetroCardVisibilityPayloadSchema,
   setRetroColumnTonePayloadSchema,
@@ -85,6 +93,7 @@ import {
   setRetroStickerPayloadSchema,
   setRetroThrowsEnabledPayloadSchema,
   setSignalPayloadSchema,
+  setTotalEnabledPayloadSchema,
   startTimerPayloadSchema,
   transferFacilitatorPayloadSchema,
   updateRetroActionItemPayloadSchema,
@@ -872,6 +881,65 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
             setCardNote(room, participantId, parsed.data.note),
           )
         }),
+      ),
+    )
+    socket.on('groups:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setGroupsPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
+          return applyRule(socket, (room, participantId) =>
+            setGroups(room, participantId, parsed.data.groups, dependencies.newParticipantId),
+          )
+        }),
+      ),
+    )
+    socket.on('participant:group:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setParticipantGroupPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
+          return applyRule(socket, (room, participantId) =>
+            setParticipantGroup(
+              room,
+              participantId,
+              parsed.data.participantId ?? participantId,
+              parsed.data.groupId,
+            ),
+          )
+        }),
+      ),
+    )
+    socket.on('group:turn:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setGroupTurnPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
+          return applyRule(socket, (room, participantId) =>
+            openGroupTurn(room, participantId, parsed.data.groupId),
+          )
+        }),
+      ),
+    )
+    socket.on('total:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setTotalEnabledPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
+          return applyRule(socket, (room, participantId) =>
+            setTotalEnabled(room, participantId, parsed.data.enabled),
+          )
+        }),
+      ),
+    )
+    socket.on('card:next', (ack) =>
+      respond(
+        ack,
+        throttled(() => applyRule(socket, startNewCard)),
       ),
     )
     socket.on('disconnect', () => {
