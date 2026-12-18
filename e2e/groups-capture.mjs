@@ -42,6 +42,7 @@ const COPY = {
     vote: (card) => `Vote ${card}`,
     reveal: 'Reveal cards',
     newRound: 'New round',
+    voteAgain: 'Vote again',
     noOne: 'No one',
     newCard: 'New card',
     keep: 'Keep it',
@@ -62,6 +63,7 @@ const COPY = {
     vote: (card) => `Votar ${card}`,
     reveal: 'Revelar cartas',
     newRound: 'Nova rodada',
+    voteAgain: 'Votar de novo',
     noOne: 'Ninguém',
     newCard: 'Novo card',
     keep: 'Manter',
@@ -106,7 +108,7 @@ async function smallestGroupFontPx(page) {
   return page.evaluate((minimum) => {
     const roots = [
       ...document.querySelectorAll(
-        'section[aria-label] , .seat span[title], [role="dialog"], section[aria-labelledby="deck-title"] [role="status"]',
+        'section[aria-label] , .seat span[title], [role="dialog"], section[aria-labelledby="deck-title"] [data-turn-notice]',
       ),
     ]
     const offenders = []
@@ -243,6 +245,14 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
   await host.getByRole('textbox', { name: copy.groupName }).last().fill(secondGroup)
   await host.getByRole('button', { name: copy.done }).click()
   await host.getByRole('button', { name: copy.pickTrigger }).waitFor()
+  check(
+    `${prefix} focus lands on the Groups button once the first group exists`,
+    await host.evaluate(() => document.activeElement?.id === 'groups-editor-trigger'),
+  )
+  check(
+    `${prefix} New card announces no popup while there is nothing to confirm`,
+    (await host.getByRole('button', { name: copy.newCard }).getAttribute('aria-haspopup')) === null,
+  )
 
   await shoot(dev, 'dev', '2-group-picker-open', {
     skipLayout: true,
@@ -285,8 +295,15 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
   await dev.getByRole('button', { name: copy.vote('5') }).click()
   await host.waitForTimeout(500)
   await host.getByRole('button', { name: copy.reveal }).click()
-  await host.getByRole('button', { name: copy.newRound }).waitFor({ timeout: 10_000 })
+  await host
+    .getByRole('button', { name: copy.reveal })
+    .waitFor({ state: 'detached', timeout: 10_000 })
   await host.waitForTimeout(1200)
+  check(
+    `${prefix} a revealed round with groups has one reset button: Vote again, and no New round on the felt`,
+    (await host.getByRole('button', { name: copy.newRound }).count()) === 0 &&
+      (await host.getByRole('button', { name: copy.voteAgain }).count()) === 1,
+  )
   await shoot(host, 'host', '9-first-revealed')
   await shoot(dev, 'dev', '9-first-revealed')
   await shoot(qa, 'qa', '9-first-revealed')
@@ -302,7 +319,9 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
   await qa.getByRole('button', { name: copy.vote('3') }).click()
   await host.waitForTimeout(500)
   await host.getByRole('button', { name: copy.reveal }).click()
-  await host.getByRole('button', { name: copy.newRound }).waitFor({ timeout: 10_000 })
+  await host
+    .getByRole('button', { name: copy.reveal })
+    .waitFor({ state: 'detached', timeout: 10_000 })
   await host.waitForTimeout(1200)
   await shoot(host, 'host', '11-both-results')
   await shoot(dev, 'dev', '11-both-results')
@@ -323,6 +342,11 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
   await host.waitForTimeout(500)
   await shoot(host, 'host', '13-turn-closed')
 
+  check(
+    `${prefix} New card announces its confirmation once results are kept`,
+    (await host.getByRole('button', { name: copy.newCard }).getAttribute('aria-haspopup')) ===
+      'dialog',
+  )
   await shoot(host, 'host', '12-new-card-confirm', {
     open: () => host.getByRole('button', { name: copy.newCard }).click(),
   })

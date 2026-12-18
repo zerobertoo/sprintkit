@@ -44,6 +44,7 @@ function EditorForm({ view, onSave, onDone, onDirtyChange }: EditorFormProps) {
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
   const focusLastOnRender = useRef(false)
 
+  const isFilled = (draft: DraftGroup) => draft.id !== null || normalizeGroupName(draft.name) !== ''
   const problems = drafts.map((draft) =>
     groupNameProblem(
       draft.name,
@@ -77,9 +78,7 @@ function EditorForm({ view, onSave, onDone, onDirtyChange }: EditorFormProps) {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const filled = drafts.filter(
-      (draft) => draft.id !== null || normalizeGroupName(draft.name) !== '',
-    )
+    const filled = drafts.filter(isFilled)
     const filledProblem = filled.some(
       (draft) =>
         groupNameProblem(
@@ -91,7 +90,7 @@ function EditorForm({ view, onSave, onDone, onDirtyChange }: EditorFormProps) {
       setShowProblems(true)
       return
     }
-    onSave(groupsPayloadFrom(view.groups, filled))
+    if (dirty) onSave(groupsPayloadFrom(view.groups, filled))
     onDone()
   }
 
@@ -101,7 +100,7 @@ function EditorForm({ view, onSave, onDone, onDirtyChange }: EditorFormProps) {
       <p className="px-1 pb-2 text-xs text-muted-foreground">{copy.groups.editorHint}</p>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {drafts.map((draft, index) => {
-          const problem = showProblems ? problems[index] : null
+          const problem = showProblems && isFilled(draft) ? problems[index] : null
           const errorId = `group-error-${draft.key}`
           const confirming = pendingRemovalKey === draft.key
           return (
@@ -186,6 +185,9 @@ function EditorForm({ view, onSave, onDone, onDirtyChange }: EditorFormProps) {
   )
 }
 
+// Mutually exclusive in the page (the felt while there are no groups, the controls row after), so one id is enough.
+export const GROUPS_EDITOR_TRIGGER_ID = 'groups-editor-trigger'
+
 export function GroupsEditor({
   view,
   onSave,
@@ -202,6 +204,7 @@ export function GroupsEditor({
         </>
       }
       triggerClassName={triggerClassName}
+      triggerId={GROUPS_EDITOR_TRIGGER_ID}
       panelLabel={copy.groups.editorTitle}
     >
       {(close, setDirty) => (

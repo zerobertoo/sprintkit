@@ -100,7 +100,10 @@ export function DeckStrip({
         {copy.deckNames[deck]} · {copy.deck.cardsCount(cards.length)}
       </span>
       {open && !cardsEnabled && turnNotice ? (
-        <span className="basis-full text-center text-[0.8125rem] font-medium text-foreground min-[480px]:truncate max-[479px]:min-h-11">
+        <span
+          data-turn-notice
+          className="basis-full text-center text-[0.8125rem] font-medium text-foreground min-[480px]:truncate max-[479px]:min-h-11"
+        >
           {turnNotice}
         </span>
       ) : (

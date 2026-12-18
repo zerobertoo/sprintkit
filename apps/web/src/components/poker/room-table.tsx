@@ -192,6 +192,7 @@ function TableCenter({
   const { voted: votedCount, connected: connectedCount } = turnVoteCounts(view)
   const nobodyVoted = nobodyVotedInTurn(view)
   const everyoneVoted = tableMoodOf(view) === TABLE_MOOD.allVoted
+  const hasGroups = view.groups.length > 0
   const counting = countdown !== null
   const signalSummary = signalSummaryText(summarizeSignals(view.participants), copy)
   const facilitatorName =
@@ -248,7 +249,12 @@ function TableCenter({
             ) : view.timer ? (
               <TimerDisplay timer={view.timer} />
             ) : moodHint ? (
-              <p className="max-w-[20rem] truncate text-xs text-on-table-muted">{moodHint}</p>
+              <p
+                title={moodHint}
+                className="line-clamp-2 max-w-[20rem] text-center text-xs text-balance text-on-table-muted"
+              >
+                {moodHint}
+              </p>
             ) : (
               !isFacilitator &&
               hasPhase(view, PHASE.voting) && (
@@ -266,16 +272,21 @@ function TableCenter({
         >
           {isFacilitator &&
             (!hasPhase(view, PHASE.voting) ? (
-              <Button
-                variant="primary"
-                onClick={onReset}
-                title={copy.room.newRoundShortcut}
-                aria-keyshortcuts="N"
-              >
-                <RotateCcw className="size-4" aria-hidden="true" />
-                {copy.room.newRound}
-                <ShortcutKey>N</ShortcutKey>
-              </Button>
+              hasGroups ? (
+                // "Vote again" in the controls row restarts the round; this slot keeps its height so nothing moves.
+                <div aria-hidden="true" className="h-11" />
+              ) : (
+                <Button
+                  variant="primary"
+                  onClick={onReset}
+                  title={copy.room.newRoundShortcut}
+                  aria-keyshortcuts="N"
+                >
+                  <RotateCcw className="size-4" aria-hidden="true" />
+                  {copy.room.newRound}
+                  <ShortcutKey>N</ShortcutKey>
+                </Button>
+              )
             ) : (
               <Button
                 variant="primary"

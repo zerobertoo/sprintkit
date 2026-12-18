@@ -1,11 +1,12 @@
 import { deckIsNumeric, type PokerRoomView } from '@sprintkit/shared'
 import { ChevronDown, CircleDot, FilePlus2, RotateCcw, UserRound } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { activeGroup, hasKeptResults, viewerGroup } from '../../lib/group-turn.ts'
 import { Button } from '../ui/button.tsx'
 import { GroupChoiceList } from './group-choice-list.tsx'
 import { GroupPopover } from './group-popover.tsx'
-import { GroupsEditor } from './groups-editor.tsx'
+import { GROUPS_EDITOR_TRIGGER_ID, GroupsEditor } from './groups-editor.tsx'
 
 export interface GroupControlActions {
   onSetGroups: (groups: { id: string | null; name: string }[]) => void
@@ -192,7 +193,21 @@ export function GroupControls({
   onSetTotalEnabled,
 }: GroupControlsProps) {
   const copy = useCopy()
-  if (view.groups.length === 0) return null
+  const hasGroups = view.groups.length > 0
+  const hadNoGroups = useRef(!hasGroups)
+  useEffect(() => {
+    if (!hasGroups) {
+      hadNoGroups.current = true
+      return
+    }
+    // The felt's "Add groups" button unmounts when the first group appears, taking the focus with it.
+    const focusWasLost = document.activeElement === document.body
+    if (hadNoGroups.current && isFacilitator && focusWasLost) {
+      document.getElementById(GROUPS_EDITOR_TRIGGER_ID)?.focus()
+    }
+    hadNoGroups.current = false
+  }, [hasGroups, isFacilitator])
+  if (!hasGroups) return null
 
   return (
     <section

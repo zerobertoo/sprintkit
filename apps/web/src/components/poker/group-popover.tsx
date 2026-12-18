@@ -17,6 +17,7 @@ const NAVIGABLE = 'button:not(:disabled), input:not(:disabled)'
 interface GroupPopoverProps {
   triggerLabel: ReactNode
   triggerClassName?: string
+  triggerId?: string
   panelLabel: string
   panelClassName?: string
   initialFocusSelector?: string
@@ -31,6 +32,7 @@ interface GroupPopoverProps {
 export function GroupPopover({
   triggerLabel,
   triggerClassName = '',
+  triggerId,
   panelLabel,
   panelClassName = 'w-72',
   initialFocusSelector,
@@ -123,6 +125,7 @@ export function GroupPopover({
     <div ref={containerRef} className="relative inline-flex">
       <button
         ref={triggerRef}
+        id={triggerId}
         type="button"
         aria-expanded={opensPanel ? open : undefined}
         aria-haspopup={opensPanel ? 'dialog' : undefined}
