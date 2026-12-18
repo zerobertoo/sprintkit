@@ -1,6 +1,6 @@
 import type { PokerRoomView } from '@sprintkit/shared'
 import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { useArrivals } from '../../hooks/use-arrivals.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
@@ -130,16 +130,16 @@ function ShortcutKey({ children }: { children: string }) {
 }
 
 function CountdownOverlay({ countdown }: { countdown: number }) {
-  const reduced = useReducedMotion()
+  const { calm } = useMotionLevel()
   return (
     <div className="absolute inset-0 grid place-items-center">
       <AnimatePresence mode="wait">
         <motion.div
           key={countdown}
           className="font-serif text-7xl leading-none text-primary"
-          initial={{ opacity: 0, scale: reduced ? 1 : 0.6 }}
+          initial={{ opacity: 0, scale: calm ? 1 : 0.6 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: reduced ? 1 : 1.15 }}
+          exit={{ opacity: 0, scale: calm ? 1 : 1.15 }}
           transition={{ duration: 0.15 }}
           role="status"
         >

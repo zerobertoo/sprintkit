@@ -1,6 +1,6 @@
 import type { ParticipantView } from '@sprintkit/shared'
 import { Check, Crown, Shuffle, WifiOff } from 'lucide-react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
@@ -82,7 +82,7 @@ function SeatCard({
   extreme,
   isViewer,
 }: Pick<SeatProps, 'vote' | 'revealed' | 'index' | 'extreme' | 'isViewer'>) {
-  const reduced = useReducedMotion()
+  const { calm } = useMotionLevel()
 
   return (
     <motion.div
@@ -92,14 +92,14 @@ function SeatCard({
         outline: extreme ? '2px solid var(--olive)' : undefined,
         outlineOffset: 1,
       }}
-      initial={{ opacity: 0, y: reduced ? 0 : isViewer ? 120 : 10, scale: reduced ? 1 : 0.7 }}
+      initial={{ opacity: 0, y: calm ? 0 : isViewer ? 120 : 10, scale: calm ? 1 : 0.7 }}
       animate={{
         opacity: 1,
         y: 0,
         scale: 1,
-        x: extreme && revealed && !reduced ? [0, -3, 3, -3, 3, 0] : 0,
+        x: extreme && revealed && !calm ? [0, -3, 3, -3, 3, 0] : 0,
       }}
-      exit={{ opacity: 0, y: reduced ? 0 : 75, rotate: reduced ? 0 : 35, scale: 0.5 }}
+      exit={{ opacity: 0, y: calm ? 0 : 75, rotate: calm ? 0 : 35, scale: 0.5 }}
       transition={{
         type: 'spring',
         stiffness: 190,
@@ -112,7 +112,7 @@ function SeatCard({
         style={{ transformStyle: 'preserve-3d', borderRadius: 4 }}
         initial={false}
         animate={{ rotateY: revealed ? 180 : 0 }}
-        transition={{ duration: reduced ? 0 : 0.5, delay: revealed && !reduced ? index * 0.1 : 0 }}
+        transition={{ duration: calm ? 0 : 0.5, delay: revealed && !calm ? index * 0.1 : 0 }}
       >
         <div className="absolute inset-0" style={FACE_HIDDEN}>
           <PlayingCard back size="seat" />
