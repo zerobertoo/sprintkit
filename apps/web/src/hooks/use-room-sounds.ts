@@ -1,6 +1,12 @@
-import type { PokerRoomView, RoundEasterEgg } from '@sprintkit/shared'
+import type { PokerRoomView, RoundEasterEgg, SignalKind } from '@sprintkit/shared'
 import { useEffect, useRef } from 'react'
-import { easterEggSoundPlan, revealCueDue, voteTickDue } from '../lib/sound/room-sound-plan.ts'
+import {
+  easterEggSoundPlan,
+  revealCueDue,
+  signalCueDue,
+  signalsByParticipant,
+  voteTickDue,
+} from '../lib/sound/room-sound-plan.ts'
 import { SOUND_CUE } from '../lib/sound/sound-cues.ts'
 import { useSound } from './use-sound.ts'
 
@@ -12,7 +18,7 @@ function voterIdsOf(view: PokerRoomView): string {
 }
 
 /**
- * Plays the poker room's own sounds: a tick when someone votes, and the reveal with its scene.
+ * Plays the poker room's own sounds: a tick when someone votes, a chime when someone else raises a signal, and the reveal with its scene.
  * Joining a room that is already revealed stays silent, like the reveal animation does.
  */
 export function useRoomSounds(
@@ -35,6 +41,13 @@ export function useRoomSounds(
     previousVoterIds.current = current
     if (voteTickDue(before, current, view.phase)) play(SOUND_CUE.vote)
   }, [voterIds, view.phase, play])
+
+  const previousSignals = useRef<ReadonlyMap<string, SignalKind | null> | null>(null)
+  useEffect(() => {
+    const before = previousSignals.current
+    previousSignals.current = signalsByParticipant(view.participants)
+    if (signalCueDue(before, view.participants, view.viewerId)) play(SOUND_CUE.signalRaised)
+  }, [view.participants, view.viewerId, play])
 
   const wasRevealed = useRef<boolean | null>(null)
   useEffect(() => {

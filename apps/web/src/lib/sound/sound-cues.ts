@@ -1,11 +1,5 @@
-import type { ReactionKind } from '@sprintkit/shared'
-
 export const SOUND_CUE = {
-  reactionAgree: 'reactionAgree',
-  reactionLove: 'reactionLove',
-  reactionFunny: 'reactionFunny',
-  reactionCelebrate: 'reactionCelebrate',
-  reactionLook: 'reactionLook',
+  signalRaised: 'signalRaised',
   arrival: 'arrival',
   vote: 'vote',
   reveal: 'reveal',
@@ -41,34 +35,10 @@ function note(
 
 // Calm spares only the timer end: it is a deadline cue, not decoration.
 export const SOUND_CUE_DEFINITIONS: Record<SoundCue, CueDefinition> = {
-  reactionAgree: {
-    notes: [note(587.33, 0, 0.14, 0.09), note(783.99, 0.07, 0.18, 0.09)],
+  signalRaised: {
+    notes: [note(880, 0, 0.1, 0.09, 'triangle'), note(1046.5, 0.09, 0.16, 0.09, 'triangle')],
     silencedByCalm: true,
-    minGapMs: 150,
-  },
-  reactionLove: {
-    notes: [note(523.25, 0, 0.2, 0.09), note(659.25, 0.1, 0.28, 0.09)],
-    silencedByCalm: true,
-    minGapMs: 150,
-  },
-  reactionFunny: {
-    notes: [note(880, 0, 0.08, 0.08, 'triangle'), note(1174.66, 0.08, 0.1, 0.08, 'triangle')],
-    silencedByCalm: true,
-    minGapMs: 150,
-  },
-  reactionCelebrate: {
-    notes: [
-      note(659.25, 0, 0.12, 0.09),
-      note(830.61, 0.08, 0.12, 0.09),
-      note(987.77, 0.16, 0.22, 0.09),
-    ],
-    silencedByCalm: true,
-    minGapMs: 150,
-  },
-  reactionLook: {
-    notes: [note(440, 0, 0.12, 0.07, 'triangle')],
-    silencedByCalm: true,
-    minGapMs: 150,
+    minGapMs: 400,
   },
   arrival: {
     notes: [note(392, 0, 0.16, 0.08), note(523.25, 0.12, 0.22, 0.08)],
@@ -104,14 +74,6 @@ export const SOUND_CUE_DEFINITIONS: Record<SoundCue, CueDefinition> = {
     silencedByCalm: false,
     minGapMs: 0,
   },
-}
-
-export const REACTION_CUE: Record<ReactionKind, SoundCue> = {
-  agree: SOUND_CUE.reactionAgree,
-  love: SOUND_CUE.reactionLove,
-  funny: SOUND_CUE.reactionFunny,
-  celebrate: SOUND_CUE.reactionCelebrate,
-  look: SOUND_CUE.reactionLook,
 }
 
 export function isCueAudible(cue: SoundCue, state: { muted: boolean; calm: boolean }): boolean {
