@@ -1,8 +1,7 @@
 import { deckIsNumeric, type PokerRoomView } from '@sprintkit/shared'
 import { ChevronDown, CircleDot, FilePlus2, RotateCcw, UserRound } from 'lucide-react'
-import { useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
-import { hasKeptResults, viewerGroup } from '../../lib/group-turn.ts'
+import { activeGroup, hasKeptResults, viewerGroup } from '../../lib/group-turn.ts'
 import { Button } from '../ui/button.tsx'
 import { GroupChoiceList } from './group-choice-list.tsx'
 import { GroupPopover } from './group-popover.tsx'
@@ -36,12 +35,13 @@ function GroupPicker({
       triggerLabel={
         <>
           <UserRound className="size-4" aria-hidden="true" />
-          <span className="max-w-40 truncate">
+          <span className="min-w-0 flex-1 truncate text-left">
             {copy.groups.pickGroupLabel}: {mine?.name ?? copy.groups.noGroup}
           </span>
           <ChevronDown className="size-4" aria-hidden="true" />
         </>
       }
+      triggerClassName="w-52 border border-border-strong"
       panelLabel={copy.groups.pickGroupLabel}
       panelClassName="w-64"
     >
@@ -88,6 +88,46 @@ function TotalSwitch({
   )
 }
 
+function TurnPicker({
+  view,
+  onOpenTurn,
+}: {
+  view: PokerRoomView
+  onOpenTurn: (groupId: string | null) => void
+}) {
+  const copy = useCopy()
+  const turn = activeGroup(view)
+  return (
+    <GroupPopover
+      triggerLabel={
+        <>
+          <CircleDot className="size-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-left">
+            {turn ? copy.groups.turnTrigger(turn.name) : copy.groups.openATurnTrigger}
+          </span>
+          <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+        </>
+      }
+      triggerClassName="w-48 border border-border-strong"
+      panelLabel={copy.groups.turnsLabel}
+      panelClassName="w-64"
+    >
+      {(close) => (
+        <GroupChoiceList
+          groups={view.groups}
+          selectedGroupId={view.activeGroupId}
+          noneLabel={copy.groups.noOne}
+          selectedLabel={copy.groups.inTurn}
+          onChoose={(groupId) => {
+            onOpenTurn(groupId)
+            close()
+          }}
+        />
+      )}
+    </GroupPopover>
+  )
+}
+
 function NewCardButton({
   needsConfirmation,
   onConfirm,
@@ -96,34 +136,49 @@ function NewCardButton({
   onConfirm: () => void
 }) {
   const copy = useCopy()
-  const [asking, setAsking] = useState(false)
-  if (asking) {
+  const label = (
+    <>
+      <FilePlus2 className="size-4" aria-hidden="true" />
+      {copy.groups.newCard}
+    </>
+  )
+  if (!needsConfirmation) {
     return (
-      <div
-        role="alert"
-        className="flex flex-wrap items-center gap-2 rounded-md border border-border px-3 py-1"
-      >
-        <p className="text-xs">{copy.groups.confirmNewCard}</p>
-        <Button
-          variant="primary"
-          onClick={() => {
-            setAsking(false)
-            onConfirm()
-          }}
-        >
-          {copy.groups.confirmStartNewCard}
-        </Button>
-        <Button variant="outline" onClick={() => setAsking(false)}>
-          {copy.groups.keep}
-        </Button>
-      </div>
+      <Button variant="outline" onClick={onConfirm}>
+        {label}
+      </Button>
     )
   }
   return (
-    <Button variant="outline" onClick={needsConfirmation ? () => setAsking(true) : onConfirm}>
-      <FilePlus2 className="size-4" aria-hidden="true" />
-      {copy.groups.newCard}
-    </Button>
+    <GroupPopover
+      triggerLabel={label}
+      triggerClassName="border border-border-strong bg-surface"
+      panelLabel={copy.groups.newCard}
+      panelClassName="w-64"
+      initialFocusSelector="[data-confirm]"
+    >
+      {(close) => (
+        <div role="alert">
+          <p className="px-1 text-[0.8125rem]">{copy.groups.confirmNewCard}</p>
+          <div className="mt-3 flex gap-2">
+            <Button
+              data-confirm
+              variant="primary"
+              className="flex-1"
+              onClick={() => {
+                close()
+                onConfirm()
+              }}
+            >
+              {copy.groups.confirmStartNewCard}
+            </Button>
+            <Button variant="outline" className="flex-1" onClick={close}>
+              {copy.groups.keep}
+            </Button>
+          </div>
+        </div>
+      )}
+    </GroupPopover>
   )
 }
 
@@ -142,57 +197,25 @@ export function GroupControls({
   onSetTotalEnabled,
 }: GroupControlsProps) {
   const copy = useCopy()
-  const hasGroups = view.groups.length > 0
-  if (!hasGroups && !isFacilitator) return null
+  if (view.groups.length === 0) return null
 
   return (
     <section
       aria-label={copy.groups.editorTitle}
       className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1"
     >
-      {hasGroups && <GroupPicker view={view} onPick={onPickOwnGroup} />}
+      <GroupPicker view={view} onPick={onPickOwnGroup} />
       {isFacilitator && (
         <>
           <GroupsEditor view={view} onSave={onSetGroups} />
-          {hasGroups && (
-            <>
-              <ul
-                aria-label={copy.groups.turnsLabel}
-                className="m-0 flex list-none flex-wrap items-center gap-1 p-0"
-              >
-                {view.groups.map((group) => {
-                  const inTurn = group.id === view.activeGroupId
-                  return (
-                    <li key={group.id}>
-                      <Button
-                        variant={inTurn ? 'primary' : 'outline'}
-                        aria-pressed={inTurn}
-                        onClick={() => onOpenTurn(group.id)}
-                      >
-                        {inTurn ? <CircleDot className="size-4" aria-hidden="true" /> : null}
-                        {copy.groups.openTurn(group.name)}
-                        {inTurn && <span className="text-xs">({copy.groups.inTurn})</span>}
-                      </Button>
-                    </li>
-                  )
-                })}
-                {view.activeGroupId !== null && (
-                  <li>
-                    <Button variant="ghost" onClick={() => onOpenTurn(null)}>
-                      {copy.groups.closeTurn}
-                    </Button>
-                  </li>
-                )}
-              </ul>
-              <Button variant="outline" onClick={onVoteAgain}>
-                <RotateCcw className="size-4" aria-hidden="true" />
-                {copy.groups.voteAgain}
-              </Button>
-              <NewCardButton needsConfirmation={hasKeptResults(view)} onConfirm={onNewCard} />
-              {deckIsNumeric(view.cards) && (
-                <TotalSwitch enabled={view.totalEnabled} onChange={onSetTotalEnabled} />
-              )}
-            </>
+          <TurnPicker view={view} onOpenTurn={onOpenTurn} />
+          <Button variant="outline" onClick={onVoteAgain}>
+            <RotateCcw className="size-4" aria-hidden="true" />
+            {copy.groups.voteAgain}
+          </Button>
+          <NewCardButton needsConfirmation={hasKeptResults(view)} onConfirm={onNewCard} />
+          {deckIsNumeric(view.cards) && (
+            <TotalSwitch enabled={view.totalEnabled} onChange={onSetTotalEnabled} />
           )}
         </>
       )}

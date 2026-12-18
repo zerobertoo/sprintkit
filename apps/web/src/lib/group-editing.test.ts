@@ -2,6 +2,7 @@ import { MAX_GROUP_NAME_LENGTH, MAX_GROUPS } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import {
   canAddGroup,
+  groupDraftsAreDirty,
   groupNameProblem,
   groupsPayloadFrom,
   isGroupNameTaken,
@@ -82,5 +83,44 @@ describe('removalNeedsConfirmation', () => {
   it('does not ask for an empty group without results, nor for an unsaved one', () => {
     expect(removalNeedsConfirmation(QA.id, members, [])).toBe(false)
     expect(removalNeedsConfirmation(null, members, [])).toBe(false)
+  })
+})
+
+describe('groupDraftsAreDirty', () => {
+  it('is clean when the drafts match the room, ignoring spacing and blank new rows', () => {
+    expect(
+      groupDraftsAreDirty(
+        [DEV, QA],
+        [
+          { id: DEV.id, name: ' Dev ' },
+          { id: QA.id, name: 'QA' },
+          { id: null, name: '  ' },
+        ],
+      ),
+    ).toBe(false)
+    expect(groupDraftsAreDirty([], [{ id: null, name: '' }])).toBe(false)
+  })
+
+  it('is dirty after a rename, an addition, a removal or a reorder', () => {
+    expect(groupDraftsAreDirty([DEV], [{ id: DEV.id, name: 'Developers' }])).toBe(true)
+    expect(
+      groupDraftsAreDirty(
+        [DEV],
+        [
+          { id: DEV.id, name: 'Dev' },
+          { id: null, name: 'Ops' },
+        ],
+      ),
+    ).toBe(true)
+    expect(groupDraftsAreDirty([DEV, QA], [{ id: QA.id, name: 'QA' }])).toBe(true)
+    expect(
+      groupDraftsAreDirty(
+        [DEV, QA],
+        [
+          { id: QA.id, name: 'QA' },
+          { id: DEV.id, name: 'Dev' },
+        ],
+      ),
+    ).toBe(true)
   })
 })

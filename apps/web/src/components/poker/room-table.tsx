@@ -34,6 +34,7 @@ import { TABLE_MOOD, tableMoodOf, turnVoteCounts } from '../../lib/table-mood.ts
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
 import { Button } from '../ui/button.tsx'
 import { FeltDust } from './felt-dust.tsx'
+import { GroupsEditor } from './groups-editor.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 
@@ -75,6 +76,7 @@ interface RoomTableProps {
   onSetLocked: (locked: boolean) => void
   onRegenerateAvatar: () => void
   onMoveParticipantToGroup: (participantId: string, groupId: string | null) => void
+  onSetGroups: (groups: { id: string | null; name: string }[]) => void
 }
 
 // The direct child of AnimatePresence: a seat that leaves the list fades out instead of vanishing.
@@ -174,6 +176,7 @@ function TableCenter({
   onStartTimer,
   onStopTimer,
   onSetLocked,
+  onSetGroups,
   horizontal,
   moodHint,
 }: Omit<
@@ -297,6 +300,9 @@ function TableCenter({
                 />
               </div>
             )}
+            {isFacilitator && view.groups.length === 0 && (
+              <GroupsEditor view={view} onSave={onSetGroups} />
+            )}
             {isFacilitator ? (
               <button
                 type="button"
@@ -342,6 +348,7 @@ export function RoomTable({
   onSetLocked,
   onRegenerateAvatar,
   onMoveParticipantToGroup,
+  onSetGroups,
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
   const viewportHeight = useViewportHeight()
@@ -489,6 +496,7 @@ export function RoomTable({
       onStartTimer={onStartTimer}
       onStopTimer={onStopTimer}
       onSetLocked={onSetLocked}
+      onSetGroups={onSetGroups}
       horizontal={wideTable}
       moodHint={moodHint}
     />

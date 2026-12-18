@@ -235,6 +235,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             onRemoveParticipant={(participantId) => void removeParticipant(participantId)}
             onSetLocked={(locked) => void setLocked(locked)}
             onRegenerateAvatar={() => void regenerateAvatar()}
+            onSetGroups={(groups) => void setGroups(groups)}
             onMoveParticipantToGroup={(participantId, groupId) =>
               void setParticipantGroup(groupId, participantId)
             }

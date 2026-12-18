@@ -53,3 +53,18 @@ export function removalNeedsConfirmation(
     groupResults.some((result) => result.groupId === groupId)
   )
 }
+
+// Blank new rows do not count: they are dropped on save.
+export function groupDraftsAreDirty(
+  existing: readonly RoomGroup[],
+  drafts: readonly EditableGroup[],
+): boolean {
+  const filled = drafts.filter(
+    (draft) => draft.id !== null || normalizeGroupName(draft.name) !== '',
+  )
+  if (filled.length !== existing.length) return true
+  return filled.some((draft, index) => {
+    const original = existing[index]
+    return draft.id !== original?.id || normalizeGroupName(draft.name) !== original.name
+  })
+}

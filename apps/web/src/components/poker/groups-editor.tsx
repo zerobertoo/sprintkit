@@ -1,10 +1,11 @@
 import { MAX_GROUP_NAME_LENGTH, type PokerRoomView } from '@sprintkit/shared'
 import { Plus, Trash2, Users } from 'lucide-react'
-import { type FormEvent, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import {
   canAddGroup,
   GROUP_NAME_PROBLEM,
+  groupDraftsAreDirty,
   groupNameProblem,
   groupsPayloadFrom,
   normalizeGroupName,
@@ -26,9 +27,10 @@ interface GroupsEditorProps {
 
 interface EditorFormProps extends GroupsEditorProps {
   onDone: () => void
+  onDirtyChange: (dirty: boolean) => void
 }
 
-function EditorForm({ view, onSave, onDone }: EditorFormProps) {
+function EditorForm({ view, onSave, onDone, onDirtyChange }: EditorFormProps) {
   const copy = useCopy()
   const nextKey = useRef(view.groups.length)
   const [drafts, setDrafts] = useState<DraftGroup[]>(() =>
@@ -38,6 +40,8 @@ function EditorForm({ view, onSave, onDone }: EditorFormProps) {
   )
   const [pendingRemovalKey, setPendingRemovalKey] = useState<number | null>(null)
   const [showProblems, setShowProblems] = useState(false)
+  const dirty = groupDraftsAreDirty(view.groups, drafts)
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
   const focusLastOnRender = useRef(false)
 
   const problems = drafts.map((draft) =>
@@ -166,6 +170,9 @@ function EditorForm({ view, onSave, onDone }: EditorFormProps) {
           <Plus className="size-4" aria-hidden="true" />
           {copy.groups.addGroup}
         </Button>
+        <Button variant="outline" onClick={onDone}>
+          {copy.groups.cancel}
+        </Button>
         <Button type="submit" variant="primary" className="flex-1">
           {copy.groups.done}
         </Button>
@@ -175,7 +182,11 @@ function EditorForm({ view, onSave, onDone }: EditorFormProps) {
 }
 
 /** Facilitator-only popover to add, rename and remove the room's groups; the whole list is sent on "Done". */
-export function GroupsEditor({ view, onSave }: GroupsEditorProps) {
+export function GroupsEditor({
+  view,
+  onSave,
+  triggerClassName,
+}: GroupsEditorProps & { triggerClassName?: string }) {
   const copy = useCopy()
   const hasGroups = view.groups.length > 0
   return (
@@ -186,9 +197,12 @@ export function GroupsEditor({ view, onSave }: GroupsEditorProps) {
           {hasGroups ? copy.groups.editorTitle : copy.groups.addGroups}
         </>
       }
+      triggerClassName={triggerClassName}
       panelLabel={copy.groups.editorTitle}
     >
-      {(close) => <EditorForm view={view} onSave={onSave} onDone={close} />}
+      {(close, setDirty) => (
+        <EditorForm view={view} onSave={onSave} onDone={close} onDirtyChange={setDirty} />
+      )}
     </GroupPopover>
   )
 }

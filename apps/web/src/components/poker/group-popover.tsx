@@ -5,12 +5,10 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
 
 const VIEWPORT_MARGIN = 8
 const TRIGGER_GAP = 6
@@ -22,12 +20,14 @@ interface GroupPopoverProps {
   triggerClassName?: string
   panelLabel: string
   panelClassName?: string
-  children: (close: () => void) => ReactNode
+  // Which control gets the focus on open; the first one by default.
+  initialFocusSelector?: string
+  children: (close: () => void, setDirty: (dirty: boolean) => void) => ReactNode
 }
 
 /**
  * A trigger with a floating panel for the group controls. The panel is clamped inside the screen,
- * Escape and an outside press close it, focus goes to the first control on open and back to the trigger on close,
+ * Escape closes it, an outside press closes it unless the content reported unsaved changes (dirty), focus goes to the first control on open and back to the trigger on close,
  * and the arrow keys walk through the controls.
  */
 export function GroupPopover({
@@ -36,6 +36,7 @@ export function GroupPopover({
   triggerClassName = '',
   panelLabel,
   panelClassName = 'w-72',
+  initialFocusSelector,
   children,
 }: GroupPopoverProps) {
   const [open, setOpen] = useState(false)
@@ -50,11 +51,32 @@ export function GroupPopover({
     setOpen(false)
   }, [])
 
-  const insideRefs = useMemo(() => [containerRef, panelRef], [])
-  useDismissOnOutside(open, close, insideRefs)
+  const dirtyRef = useRef(false)
+  const setDirty = useCallback((dirty: boolean) => {
+    dirtyRef.current = dirty
+  }, [])
 
-  useLayoutEffect(() => {
-    if (!open || !triggerRef.current || !panelRef.current) return
+  useEffect(() => {
+    if (!open) return
+    dirtyRef.current = false
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node
+      const inside = containerRef.current?.contains(target) || panelRef.current?.contains(target)
+      if (!inside && !dirtyRef.current) close()
+    }
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === 'Escape') close()
+    }
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open, close])
+
+  const place = useCallback(() => {
+    if (!triggerRef.current || !panelRef.current) return
     const trigger = triggerRef.current.getBoundingClientRect()
     const panel = panelRef.current.getBoundingClientRect()
     const maxLeft = window.innerWidth - panel.width - VIEWPORT_MARGIN
@@ -65,20 +87,28 @@ export function GroupPopover({
       top: fitsBelow ? below : Math.max(VIEWPORT_MARGIN, trigger.top - TRIGGER_GAP - panel.height),
       left,
     })
-  }, [open])
+  }, [])
+
+  // Re-measured when the panel grows (more rows, an error line) or the window changes, so it never ends off screen.
+  useLayoutEffect(() => {
+    if (!open || !panelRef.current) return
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(panelRef.current)
+    window.addEventListener('resize', place)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', place)
+    }
+  }, [open, place])
 
   useEffect(() => {
     if (!open) return
-    function dismiss() {
-      setOpen(false)
-    }
-    window.addEventListener('resize', dismiss)
-    return () => window.removeEventListener('resize', dismiss)
-  }, [open])
-
-  useEffect(() => {
-    if (open) panelRef.current?.querySelector<HTMLElement>(NAVIGABLE)?.focus()
-  }, [open])
+    const target = initialFocusSelector
+      ? panelRef.current?.querySelector<HTMLElement>(initialFocusSelector)
+      : null
+    ;(target ?? panelRef.current?.querySelector<HTMLElement>(NAVIGABLE))?.focus()
+  }, [open, initialFocusSelector])
 
   function moveFocusWithArrows(event: KeyboardEvent) {
     const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
@@ -113,9 +143,9 @@ export function GroupPopover({
             aria-label={panelLabel}
             onKeyDown={moveFocusWithArrows}
             style={{ top: position.top, left: position.left }}
-            className={`fixed z-50 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-surface p-2 text-foreground shadow-card ${panelClassName}`}
+            className={`fixed z-50 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-surface p-2 text-foreground shadow-card max-h-[calc(100svh-1rem)] overflow-y-auto ${panelClassName}`}
           >
-            {children(close)}
+            {children(close, setDirty)}
           </div>,
           document.body,
         )}
