@@ -11,20 +11,28 @@ export const TABLE_MOOD = {
 
 export type TableMood = (typeof TABLE_MOOD)[keyof typeof TABLE_MOOD]
 
-type MoodInput = Pick<PokerRoomView, 'phase' | 'round' | 'participants'>
+type CountInput = Pick<PokerRoomView, 'participants'> &
+  Partial<Pick<PokerRoomView, 'groups' | 'activeGroupId'>>
+
+type MoodInput = Pick<PokerRoomView, 'phase' | 'round'> & CountInput
 
 interface MoodCounts {
   connected: number
   voted: number
 }
 
-// Disconnected people are never waited for.
-function countConnected({ participants }: Pick<PokerRoomView, 'participants'>): MoodCounts {
-  const connected = participants.filter((participant) => participant.connected)
+// Disconnected people are never waited for; with groups, only the group in turn votes (nobody when no turn is open).
+function countConnected({ participants, groups, activeGroupId }: CountInput): MoodCounts {
+  const inGroups = groups !== undefined && groups.length > 0
+  const connected = participants.filter(
+    (participant) =>
+      participant.connected &&
+      (!inGroups || (activeGroupId != null && participant.groupId === activeGroupId)),
+  )
   return { connected: connected.length, voted: connected.filter(({ hasVoted }) => hasVoted).length }
 }
 
-export function missingVoterCount(view: Pick<PokerRoomView, 'participants'>): number {
+export function missingVoterCount(view: CountInput): number {
   const { connected, voted } = countConnected(view)
   return connected - voted
 }

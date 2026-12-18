@@ -73,6 +73,43 @@ describe('tableMoodOf', () => {
   })
 })
 
+describe('tableMoodOf with groups', () => {
+  const dev = (id: string, hasVoted = false) => ({ ...person(id, { hasVoted }), groupId: 'dev' })
+  const qa = (id: string) => ({ ...person(id), groupId: 'qa' })
+
+  function groupRoom(participants: ParticipantView[], activeGroupId: string | null) {
+    return {
+      ...room(participants),
+      groups: [
+        { id: 'dev', name: 'Dev' },
+        { id: 'qa', name: 'QA' },
+      ],
+      activeGroupId,
+    } as Parameters<typeof tableMoodOf>[0]
+  }
+
+  it('waits only for the group in turn, ignoring the other group', () => {
+    const view = groupRoom([dev('d1', true), dev('d2', true), dev('d3'), qa('q1'), qa('q2')], 'dev')
+    expect(tableMoodOf(view)).toBe(TABLE_MOOD.waiting)
+    expect(missingVoterCount(view)).toBe(1)
+  })
+
+  it('is allVoted once the whole group in turn voted', () => {
+    const view = groupRoom(
+      [dev('d1', true), dev('d2', true), dev('d3', true), qa('q1'), qa('q2')],
+      'dev',
+    )
+    expect(tableMoodOf(view)).toBe(TABLE_MOOD.allVoted)
+    expect(missingVoterCount(view)).toBe(0)
+  })
+
+  it('counts nobody when no turn is open, without reporting allVoted', () => {
+    const view = groupRoom([dev('d1'), dev('d2'), qa('q1')], null)
+    expect(missingVoterCount(view)).toBe(0)
+    expect(tableMoodOf(view)).toBe(TABLE_MOOD.alone)
+  })
+})
+
 describe('missingVoterCount', () => {
   it('counts connected people who have not voted', () => {
     expect(

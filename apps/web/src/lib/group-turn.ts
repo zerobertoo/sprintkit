@@ -1,0 +1,57 @@
+import type { PokerRoomView, RoomGroup } from '@sprintkit/shared'
+
+export const VIEWER_TURN_STATE = {
+  noGroups: 'no-groups',
+  noTurn: 'no-turn',
+  inTurn: 'in-turn',
+  waiting: 'waiting',
+  observer: 'observer',
+} as const
+
+export type ViewerTurnState = (typeof VIEWER_TURN_STATE)[keyof typeof VIEWER_TURN_STATE]
+
+const VIEWER_TURN_STATES: readonly string[] = Object.values(VIEWER_TURN_STATE)
+
+export function isViewerTurnState(value: unknown): value is ViewerTurnState {
+  return typeof value === 'string' && VIEWER_TURN_STATES.includes(value)
+}
+
+type GroupView = Pick<
+  PokerRoomView,
+  'groups' | 'activeGroupId' | 'participants' | 'viewerId' | 'groupResults'
+>
+
+function groupById(view: Pick<GroupView, 'groups'>, groupId: string | null): RoomGroup | null {
+  if (groupId === null) return null
+  return view.groups.find((group) => group.id === groupId) ?? null
+}
+
+export function viewerGroup(view: GroupView): RoomGroup | null {
+  const viewer = view.participants.find((participant) => participant.id === view.viewerId)
+  return groupById(view, viewer?.groupId ?? null)
+}
+
+export function activeGroup(view: GroupView): RoomGroup | null {
+  return groupById(view, view.activeGroupId)
+}
+
+export function viewerTurnState(view: GroupView): ViewerTurnState {
+  if (view.groups.length === 0) return VIEWER_TURN_STATE.noGroups
+  if (activeGroup(view) === null) return VIEWER_TURN_STATE.noTurn
+  const mine = viewerGroup(view)
+  if (mine === null) return VIEWER_TURN_STATE.observer
+  return mine.id === view.activeGroupId ? VIEWER_TURN_STATE.inTurn : VIEWER_TURN_STATE.waiting
+}
+
+const VOTING_TURN_STATES: readonly ViewerTurnState[] = [
+  VIEWER_TURN_STATE.noGroups,
+  VIEWER_TURN_STATE.inTurn,
+]
+
+export function canViewerVote(view: GroupView): boolean {
+  return VOTING_TURN_STATES.includes(viewerTurnState(view))
+}
+
+export function hasKeptResults(view: Pick<GroupView, 'groupResults'>): boolean {
+  return view.groupResults.length > 0
+}
