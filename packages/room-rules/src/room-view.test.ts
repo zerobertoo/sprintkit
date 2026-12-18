@@ -1,3 +1,4 @@
+import { hasPhase, PHASE } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import { addParticipant, buildRoom, expectOk } from './room-fixtures.ts'
 import { castVote, revealRound, startTimer } from './room-rules.ts'
@@ -43,7 +44,7 @@ describe('toRoomView', () => {
   it('reveals every vote and the results after the reveal', () => {
     const revealed = expectOk(revealRound(roomWithVotes(), 'p1'))
     const view = toRoomView(revealed, 'p2', 5000)
-    if (view.phase !== 'revealed') throw new Error('expected a revealed view')
+    if (!hasPhase(view, PHASE.revealed)) throw new Error('expected a revealed view')
     expect(view.votes).toEqual({ p1: '13', p2: '5' })
     expect(view.results.average).toBe(9)
     expect(view.results.consensus).toBe(false)

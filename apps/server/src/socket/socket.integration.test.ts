@@ -1,10 +1,12 @@
 import { InMemoryRoomStore } from '@sprintkit/room-rules'
-import type {
-  Ack,
-  ClientToServerEvents,
-  PokerRoomView,
-  ServerToClientEvents,
-  Session,
+import {
+  type Ack,
+  type ClientToServerEvents,
+  hasPhase,
+  PHASE,
+  type PokerRoomView,
+  type ServerToClientEvents,
+  type Session,
 } from '@sprintkit/shared'
 import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -140,7 +142,7 @@ describe('custom deck', () => {
 
     await vi.waitFor(() => {
       const view = ana.latest
-      if (view.phase !== 'revealed') throw new Error('not revealed yet')
+      if (!hasPhase(view, PHASE.revealed)) throw new Error('not revealed yet')
       expect(view.results.average).toBe(6)
     })
   })
@@ -214,7 +216,7 @@ describe('hidden votes', () => {
     for (const client of [ana, bia]) {
       await vi.waitFor(() => expect(client.latest.phase).toBe('revealed'))
       const view = client.latest
-      if (view.phase !== 'revealed') throw new Error('expected a revealed view')
+      if (!hasPhase(view, PHASE.revealed)) throw new Error('expected a revealed view')
       expect(view.votes).toEqual({ [ana.id]: '13', [bia.id]: '5' })
       expect(view.results.average).toBe(9)
       expect(view.results.consensus).toBe(false)

@@ -6,6 +6,7 @@ import {
   MAX_PARTICIPANTS_PER_ROOM,
   MAX_TIMER_SECONDS,
   MIN_TIMER_SECONDS,
+  PHASE,
   ROOM_KIND,
 } from '@sprintkit/shared'
 import {
@@ -68,7 +69,7 @@ export function createRoom(input: CreateRoomInput): PokerRoom {
     bannedTokens: [],
     deck: input.deck,
     cards: [...input.cards],
-    phase: 'voting',
+    phase: PHASE.voting,
     round: 1,
     facilitatorId: facilitator.id,
     participants: { [facilitator.id]: facilitator },
@@ -170,7 +171,7 @@ export function castVote<Kind extends Room>(
 ): RuleResult<Kind> {
   if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
   if (!room.participants[participantId]) return { ok: false, error: ERROR_CODE.forbidden }
-  if (room.phase !== 'voting') return { ok: false, error: ERROR_CODE.invalidPhase }
+  if (room.phase !== PHASE.voting) return { ok: false, error: ERROR_CODE.invalidPhase }
 
   if (card === null) {
     const { [participantId]: _removed, ...remainingVotes } = room.votes
@@ -186,8 +187,8 @@ export function revealRound<Kind extends Room>(
 ): RuleResult<Kind> {
   if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
   if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
-  if (room.phase !== 'voting') return { ok: false, error: ERROR_CODE.invalidPhase }
-  return { ok: true, value: { ...room, phase: 'revealed', timer: null } }
+  if (room.phase !== PHASE.voting) return { ok: false, error: ERROR_CODE.invalidPhase }
+  return { ok: true, value: { ...room, phase: PHASE.revealed, timer: null } }
 }
 
 // Allowed in any phase so the facilitator can also discard a round that is still open.
@@ -205,7 +206,7 @@ export function resetRound<Kind extends Room>(room: Kind, participantId: string)
     value: {
       ...room,
       participants,
-      phase: 'voting',
+      phase: PHASE.voting,
       votes: {},
       timer: null,
       round: room.round + 1,
@@ -222,7 +223,7 @@ export function startTimer<Kind extends Room>(
 ): RuleResult<Kind> {
   if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
   // A poker round only times the voting; a retrospective timer runs in either stage.
-  if (isPokerRoom(room) && room.phase !== 'voting')
+  if (isPokerRoom(room) && room.phase !== PHASE.voting)
     return { ok: false, error: ERROR_CODE.invalidPhase }
   if (!Number.isInteger(seconds) || seconds < MIN_TIMER_SECONDS || seconds > MAX_TIMER_SECONDS) {
     return { ok: false, error: ERROR_CODE.invalidPayload }
