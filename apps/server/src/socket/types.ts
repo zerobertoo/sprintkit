@@ -31,7 +31,6 @@ export interface SocketDependencies {
   timers: TimerScheduler
   logger: FastifyBaseLogger
   now: () => number
-  // How long votes stay on the server after a reveal, for the 3-2-1 on the clients; zero releases them at once.
   revealHoldMs: number
   newRoomId: () => string
   newParticipantId: () => string

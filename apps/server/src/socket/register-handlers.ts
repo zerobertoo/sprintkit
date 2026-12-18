@@ -19,6 +19,7 @@ import {
   type Room,
   type RuleResult,
   regenerateAvatar,
+  releaseRevealIfDue,
   removeParticipant,
   removeRetroColumn,
   renameRetroColumn,
@@ -141,7 +142,11 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
   async function releaseHeldVotes(roomId: string): Promise<void> {
     await mutex.run(roomId, async () => {
       const room = await store.get(roomId)
-      if (room) await broadcastRoomState(io, room, now)
+      if (!room) return
+      const released = releaseRevealIfDue(room, now())
+      if (released !== room) await store.save(released)
+      // Still held when the wake-up fired early: publishing schedules the next one.
+      await publish(released)
     })
   }
 

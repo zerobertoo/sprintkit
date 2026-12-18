@@ -258,7 +258,7 @@ function TableCenter({
           }`}
         >
           {isFacilitator &&
-            (hasPhase(view, PHASE.revealed) ? (
+            (!hasPhase(view, PHASE.voting) ? (
               <Button
                 variant="primary"
                 onClick={onReset}
@@ -273,7 +273,7 @@ function TableCenter({
               <Button
                 variant="primary"
                 onClick={onReveal}
-                disabled={nobodyVoted || hasPhase(view, PHASE.revealing)}
+                disabled={nobodyVoted}
                 title={nobodyVoted ? copy.room.waitingForVotes : copy.room.revealShortcut}
                 aria-keyshortcuts="R"
               >

@@ -3,7 +3,6 @@ import { setRetroStage } from './retro-rules.ts'
 import { createRoom, joinRoom } from './room-rules.ts'
 import type { PokerRoom, Room, RuleResult } from './types.ts'
 
-// Most tests care about the state after a reveal, not the countdown, so the votes are released at once.
 export const NO_REVEAL_HOLD = { now: 0, holdMs: 0 }
 
 export function expectOk<Value>(result: RuleResult<Value>): Value {

@@ -15,7 +15,7 @@ export function facilitatorShortcutFor(
 ): FacilitatorShortcut | undefined {
   const lowerKey = key.toLowerCase()
   if (lowerKey === 'r' && phase === PHASE.voting && canReveal) return 'reveal'
-  if (lowerKey === 'n' && phase === PHASE.revealed) return 'reset'
+  if (lowerKey === 'n' && phase !== PHASE.voting) return 'reset'
   return undefined
 }
 

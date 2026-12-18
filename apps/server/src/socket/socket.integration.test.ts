@@ -446,3 +446,42 @@ describe('the reveal countdown', () => {
     expect(await ana.vote('5')).toEqual({ ok: false, error: 'INVALID_PHASE' })
   })
 })
+
+describe('the reveal release', () => {
+  it('waits for the server clock instead of releasing early', async () => {
+    let time = 1_000_000
+    const { connectClient, runMaintenance } = await startServer({
+      revealHoldMs: 150,
+      now: () => time,
+    })
+    const ana = await connectClient()
+    await ana.createRoom('Ana')
+    await ana.vote('13')
+    await ana.reveal()
+    await vi.waitFor(() => expect(ana.latest.phase).toBe(PHASE.revealing))
+
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(ana.latest.phase).toBe(PHASE.revealing)
+
+    time += 150
+    await vi.waitFor(() => expect(ana.latest.phase).toBe(PHASE.revealed), { timeout: 2000 })
+    void runMaintenance
+  })
+
+  it('releases through maintenance when the wake-up was lost', async () => {
+    let time = 1_000_000
+    const { connectClient, runMaintenance } = await startServer({
+      revealHoldMs: 60_000,
+      now: () => time,
+    })
+    const ana = await connectClient()
+    await ana.createRoom('Ana')
+    await ana.vote('13')
+    await ana.reveal()
+    await vi.waitFor(() => expect(ana.latest.phase).toBe(PHASE.revealing))
+
+    time += 60_000
+    await runMaintenance()
+    await vi.waitFor(() => expect(ana.latest.phase).toBe(PHASE.revealed))
+  })
+})

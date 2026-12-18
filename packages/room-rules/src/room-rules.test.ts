@@ -16,6 +16,7 @@ import {
   joinRoom,
   promoteFacilitatorIfAbsent,
   pruneAbsentParticipants,
+  releaseRevealIfDue,
   resetRound,
   revealRound,
   startTimer,
@@ -220,6 +221,14 @@ describe('revealRound and resetRound', () => {
       error: 'INVALID_PHASE',
     })
     expect(expectOk(resetRound(held, 'p1'))).toMatchObject({ phase: 'voting', revealsAt: null })
+  })
+
+  it('releases the held votes only once the hold has passed', () => {
+    const held = expectOk(revealRound(buildRoom(), 'p1', { now: 5000, holdMs: 2400 }))
+    expect(releaseRevealIfDue(held, 7399)).toBe(held)
+    expect(releaseRevealIfDue(held, 7400)).toMatchObject({ phase: 'revealed', revealsAt: null })
+    const open = expectOk(revealRound(buildRoom(), 'p1', NO_REVEAL_HOLD))
+    expect(releaseRevealIfDue(open, 9000)).toBe(open)
   })
 
   it('rejects revealing twice', () => {

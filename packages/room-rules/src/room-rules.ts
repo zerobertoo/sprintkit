@@ -195,6 +195,12 @@ export function revealRound<Kind extends Room>(
   return { ok: true, value: { ...room, phase: PHASE.revealed, revealsAt, timer: null } }
 }
 
+// A wake-up can fire a millisecond early; then nothing changes and the caller reschedules.
+export function releaseRevealIfDue<Kind extends Room>(room: Kind, now: number): Kind {
+  if (!isPokerRoom(room) || room.revealsAt === null || now < room.revealsAt) return room
+  return { ...room, revealsAt: null }
+}
+
 // Allowed in any phase so the facilitator can also discard a round that is still open.
 export function resetRound<Kind extends Room>(room: Kind, participantId: string): RuleResult<Kind> {
   if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }

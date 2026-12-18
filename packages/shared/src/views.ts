@@ -109,11 +109,9 @@ export const REVEAL_COUNTDOWN_MS = REVEAL_COUNTDOWN_STEPS * REVEAL_COUNTDOWN_STE
 
 export interface RevealCountdownView {
   endsAt: number
-  // The server clock when this view was built, so every client can correct its own.
   serverNow: number
 }
 
-// The 3-2-1: nobody gets a vote or a result until it ends, whatever their motion setting.
 export interface RevealingRoomView extends PokerRoomViewBase {
   phase: typeof PHASE.revealing
   reveal: RevealCountdownView
