@@ -73,10 +73,6 @@ function TableWithCard({
   )
 }
 
-export function EmptyTableIllustration({ className }: IllustrationProps) {
-  return <TableWithCard className={className} />
-}
-
 export function RoomNotFoundIllustration({ className }: IllustrationProps) {
   return (
     <TableWithCard className={className}>

@@ -44,6 +44,9 @@
   --table-edge: #b2ceae;
   --table-ring: #b4d1b6;
   --table-line: rgb(255 255 255 / 0.5);
+  --on-table-muted: #3f483e;
+  --on-table-primary: #1f5242;
+  --on-table-olive: #434d22;
   --table-rail-top: #8d7053;
   --table-rail: #6f5640;
   --table-rail-bottom: #54412f;
@@ -88,6 +91,9 @@
   --table-edge: #121d16;
   --table-ring: #2c3b31;
   --table-line: rgb(233 236 223 / 0.12);
+  --on-table-muted: #9d9c94;
+  --on-table-primary: #7fae95;
+  --on-table-olive: #969e66;
   --table-rail-top: #4d3c2c;
   --table-rail: #3a2d21;
   --table-rail-bottom: #291f17;
@@ -118,6 +124,9 @@
   --color-border-strong: var(--border-strong);
   --color-table: var(--table);
   --color-table-ring: var(--table-ring);
+  --color-on-table-muted: var(--on-table-muted);
+  --color-on-table-primary: var(--on-table-primary);
+  --color-on-table-olive: var(--on-table-olive);
   --color-olive: var(--olive);
   --color-olive-foreground: var(--olive-foreground);
   --color-danger: var(--danger);

@@ -12,6 +12,7 @@ import { RetroRoomScreen } from '../components/retro/retro-room-screen.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
 import { useCopy } from '../hooks/use-copy.ts'
+import { useFacilitatorShortcuts } from '../hooks/use-facilitator-shortcuts.ts'
 import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
 import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
 import { findExtremeCards } from '../lib/round.ts'
@@ -120,51 +121,36 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
     }
   }
 
-  const phaseLabel =
-    countdown !== null
-      ? copy.room.phase.revealing
-      : view.phase === 'revealed'
-        ? copy.room.phase.revealed
-        : copy.room.phase.voting
-  const connectedCount = view.participants.filter((participant) => participant.connected).length
   const extremes = revealedView ? findExtremeCards(view.cards, revealedView.votes) : null
+  const isFacilitator = view.viewerId === view.facilitatorId
+  const nobodyVoted = view.participants.every((participant) => !participant.hasVoted)
+  useFacilitatorShortcuts(
+    isFacilitator && countdown === null,
+    view.phase,
+    !nobodyVoted,
+    () => void reveal(),
+    () => void reset(),
+  )
 
   return (
     <div className="flex min-h-svh flex-col">
       <PageHeader
-        round={view.round}
         copyState={copyState}
         onCopyLink={() => void copyRoomLink()}
         compact
+        markOnlyOnPhones
       />
+      {!online && (
+        <p
+          role="status"
+          className="fixed top-16 left-1/2 z-40 max-w-[calc(100vw-3rem)] -translate-x-1/2 rounded-md border border-border-strong bg-surface px-4 py-2 text-[0.8125rem] shadow-small-card"
+        >
+          {copy.room.offline}
+        </p>
+      )}
       <main className="page-width flex flex-1 flex-col">
-        {!online && (
-          <p
-            role="status"
-            className="mt-4 rounded-md border border-border-strong bg-surface px-4 py-2 text-[0.8125rem]"
-          >
-            {copy.room.offline}
-          </p>
-        )}
-        <div className="flex flex-wrap items-end justify-between gap-4 pt-4 min-[800px]:pt-5">
-          <div>
-            <p className="font-mono text-xs text-muted-foreground">
-              {copy.room.atTheTable(connectedCount)}
-            </p>
-            <h1 className="mt-1 font-serif text-3xl leading-tight">{copy.room.title}</h1>
-          </div>
-          <span
-            className="inline-flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-[0.8125rem] text-primary"
-            aria-live="polite"
-          >
-            <span
-              className={`size-1.5 rounded-full bg-primary ${view.phase === 'voting' ? 'pulse-dot' : ''}`}
-              aria-hidden="true"
-            />
-            {phaseLabel}
-          </span>
-        </div>
-        <div className="my-auto grid items-center gap-6 py-2 min-[800px]:grid-cols-[minmax(0,1fr)_15rem]">
+        <h1 className="sr-only">{copy.room.title}</h1>
+        <div className="flex flex-1 flex-col gap-6 pt-6 min-[800px]:pt-[clamp(1.5rem,7svh,5rem)] pb-8">
           <RoomTable
             view={view}
             revealed={revealed}
@@ -190,7 +176,6 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
           onVote={(card) => void vote(card)}
         />
       </main>
-      <PageFooter backToHome compact hideWhenShort />
       <RoundEasterEggOverlay
         easterEgg={easterEgg}
         round={view.round}

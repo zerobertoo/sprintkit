@@ -6,7 +6,7 @@ interface StableLabelProps {
 // Every label occupies the same cell, so the control is as wide as the longest one and never resizes when the text changes.
 export function StableLabel({ labels, current }: StableLabelProps) {
   return (
-    <span className="inline-grid">
+    <span className="inline-grid justify-items-center">
       {labels.map((label) => (
         <span
           key={label}

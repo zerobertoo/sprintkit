@@ -93,7 +93,7 @@ export function TimerPicker({ running, onStart, onStop }: TimerPickerProps) {
   return (
     <div className="relative inline-flex">
       <Button
-        variant="outline"
+        variant="ghost"
         aria-expanded={running ? undefined : open}
         onClick={running ? onStop : () => setOpen(!open)}
       >

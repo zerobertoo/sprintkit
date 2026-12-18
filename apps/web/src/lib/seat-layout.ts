@@ -2,7 +2,7 @@ export type SeatSide = 'top' | 'bottom' | 'left' | 'right'
 
 export type SeatsBySide = Record<SeatSide, number[]>
 
-// The widest room column (about 936px at 1200px page width minus the results panel) fits 18 compact seats.
+// The room column (up to 1152px at the 1200px page width) fits 18 compact seats.
 export const MAX_SEATS_AROUND_TABLE_ON_DESKTOP = 18
 
 export const COMPACT_SEATS_FROM = 9
@@ -16,8 +16,6 @@ export const NARROW_TABLE_MIN_WIDTH = 26 * 16
 // Wide enough for the table's title and its controls to sit side by side.
 export const WIDE_TABLE_MIN_WIDTH = 44 * 16
 const TABLE_COLUMN_GAP = 16
-// Results column (15rem) plus the grid gap (1.5rem) beside the table on screens from 800px.
-export const RESULTS_COLUMN_WIDTH = 15 * 16 + 24
 
 /**
  * Splits seats around the table: the ends grow with the crowd (up to 4 each) and the rest is

@@ -1,11 +1,12 @@
 import type { ParticipantView } from '@sprintkit/shared'
-import { Check, Crown, Shuffle, UserX, WifiOff } from 'lucide-react'
+import { Check, Shuffle, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
 import type { SeatSide } from '../../lib/seat-layout.ts'
 import { Avatar } from '../ui/avatar.tsx'
 import { PlayingCard } from './playing-card.tsx'
+import { SeatMenu } from './seat-menu.tsx'
 
 export type ExtremeKind = 'lowest' | 'highest' | null
 
@@ -15,9 +16,6 @@ const SIDE_LAYOUT: Record<SeatSide, string> = {
   left: 'flex-row-reverse',
   right: 'flex-row',
 }
-
-const SEAT_ACTION_CLASSES =
-  'inline-flex size-11 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground'
 
 interface SeatProps {
   participant: ParticipantView
@@ -139,6 +137,15 @@ export function Seat({
     </div>
   )
 
+  const avatar = (
+    <Avatar
+      seed={participant.avatarSeed}
+      size="medium"
+      dimmed={!participant.connected}
+      className={onRegenerateAvatar ? 'transition-transform group-hover:scale-105' : undefined}
+    />
+  )
+
   return (
     <motion.div
       className={`seat flex items-center gap-2 text-center ${SIDE_LAYOUT[side]}`}
@@ -158,18 +165,21 @@ export function Seat({
               title={copy.seat.newFaceHint}
               className="group relative size-11 cursor-pointer rounded-full"
             >
-              <Avatar
-                seed={participant.avatarSeed}
-                size="medium"
-                dimmed={!participant.connected}
-                className="transition-transform group-hover:scale-105"
-              />
+              {avatar}
               <span className="absolute -bottom-1 -left-1 grid size-5 place-items-center rounded-full border-2 border-background bg-surface text-muted-foreground group-hover:text-foreground">
                 <Shuffle className="size-2.5" aria-hidden="true" />
               </span>
             </button>
+          ) : onMakeFacilitator || onRemove ? (
+            <SeatMenu
+              participantName={participant.name}
+              onMakeFacilitator={onMakeFacilitator}
+              onRemove={onRemove}
+            >
+              {avatar}
+            </SeatMenu>
           ) : (
-            <Avatar seed={participant.avatarSeed} size="medium" dimmed={!participant.connected} />
+            avatar
           )}
           {participant.hasVoted && (
             <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground">
@@ -177,47 +187,25 @@ export function Seat({
             </span>
           )}
         </div>
-        <span className="mt-1 max-w-full truncate text-[0.8125rem] font-medium">
-          {participant.name}
+        <span className="mt-1 flex max-w-full items-baseline justify-center gap-1 text-[0.8125rem] font-medium">
+          <span className="truncate" title={participant.name}>
+            {participant.name}
+          </span>
           {isViewer && (
-            <span className="font-normal text-muted-foreground"> ({copy.seat.you})</span>
+            <span className="shrink-0 font-normal text-on-table-muted">({copy.seat.you})</span>
           )}
         </span>
         <span
-          className={`flex items-center gap-1 font-mono text-xs ${
-            participant.connected && participant.hasVoted ? 'text-primary' : 'text-muted-foreground'
+          className={`flex items-center gap-1 text-xs ${
+            participant.connected && participant.hasVoted
+              ? 'text-on-table-primary'
+              : 'text-on-table-muted'
           }`}
         >
           {!participant.connected && <WifiOff className="size-3" aria-hidden="true" />}
           {statusOf(participant, copy)}
         </span>
-        {tag && <span className="font-mono text-xs text-olive">{tag}</span>}
-        {(onMakeFacilitator || onRemove) && (
-          <div className="seat-actions flex items-center">
-            {onMakeFacilitator && (
-              <button
-                type="button"
-                onClick={onMakeFacilitator}
-                aria-label={copy.seat.makeFacilitatorFor(participant.name)}
-                title={copy.seat.makeFacilitator}
-                className={SEAT_ACTION_CLASSES}
-              >
-                <Crown className="size-3.5" aria-hidden="true" />
-              </button>
-            )}
-            {onRemove && (
-              <button
-                type="button"
-                onClick={onRemove}
-                aria-label={copy.seat.removeFor(participant.name)}
-                title={copy.seat.remove}
-                className={SEAT_ACTION_CLASSES}
-              >
-                <UserX className="size-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        )}
+        {tag && <span className="text-xs font-medium text-on-table-olive">{tag}</span>}
         {revealed && vote && <span className="sr-only">{`${participant.name}: ${vote}`}</span>}
       </div>
     </motion.div>

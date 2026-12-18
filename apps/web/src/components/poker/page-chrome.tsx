@@ -32,19 +32,20 @@ function ThemeToggle() {
 }
 
 interface PageHeaderProps {
-  round?: number
   copyState?: 'idle' | 'copied' | 'failed'
   onCopyLink?: () => void
   actions?: ReactNode
   compact?: boolean
+  // Drops the wordmark on phones so the header's controls fit on one line.
+  markOnlyOnPhones?: boolean
 }
 
 export function PageHeader({
-  round,
   copyState = 'idle',
   onCopyLink,
   actions,
   compact = false,
+  markOnlyOnPhones = false,
 }: PageHeaderProps) {
   const copy = useCopy()
   const copyLabel =
@@ -68,13 +69,12 @@ export function PageHeader({
             aria-label={copy.brandLabel}
           >
             <BrandMark className="size-8" />
-            <span className="font-serif text-[1.625rem] leading-none">{copy.brand}</span>
-          </Link>
-          {round !== undefined && (
-            <span className="whitespace-nowrap border-l border-border pl-4 font-mono text-xs text-muted-foreground">
-              {copy.header.round} {String(round).padStart(2, '0')}
+            <span
+              className={`font-serif text-[1.625rem] leading-none ${markOnlyOnPhones ? 'max-[479px]:sr-only' : ''}`}
+            >
+              {copy.brand}
             </span>
-          )}
+          </Link>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {actions}
