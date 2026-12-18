@@ -25,7 +25,7 @@ export function LanguageSwitcher() {
             aria-label={FULL_NAMES[option]}
             title={FULL_NAMES[option]}
             onClick={() => setLanguage(option)}
-            className={`min-h-9 min-w-11 cursor-pointer rounded-sm px-2 font-mono text-xs transition-colors ${
+            className={`min-h-11 min-w-11 cursor-pointer rounded-sm px-2 font-mono text-xs transition-colors ${
               selected
                 ? 'bg-primary font-medium text-primary-foreground'
                 : 'text-foreground hover:bg-accent'

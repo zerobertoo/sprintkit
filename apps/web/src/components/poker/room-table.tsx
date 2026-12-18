@@ -8,7 +8,6 @@ import type { ExtremeCards } from '../../lib/round.ts'
 import {
   COMPACT_SEATS_FROM,
   MAX_SEATS_AROUND_TABLE_ON_DESKTOP,
-  RESULTS_COLUMN_WIDTH,
   requiredTableLayoutWidth,
   type SeatSide,
   seatsBySide,
@@ -64,6 +63,31 @@ function extremeKindOf(vote: string | undefined, extremes: ExtremeCards | null):
   return null
 }
 
+function CountdownOverlay({ countdown }: { countdown: number }) {
+  const reduced = useReducedMotion()
+  return (
+    <div className="absolute inset-0 grid place-items-center">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={countdown}
+          className="font-serif text-7xl leading-none text-primary"
+          initial={{ opacity: 0, scale: reduced ? 1 : 0.6 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: reduced ? 1 : 1.15 }}
+          transition={{ duration: 0.15 }}
+          role="status"
+        >
+          {countdown}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  )
+}
+
+/**
+ * The middle of the table. It keeps the same slots in every state (title, status line, timer, actions),
+ * and the 3-2-1 countdown sits over it, so nothing around the table moves when the round changes.
+ */
 function TableCenter({
   view,
   revealed,
@@ -80,103 +104,120 @@ function TableCenter({
   'extremes' | 'onTransferFacilitator' | 'onRemoveParticipant' | 'onRegenerateAvatar'
 > & { horizontal: boolean }) {
   const copy = useCopy()
-  const reduced = useReducedMotion()
   const isFacilitator = view.viewerId === view.facilitatorId
   const connectedCount = view.participants.filter((participant) => participant.connected).length
   const votedCount = view.participants.filter(
     (participant) => participant.connected && participant.hasVoted,
   ).length
   const nobodyVoted = view.participants.every((participant) => !participant.hasVoted)
+  const everyoneVoted = connectedCount > 0 && votedCount === connectedCount
+  const counting = countdown !== null
 
-  if (countdown !== null) {
-    return (
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={countdown}
-          className="font-serif text-7xl leading-none text-primary"
-          initial={{ opacity: 0, scale: reduced ? 1 : 0.6 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: reduced ? 1 : 1.15 }}
-          transition={{ duration: 0.15 }}
-          role="status"
-        >
-          {countdown}
-        </motion.div>
-      </AnimatePresence>
-    )
-  }
+  const title = revealed
+    ? consensus
+      ? copy.room.consensus
+      : copy.room.divergence
+    : isFacilitator && everyoneVoted
+      ? copy.room.tableTitleAllVoted
+      : view.viewerVote !== null
+        ? copy.room.tableTitleVoted
+        : copy.room.tableTitleVoting
 
   return (
-    <div className={`z-10 flex items-center ${horizontal ? 'gap-10' : 'flex-col gap-3'}`}>
-      <div className="flex flex-col items-center text-center">
-        <h2 className="font-serif text-2xl leading-tight">
-          {revealed ? (
-            consensus ? (
-              <span className="text-primary">{copy.room.consensus}</span>
+    <div className="relative z-20">
+      <div
+        className={`flex items-center ${horizontal ? 'gap-10' : 'flex-col gap-2'} ${counting ? 'invisible' : ''}`}
+        aria-hidden={counting}
+      >
+        <div className="flex flex-col items-center text-center">
+          <h2
+            className={`font-serif text-2xl leading-tight ${revealed && consensus ? 'text-on-table-primary' : ''}`}
+          >
+            {title}
+          </h2>
+          <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-on-table-muted">
+            <span>
+              {copy.header.round} {String(view.round).padStart(2, '0')}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="font-medium text-on-table-primary" aria-live="polite">
+              {revealed ? copy.room.phase.revealed : copy.room.phase.voting}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1">
+              <Users className="size-3.5" aria-hidden="true" />
+              {copy.room.votedCount(votedCount, connectedCount)}
+            </span>
+          </p>
+          <div className="mt-2 flex h-[1.875rem] items-center">
+            {view.timer && <TimerDisplay timer={view.timer} />}
+          </div>
+        </div>
+        <div
+          className={`flex flex-col items-center justify-center gap-2 ${horizontal ? 'min-h-24 min-w-[15rem]' : 'min-h-24'}`}
+        >
+          {isFacilitator ? (
+            view.phase === 'revealed' ? (
+              <Button
+                variant="primary"
+                onClick={onReset}
+                title={copy.room.newRoundShortcut}
+                aria-keyshortcuts="N"
+              >
+                <RotateCcw className="size-4" aria-hidden="true" />
+                {copy.room.newRound}
+              </Button>
             ) : (
-              copy.room.divergence
+              <Button
+                variant="primary"
+                onClick={onReveal}
+                disabled={nobodyVoted}
+                title={copy.room.revealShortcut}
+                aria-keyshortcuts="R"
+              >
+                <Eye className="size-4" aria-hidden="true" />
+                {nobodyVoted ? copy.room.waitingForVotes : copy.room.reveal}
+              </Button>
             )
           ) : (
-            copy.room.tableTitleVoting
+            <p className="text-[0.8125rem] text-on-table-muted">
+              {copy.room.waitingForFacilitator}
+            </p>
           )}
-        </h2>
-        <p
-          className="mt-1 flex items-center justify-center gap-2 font-mono text-xs text-muted-foreground"
-          aria-live="polite"
-        >
-          <Users className="size-3.5" aria-hidden="true" />
-          {copy.room.votedCount(votedCount, connectedCount)}
-        </p>
-        <div className="mt-3 flex h-[1.875rem] items-center">
-          {view.timer && <TimerDisplay timer={view.timer} />}
+          <div className="flex flex-wrap items-center justify-center gap-1">
+            {isFacilitator && view.phase === 'voting' && (
+              <TimerPicker
+                running={view.timer !== null}
+                onStart={onStartTimer}
+                onStop={onStopTimer}
+              />
+            )}
+            {isFacilitator ? (
+              <button
+                type="button"
+                onClick={() => onSetLocked(!view.locked)}
+                aria-pressed={view.locked}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-[0.8125rem] font-medium text-foreground hover:bg-accent"
+              >
+                {view.locked ? (
+                  <LockOpen className="size-4" aria-hidden="true" />
+                ) : (
+                  <Lock className="size-4" aria-hidden="true" />
+                )}
+                {view.locked ? copy.lock.unlock : copy.lock.lock}
+              </button>
+            ) : (
+              view.locked && (
+                <p className="flex items-center gap-2 text-xs text-on-table-muted">
+                  <Lock className="size-3.5" aria-hidden="true" />
+                  {copy.lock.lockedNote}
+                </p>
+              )
+            )}
+          </div>
         </div>
       </div>
-      <div
-        className={`flex flex-wrap items-center justify-center gap-2 ${horizontal ? 'min-h-24 max-w-[24rem] content-center' : ''}`}
-      >
-        {isFacilitator && view.phase === 'voting' && (
-          <TimerPicker running={view.timer !== null} onStart={onStartTimer} onStop={onStopTimer} />
-        )}
-        {isFacilitator ? (
-          view.phase === 'revealed' ? (
-            <Button variant="primary" onClick={onReset}>
-              <RotateCcw className="size-4" aria-hidden="true" />
-              {copy.room.newRound}
-            </Button>
-          ) : (
-            <Button variant="primary" onClick={onReveal} disabled={nobodyVoted}>
-              <Eye className="size-4" aria-hidden="true" />
-              {nobodyVoted ? copy.room.waitingForVotes : copy.room.reveal}
-            </Button>
-          )
-        ) : (
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {copy.room.waitingForFacilitator}
-          </p>
-        )}
-        {isFacilitator ? (
-          <button
-            type="button"
-            onClick={() => onSetLocked(!view.locked)}
-            aria-pressed={view.locked}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-[0.8125rem] text-muted-foreground hover:bg-accent hover:text-foreground"
-          >
-            {view.locked ? (
-              <LockOpen className="size-4" aria-hidden="true" />
-            ) : (
-              <Lock className="size-4" aria-hidden="true" />
-            )}
-            {view.locked ? copy.lock.unlock : copy.lock.lock}
-          </button>
-        ) : (
-          view.locked && (
-            <p className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-              <Lock className="size-3.5" aria-hidden="true" />
-              {copy.lock.lockedNote}
-            </p>
-          )
-        )}
-      </div>
+      {counting && <CountdownOverlay countdown={countdown} />}
     </div>
   )
 }
@@ -271,19 +312,19 @@ export function RoomTable({
     return (
       <div ref={measureRef} className="w-full">
         <div
-          className={`table-surface relative rounded-[2rem] px-4 ${narrow ? 'py-8' : 'py-4'} ${ringClasses}`}
+          className={`table-surface relative rounded-[2rem] px-3 ${narrow ? 'py-5' : 'py-4'} ${ringClasses}`}
         >
-          <div className={`relative z-20 flex justify-center pb-8`}>{center}</div>
+          <div className="relative z-20 flex justify-center pb-4">{center}</div>
           <ul
             className={`relative z-10 m-0 grid justify-items-center gap-x-2 p-0 ${
               narrow
-                ? 'grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-y-6'
-                : 'grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-y-3'
+                ? 'grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-y-3'
+                : 'grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-y-3'
             }`}
           >
             {viewerFirst.map((participant, index) => (
               <li key={participant.id} className="list-none">
-                {renderSeat(participant, index, narrow ? 'bottom' : 'right')}
+                {renderSeat(participant, index, 'bottom', true)}
               </li>
             ))}
           </ul>
@@ -306,33 +347,22 @@ export function RoomTable({
     </ul>
   )
 
-  const requiredWidth = requiredTableLayoutWidth(
-    sides,
-    compact,
-    wideTable ? WIDE_TABLE_MIN_WIDTH : undefined,
-  )
-  // Pushes the table right, as far as the spare width allows, so it sits at the page centre despite the results column.
-  const centeringOffset =
-    narrow || layoutWidth === null
-      ? 0
-      : Math.min(RESULTS_COLUMN_WIDTH, Math.max(0, layoutWidth - requiredWidth))
-
+  // The center comes first in the document so the facilitator reaches "Reveal" before the seats;
+  // the grid areas keep it in the middle on screen.
   return (
     <div ref={measureRef} className="w-full">
-      <div style={{ paddingLeft: centeringOffset }}>
-        <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] items-center justify-center gap-x-4 gap-y-3">
-          {renderSide('top', 'col-start-2 items-end justify-evenly')}
-          {renderSide('left', 'col-start-1 row-start-2 flex-col items-end justify-center')}
-          <div
-            className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${
-              sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
-            }`}
-          >
-            {center}
-          </div>
-          {renderSide('right', 'col-start-3 row-start-2 flex-col items-start justify-center')}
-          {renderSide('bottom', 'col-start-2 row-start-3 items-start justify-evenly')}
+      <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] items-center justify-center gap-x-4 gap-y-3">
+        <div
+          className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${
+            sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
+          }`}
+        >
+          {center}
         </div>
+        {renderSide('top', 'col-start-2 row-start-1 items-end justify-evenly')}
+        {renderSide('left', 'col-start-1 row-start-2 flex-col items-end justify-center')}
+        {renderSide('right', 'col-start-3 row-start-2 flex-col items-start justify-center')}
+        {renderSide('bottom', 'col-start-2 row-start-3 items-start justify-evenly')}
       </div>
     </div>
   )

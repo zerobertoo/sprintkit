@@ -154,7 +154,7 @@ function UnanimousScene({ card, voters }: { card: string; voters: number }) {
       <div className="relative z-10 mt-10 flex flex-col items-center gap-3 px-4 text-center">
         <Title text={copy.easterEgg.unanimousTitle} tone="unanimous" delay={1} />
         <motion.p
-          className="font-mono text-sm text-muted-foreground"
+          className="text-sm text-muted-foreground"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.7, duration: 0.4 }}
@@ -206,7 +206,7 @@ function NobodyKnowsScene() {
           {'¯\\_(ツ)_/¯'}
         </motion.p>
         <motion.p
-          className="font-mono text-sm text-muted-foreground"
+          className="text-sm text-muted-foreground"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1.8, duration: 0.4 }}

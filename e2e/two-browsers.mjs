@@ -23,8 +23,8 @@ try {
   await guest.goto(host.url())
   await guest.getByLabel('Seu nome').fill('Bia')
   await guest.getByRole('button', { name: 'Entrar na sala' }).click()
-  await guest.getByText('2 na mesa').waitFor()
-  await host.getByText('2 at the table').waitFor()
+  await guest.getByText('0/2 votaram').waitFor()
+  await host.getByText('0/2 voted').waitFor()
 
   check(
     'only the facilitator sees the reveal button',
@@ -73,7 +73,9 @@ try {
   check('everyone sees the results after the reveal', true)
 
   await host.locator('.seat').filter({ hasText: 'Bia' }).hover()
-  await host.getByRole('button', { name: 'Make Bia the facilitator' }).click()
+  await host.getByRole('button', { name: 'Options for Bia' }).click()
+  await host.getByRole('button', { name: 'Make facilitator' }).click()
+  await host.getByRole('button', { name: 'Confirm' }).click()
   await guest.getByRole('button', { name: 'Nova rodada' }).waitFor({ timeout: 5000 })
   check('handing over the room gives Bia the round controls', true)
   await host.getByText('Waiting for the facilitator').waitFor({ timeout: 5000 })
