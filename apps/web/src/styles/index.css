@@ -194,13 +194,28 @@
     animation: ambient-breathe 4s ease-in-out infinite;
   }
 
+  /* The ring is a still shadow on a pseudo-element whose opacity pulses, so the pulse never repaints. */
   .seat-waiting {
-    animation:
-      ambient-breathe 4s ease-in-out infinite,
-      seat-waiting 2.4s ease-in-out infinite;
+    position: relative;
+  }
+
+  .seat-waiting::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 35%, transparent);
+    opacity: 0;
+    animation: seat-waiting 2.4s ease-in-out infinite;
+    animation-delay: inherit;
   }
 
   /* The light on the felt follows the mood; only opacity changes, so nothing moves. */
+  .table-surface[data-ambient='true']::after {
+    transition: opacity 1.2s ease;
+  }
+
   .table-surface[data-ambient='true'][data-mood='gathering']::after,
   .table-surface[data-ambient='true'][data-mood='allVoted']::after {
     opacity: 0.5;
@@ -231,12 +246,8 @@
 }
 
 @keyframes seat-waiting {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
   50% {
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 35%, transparent);
+    opacity: 1;
   }
 }
 
@@ -251,7 +262,7 @@
 @media (prefers-reduced-motion: reduce) {
   *:not(.ambient-breathe),
   *:not(.table-surface[data-ambient='true'])::before,
-  *:not(.table-surface[data-ambient='true'])::after {
+  *:not(.table-surface[data-ambient='true']):not(.seat-waiting)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
