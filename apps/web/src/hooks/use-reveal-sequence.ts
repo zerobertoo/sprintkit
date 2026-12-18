@@ -1,4 +1,4 @@
-import type { Phase } from '@sprintkit/shared'
+import { PHASE, type Phase } from '@sprintkit/shared'
 import { useEffect, useRef, useState } from 'react'
 
 const COUNTDOWN_STEP_MS = 800
@@ -8,19 +8,19 @@ const COUNTDOWN_START = 3
 // Joining a room that is already revealed shows the cards immediately, with no countdown.
 export function useRevealSequence(phase: Phase, round: number, reducedMotion: boolean) {
   const [countdown, setCountdown] = useState<number | null>(null)
-  const [revealed, setRevealed] = useState(phase === 'revealed')
+  const [revealed, setRevealed] = useState(phase === PHASE.revealed)
   const previous = useRef({ phase, round })
 
   useEffect(() => {
     const before = previous.current
     previous.current = { phase, round }
 
-    if (phase === 'voting') {
+    if (phase === PHASE.voting) {
       setRevealed(false)
       setCountdown(null)
       return
     }
-    if (before.phase === 'revealed' && before.round === round) return
+    if (before.phase === PHASE.revealed && before.round === round) return
     if (reducedMotion) {
       setRevealed(true)
       return

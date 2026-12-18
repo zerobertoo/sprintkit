@@ -1,4 +1,11 @@
-import type { Deck, ErrorCode, Phase, ReactionKind, SignalKind } from '@sprintkit/shared'
+import {
+  type Deck,
+  type ErrorCode,
+  PHASE,
+  type Phase,
+  type ReactionKind,
+  type SignalKind,
+} from '@sprintkit/shared'
 import { motion } from 'motion/react'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
@@ -57,7 +64,7 @@ export function DeckStrip({
   const narrow = useNarrowScreen()
   const sectionRef = useRef<HTMLElement>(null)
   const [reopened, setReopened] = useState(false)
-  const open = phase === 'voting'
+  const open = phase === PHASE.voting
   // On a phone a cast vote folds the deck, so the table gets the screen back; "Change vote" opens it again.
   const folded = open && narrow && selected !== null && !reopened
   useVoteShortcuts(cards, selected, open, onVote)

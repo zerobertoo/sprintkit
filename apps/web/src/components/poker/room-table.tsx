@@ -1,4 +1,4 @@
-import type { PokerRoomView } from '@sprintkit/shared'
+import { hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
 import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
@@ -177,7 +177,7 @@ function TableCenter({
     (participant) => participant.connected && participant.hasVoted,
   ).length
   const nobodyVoted = view.participants.every((participant) => !participant.hasVoted)
-  const everyoneVoted = connectedCount > 0 && votedCount === connectedCount
+  const everyoneVoted = tableMoodOf(view) === TABLE_MOOD.allVoted
   const counting = countdown !== null
   const signalSummary = signalSummaryText(summarizeSignals(view.participants), copy)
   const facilitatorName =
@@ -227,7 +227,7 @@ function TableCenter({
             {signalSummary}
           </p>
           <div className="mt-1 flex h-10 items-center">
-            {revealed && view.phase === 'revealed' ? (
+            {revealed && hasPhase(view, PHASE.revealed) ? (
               <p className="max-w-[20rem] text-xs text-balance text-on-table-muted">
                 {describeVerdict(view, copy).detail}
               </p>
@@ -239,7 +239,7 @@ function TableCenter({
               </p>
             ) : (
               !isFacilitator &&
-              view.phase === 'voting' && (
+              hasPhase(view, PHASE.voting) && (
                 <p className="text-xs text-on-table-muted">
                   {copy.room.waitingForFacilitator(facilitatorName)}
                 </p>
@@ -253,7 +253,7 @@ function TableCenter({
           }`}
         >
           {isFacilitator &&
-            (view.phase === 'revealed' ? (
+            (hasPhase(view, PHASE.revealed) ? (
               <Button
                 variant="primary"
                 onClick={onReset}
@@ -280,7 +280,7 @@ function TableCenter({
           <div className="flex flex-wrap items-center justify-center gap-1">
             {isFacilitator && (
               // Kept in place after the reveal (hidden) so the lock button does not slide sideways.
-              <div className={view.phase === 'voting' ? '' : 'invisible'}>
+              <div className={hasPhase(view, PHASE.voting) ? '' : 'invisible'}>
                 <TimerPicker
                   running={view.timer !== null}
                   onStart={onStartTimer}
@@ -336,7 +336,7 @@ export function RoomTable({
   const narrow = useNarrowScreen()
   const viewportHeight = useViewportHeight()
   const [measureRef, layoutWidth] = useMeasuredWidth()
-  const votes = view.phase === 'revealed' ? view.votes : {}
+  const votes = hasPhase(view, PHASE.revealed) ? view.votes : {}
   const viewerFirst = [
     ...view.participants.filter((participant) => participant.id === view.viewerId),
     ...view.participants.filter((participant) => participant.id !== view.viewerId),

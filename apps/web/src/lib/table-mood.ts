@@ -1,4 +1,4 @@
-import { isRevealedPhase, type PokerRoomView } from '@sprintkit/shared'
+import { hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
 
 export const TABLE_MOOD = {
   revealed: 'revealed',
@@ -33,7 +33,7 @@ export function missingVoterCount(view: Pick<PokerRoomView, 'participants'>): nu
 const MOOD_RULES: ReadonlyArray<
   readonly [(view: MoodInput, counts: MoodCounts) => boolean, TableMood]
 > = [
-  [(view) => isRevealedPhase(view.phase), TABLE_MOOD.revealed],
+  [(view) => hasPhase(view, PHASE.revealed), TABLE_MOOD.revealed],
   [(_view, counts) => counts.connected <= 1, TABLE_MOOD.alone],
   [(_view, counts) => counts.voted > 0 && counts.voted >= counts.connected, TABLE_MOOD.allVoted],
   [(_view, counts) => counts.voted > 0, TABLE_MOOD.waiting],

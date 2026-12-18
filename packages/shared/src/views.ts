@@ -33,9 +33,12 @@ export const RETRO_VOTE_LIMIT = 3
 export const PHASE = { voting: 'voting', revealed: 'revealed' } as const
 export type Phase = (typeof PHASE)[keyof typeof PHASE]
 
-/** The only place where a round phase is compared with its name. */
-export function isRevealedPhase(phase: Phase): boolean {
-  return phase === PHASE.revealed
+/** Narrows a poker view to one phase, so a revealed view can be read for its votes and results. */
+export function hasPhase<View extends { phase: Phase }, Wanted extends Phase>(
+  view: View,
+  phase: Wanted,
+): view is Extract<View, { phase: Wanted }> {
+  return view.phase === phase
 }
 
 export interface BaseParticipantView {

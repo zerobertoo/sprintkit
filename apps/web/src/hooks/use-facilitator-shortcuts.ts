@@ -1,4 +1,4 @@
-import type { Phase } from '@sprintkit/shared'
+import { PHASE, type Phase } from '@sprintkit/shared'
 import { useEffect } from 'react'
 import { isTypingTarget } from './use-vote-shortcuts.ts'
 
@@ -14,8 +14,8 @@ export function facilitatorShortcutFor(
   canReveal: boolean,
 ): FacilitatorShortcut | undefined {
   const lowerKey = key.toLowerCase()
-  if (lowerKey === 'r' && phase === 'voting' && canReveal) return 'reveal'
-  if (lowerKey === 'n' && phase === 'revealed') return 'reset'
+  if (lowerKey === 'r' && phase === PHASE.voting && canReveal) return 'reveal'
+  if (lowerKey === 'n' && phase === PHASE.revealed) return 'reset'
   return undefined
 }
 
