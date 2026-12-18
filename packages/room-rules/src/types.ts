@@ -1,5 +1,6 @@
 import {
   type CardNote,
+  type ClosedCardView,
   type Deck,
   type ErrorCode,
   hasRoomKind,
@@ -38,8 +39,10 @@ export interface Participant {
 // Kept when a group's turn is revealed, so the table can show every group's result side by side.
 export interface StoredGroupResult {
   results: RoundResults
-  // Null when the votes had no numeric median (only coffee or non-numeric cards); it makes the total unavailable.
+  // The proposal: null when the votes had no numeric median (only coffee or non-numeric cards).
   value: string | null
+  // Confirmed by the facilitator; a new reveal of the group clears it.
+  final: string | null
 }
 
 export interface RoundTimer {
@@ -75,6 +78,7 @@ export interface PokerRoom extends RoomCore {
   activeGroupId: string | null
   groupResults: Record<string, StoredGroupResult>
   totalEnabled: boolean
+  history: ClosedCardView[]
 }
 
 export interface RetroCard {

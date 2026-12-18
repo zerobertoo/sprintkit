@@ -939,7 +939,11 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     socket.on('card:next', (ack) =>
       respond(
         ack,
-        throttled(() => applyRule(socket, startNewCard)),
+        throttled(() =>
+          applyRule(socket, (room, participantId) =>
+            startNewCard(room, participantId, dependencies.newParticipantId),
+          ),
+        ),
       ),
     )
     socket.on('disconnect', () => {

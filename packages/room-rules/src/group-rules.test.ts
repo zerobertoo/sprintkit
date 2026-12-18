@@ -1,22 +1,26 @@
-import { MAX_GROUP_NAME_LENGTH, PHASE } from '@sprintkit/shared'
+import { COFFEE_CARD, MAX_GROUP_NAME_LENGTH, MAX_HISTORY_ENTRIES, PHASE } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import {
   openGroupTurn,
+  setGroupFinal,
   setGroups,
   setParticipantGroup,
   setTotalEnabled,
   startNewCard,
 } from './group-rules.ts'
 import { setParticipantSignal } from './interaction-rules.ts'
+import { effectiveGroupValue } from './results.ts'
 import { createRetroRoom } from './retro-rules.ts'
 import {
+  buildGroupRoomWithIds,
   buildTable,
   expectOk,
   groupIdGenerator,
   NO_REVEAL_HOLD,
   withGroups,
 } from './room-fixtures.ts'
-import { castVote, revealRound, startTimer } from './room-rules.ts'
+import { castVote, resetRound, revealRound, startTimer } from './room-rules.ts'
+import type { StoredGroupResult } from './types.ts'
 
 describe('room defaults', () => {
   it('starts without groups, a turn or results, and with the total on', () => {
@@ -188,7 +192,10 @@ describe('setGroups', () => {
     room = expectOk(setParticipantGroup(room, 'p1', 'p2', 'g1'))
     room = expectOk(openGroupTurn(room, 'p1', 'g1'))
     room = expectOk(castVote(room, 'p2', '5'))
-    room = { ...room, groupResults: { g1: { results: expectedResults(), value: '5' } } }
+    room = {
+      ...room,
+      groupResults: { g1: { results: expectedResults(), value: '5', final: null } },
+    }
     const roundBefore = room.round
 
     const result = expectOk(setGroups(room, 'p1', [{ id: 'g2', name: 'QA' }], groupIdGenerator()))
@@ -320,7 +327,7 @@ describe('openGroupTurn', () => {
   })
 
   it('keeps results of other groups and allows reopening a group with a kept result', () => {
-    const stored = { results: expectedResults(), value: '5' }
+    const stored = { results: expectedResults(), value: '5', final: null }
     const room = { ...withGroups(buildTable()), groupResults: { g1: stored, g2: stored } }
     const opened = expectOk(openGroupTurn(room, 'p1', 'g1'))
     expect(opened.groupResults).toEqual({ g1: stored, g2: stored })
@@ -345,23 +352,23 @@ describe('setTotalEnabled', () => {
 })
 
 describe('startNewCard', () => {
-  it('clears results and the turn, starts a round and keeps groups, memberships and note', () => {
+  it('clears results, the turn and the note, starts a round and keeps groups and memberships', () => {
     let room = withGroups(buildTable())
     room = expectOk(setParticipantGroup(room, 'p1', 'p2', 'g1'))
     room = expectOk(openGroupTurn(room, 'p1', 'g1'))
     room = {
       ...room,
       cardNote: { label: 'PROJ-1', url: 'https://example.com/1' },
-      groupResults: { g1: { results: expectedResults(), value: '5' } },
+      groupResults: { g1: { results: expectedResults(), value: '5', final: null } },
     }
-    const next = expectOk(startNewCard(room, 'p1'))
+    const next = expectOk(startNewCard(room, 'p1', () => 'card-1'))
     expect(next.groupResults).toEqual({})
     expect(next.activeGroupId).toBeNull()
     expect(next.round).toBe(room.round + 1)
     expect(next.groups).toEqual(room.groups)
     expect(next.participants.p2?.groupId).toBe('g1')
-    expect(next.cardNote).toEqual(room.cardNote)
-    expect(startNewCard(room, 'p2')).toEqual({ ok: false, error: 'FORBIDDEN' })
+    expect(next.cardNote).toBeNull()
+    expect(startNewCard(room, 'p2', () => 'card-1')).toEqual({ ok: false, error: 'FORBIDDEN' })
   })
 })
 
@@ -380,6 +387,157 @@ describe('retro rooms', () => {
     expect(setParticipantGroup(retro, 'p1', 'p1', null)).toEqual(wrongMode)
     expect(openGroupTurn(retro, 'p1', null)).toEqual(wrongMode)
     expect(setTotalEnabled(retro, 'p1', false)).toEqual(wrongMode)
-    expect(startNewCard(retro, 'p1')).toEqual(wrongMode)
+    expect(startNewCard(retro, 'p1', () => 'card-1')).toEqual(wrongMode)
+  })
+})
+
+function revealedGroupTurn(votes: Record<string, string> = { p2: '5' }) {
+  let room = expectOk(openGroupTurn(buildGroupRoomWithIds(), 'p1', 'g1'))
+  for (const [id, card] of Object.entries(votes)) room = expectOk(castVote(room, id, card))
+  return expectOk(revealRound(room, 'p1', NO_REVEAL_HOLD))
+}
+
+describe('setGroupFinal', () => {
+  it('stores the card as the final of a group that has a kept result', () => {
+    const next = expectOk(setGroupFinal(revealedGroupTurn(), 'p1', 'g1', '8'))
+    expect(next.groupResults.g1?.final).toBe('8')
+    expect(next.groupResults.g1?.value).toBe('5')
+  })
+
+  it('is refused for anyone but the facilitator', () => {
+    expect(setGroupFinal(revealedGroupTurn(), 'p2', 'g1', '8')).toEqual({
+      ok: false,
+      error: 'FORBIDDEN',
+    })
+  })
+
+  it('is refused for a group with no kept result', () => {
+    expect(setGroupFinal(revealedGroupTurn(), 'p1', 'g2', '8')).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+  })
+
+  it('is refused for a card the deck does not have and for the coffee card', () => {
+    const room = revealedGroupTurn()
+    expect(setGroupFinal(room, 'p1', 'g1', '999')).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
+    expect(setGroupFinal(room, 'p1', 'g1', COFFEE_CARD)).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+  })
+
+  it('is refused while the group in turn is not revealed', () => {
+    const revealed = revealedGroupTurn()
+    const voting = expectOk(resetRound(revealed, 'p1'))
+    expect(setGroupFinal(voting, 'p1', 'g1', '8')).toEqual({ ok: false, error: 'INVALID_PHASE' })
+  })
+
+  it('can change an existing final', () => {
+    const first = expectOk(setGroupFinal(revealedGroupTurn(), 'p1', 'g1', '8'))
+    expect(expectOk(setGroupFinal(first, 'p1', 'g1', '13')).groupResults.g1?.final).toBe('13')
+  })
+
+  it('is refused in a retro room', () => {
+    const retro = createRetroRoom({
+      roomId: 'retro-2',
+      facilitatorName: 'Ana',
+      facilitatorId: 'p1',
+      facilitatorToken: 't',
+      columns: [{ id: 'good', title: 'Went well', tone: 'positive' }],
+      now: 1,
+    })
+    expect(setGroupFinal(retro, 'p1', 'g1', '8')).toEqual({ ok: false, error: 'WRONG_MODE' })
+  })
+})
+
+describe('revealRound after a final', () => {
+  it('clears the final of the group when it is revealed again', () => {
+    let room = expectOk(setGroupFinal(revealedGroupTurn(), 'p1', 'g1', '8'))
+    room = expectOk(resetRound(room, 'p1'))
+    room = expectOk(castVote(room, 'p2', '3'))
+    room = expectOk(revealRound(room, 'p1', NO_REVEAL_HOLD))
+    expect(room.groupResults.g1).toMatchObject({ value: '3', final: null })
+  })
+})
+
+describe('startNewCard history', () => {
+  const note = { label: 'PROJ-1', url: 'https://example.com/1' }
+
+  function closedRoom() {
+    let room = { ...revealedGroupTurn(), cardNote: note }
+    room = expectOk(setGroupFinal(room, 'p1', 'g1', '8'))
+    room = expectOk(openGroupTurn(room, 'p1', 'g2'))
+    room = expectOk(castVote(room, 'p3', '3'))
+    return expectOk(revealRound(room, 'p1', NO_REVEAL_HOLD))
+  }
+
+  it('writes a snapshot with the final or the unconfirmed proposal and the card note', () => {
+    const next = expectOk(startNewCard(closedRoom(), 'p1', () => 'card-1'))
+    expect(next.history).toEqual([
+      {
+        id: 'card-1',
+        cardNote: note,
+        entries: [
+          { groupName: 'Dev', value: '8', confirmed: true },
+          { groupName: 'QA', value: '3', confirmed: false },
+        ],
+        total: 11,
+      },
+    ])
+    expect(next.cardNote).toBeNull()
+  })
+
+  it('writes nothing when no group has a result', () => {
+    const next = expectOk(startNewCard(buildGroupRoomWithIds(), 'p1', () => 'card-1'))
+    expect(next.history).toEqual([])
+  })
+
+  it('lists a group without a result as an empty value', () => {
+    const room = expectOk(setGroupFinal(revealedGroupTurn(), 'p1', 'g1', '8'))
+    const next = expectOk(startNewCard(room, 'p1', () => 'card-1'))
+    expect(next.history[0]?.entries).toEqual([
+      { groupName: 'Dev', value: '8', confirmed: true },
+      { groupName: 'QA', value: null, confirmed: false },
+    ])
+    expect(next.history[0]?.total).toBeNull()
+  })
+
+  it('keeps the group names even after the groups are renamed or removed', () => {
+    const closed = expectOk(startNewCard(closedRoom(), 'p1', () => 'card-1'))
+    const renamed = expectOk(setGroups(closed, 'p1', [{ id: 'g1', name: 'Backend' }], () => 'x'))
+    expect(renamed.history[0]?.entries.map(({ groupName }) => groupName)).toEqual(['Dev', 'QA'])
+  })
+
+  it('has a null total when the total is off', () => {
+    const off = expectOk(setTotalEnabled(closedRoom(), 'p1', false))
+    expect(expectOk(startNewCard(off, 'p1', () => 'card-1')).history[0]?.total).toBeNull()
+  })
+
+  it('keeps at most MAX_HISTORY_ENTRIES, dropping the oldest', () => {
+    let room = closedRoom()
+    for (let index = 0; index < MAX_HISTORY_ENTRIES + 1; index++) {
+      room = expectOk(startNewCard(room, 'p1', () => `card-${index}`))
+      room = {
+        ...room,
+        groupResults: { g1: { results: expectedResults(), value: '5', final: null } },
+      }
+    }
+    const next = expectOk(startNewCard(room, 'p1', () => 'last'))
+    expect(next.history).toHaveLength(MAX_HISTORY_ENTRIES)
+    expect(next.history.at(-1)?.id).toBe('last')
+    expect(next.history.some(({ id }) => id === 'card-0')).toBe(false)
+  })
+
+  it('writes nothing in a room without groups', () => {
+    const room = buildTable()
+    expect(expectOk(startNewCard(room, 'p1', () => 'card-1')).history).toEqual([])
+  })
+})
+
+describe('group total with a final', () => {
+  it('sums the final instead of the proposal', () => {
+    const room = expectOk(setGroupFinal(revealedGroupTurn(), 'p1', 'g1', '8'))
+    expect(effectiveGroupValue(room.groupResults.g1 as StoredGroupResult)).toBe('8')
   })
 })
