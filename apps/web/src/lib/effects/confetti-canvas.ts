@@ -3,9 +3,9 @@ const CONFETTI_Z_INDEX = 60
 
 export type Confetti = ReturnType<typeof import('canvas-confetti')['create']>
 
-export function readColorTokens(tokens: readonly string[] = CONFETTI_TOKENS): string[] {
+export function readColorTokens(): string[] {
   const styles = getComputedStyle(document.documentElement)
-  return tokens.map((token) => styles.getPropertyValue(token).trim())
+  return CONFETTI_TOKENS.map((token) => styles.getPropertyValue(token).trim())
 }
 
 // The server's CSP is `script-src 'self'`, which blocks the blob worker the library's default

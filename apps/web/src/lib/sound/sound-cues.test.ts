@@ -37,7 +37,17 @@ describe('sound cue registry', () => {
   })
 
   it('has no cue for reactions: only signals and room moments make a sound', () => {
-    expect(Object.values(SOUND_CUE).some((cue) => cue.startsWith('reaction'))).toBe(false)
+    expect(Object.keys(SOUND_CUE_DEFINITIONS).sort()).toEqual(
+      [
+        SOUND_CUE.signalRaised,
+        SOUND_CUE.arrival,
+        SOUND_CUE.vote,
+        SOUND_CUE.reveal,
+        SOUND_CUE.unanimous,
+        SOUND_CUE.nobodyKnows,
+        SOUND_CUE.timerEnd,
+      ].sort(),
+    )
   })
 })
 

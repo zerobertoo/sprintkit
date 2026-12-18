@@ -1,5 +1,5 @@
 // Two real browsers: one reacts and raises a signal, the other watches. Asserts that a reaction shows as a bubble over the
-// avatar (never a canvas burst), that neither the table nor the hint moves, and that the bubble icon is 20 px or more.
+// avatar (never a canvas burst), that no seat, button or heading on the table moves, and that the bubble icon is 20 px or more.
 // Screenshots in en/pt-BR x light/dark x 390/800/1872 px.
 // Usage: node e2e/reactions-capture.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
@@ -43,8 +43,13 @@ const check = (label, ok) => {
   if (!ok) failures.push(label)
 }
 
-const BUBBLE = '.seat span.shadow-small-card'
-const tableBox = (page) => page.locator('.seat').first().boundingBox()
+const BUBBLE = '[data-reaction-bubble]'
+const tableBox = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.seat, main button, main h1, main h2')]
+      .map((element) => JSON.stringify(element.getBoundingClientRect()))
+      .join(),
+  )
 const documentHeight = (page) => page.evaluate(() => document.documentElement.scrollHeight)
 
 async function sendFromPopover(page, copy, optionName) {
@@ -77,7 +82,7 @@ try {
       for (const size of WIDTHS) {
         await host.setViewportSize(size)
         await guest.setViewportSize(size)
-        await host.waitForTimeout(700)
+        await host.waitForTimeout(1800)
         const before = { seat: await tableBox(host), height: await documentHeight(host) }
         const canvasesBefore = await host.locator('canvas').count()
 
@@ -89,7 +94,10 @@ try {
           .locator(`${BUBBLE} svg`)
           .first()
           .evaluate((svg) => svg.getBoundingClientRect().width)
-        check(`${tag} ${size.name}: reaction shows as a bubble`, true)
+        check(
+          `${tag} ${size.name}: reaction shows as a bubble`,
+          (await host.locator(BUBBLE).count()) >= 1,
+        )
         check(`${tag} ${size.name}: bubble icon is at least 20 px`, iconSize >= 20)
         check(
           `${tag} ${size.name}: no canvas burst`,

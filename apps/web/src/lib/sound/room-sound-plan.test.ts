@@ -6,6 +6,7 @@ import {
   newVoterIds,
   revealCueDue,
   signalCueDue,
+  signalStep,
   signalsByParticipant,
   voteTickDue,
 } from './room-sound-plan.ts'
@@ -80,7 +81,25 @@ describe('signalCueDue', () => {
     expect(signalCueDue(before, raised({ ana: 'time' }), VIEWER)).toBe(true)
   })
 
-  it('stays silent for the viewer own signal', () => {
+  it('stays silent for the first state after a reconnect, then rings for later raises', () => {
+    const online = signalStep(null, true, raised({ ana: null }), VIEWER)
+    const dropped = signalStep(online.baseline, false, raised({ ana: null }), VIEWER)
+    expect(dropped).toEqual({ baseline: null, ring: false })
+    const reconnected = signalStep(dropped.baseline, true, raised({ ana: 'hand' }), VIEWER)
+    expect(reconnected.ring).toBe(false)
+    const later = signalStep(
+      reconnected.baseline,
+      true,
+      raised({ ana: 'hand', bob: 'time' }),
+      VIEWER,
+    )
+    expect(later.ring).toBe(false)
+    expect(
+      signalStep(later.baseline, true, raised({ ana: 'hand', bob: 'context' }), VIEWER).ring,
+    ).toBe(true)
+  })
+
+  it("stays silent for the viewer's own signal", () => {
     const before = snapshot({ me: null })
     expect(signalCueDue(before, raised({ me: 'hand' }), VIEWER)).toBe(false)
   })

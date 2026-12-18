@@ -37,10 +37,29 @@ export function signalsByParticipant(
   return new Map(participants.map(({ id, signal }) => [id, signal]))
 }
 
+interface SignalStep {
+  baseline: ReadonlyMap<string, SignalKind | null> | null
+  ring: boolean
+}
+
+/** Offline keeps the last view on screen, so it is no baseline: the first state after a reconnect only sets one. */
+export function signalStep(
+  previous: ReadonlyMap<string, SignalKind | null> | null,
+  online: boolean,
+  participants: readonly SignalHolder[],
+  viewerId: string,
+): SignalStep {
+  if (!online) return { baseline: null, ring: false }
+  return {
+    baseline: signalsByParticipant(participants),
+    ring: signalCueDue(previous, participants, viewerId),
+  }
+}
+
 /**
  * True when someone other than the viewer went from nothing, or from another signal, to a signal.
  * `previous` is null on the first list the screen sees, and a participant missing from it just arrived,
- * so a signal raised before joining or reconnecting stays silent.
+ * so a signal raised before joining stays silent.
  */
 export function signalCueDue(
   previous: ReadonlyMap<string, SignalKind | null> | null,

@@ -3,11 +3,11 @@ import { useEffect, useRef } from 'react'
 import {
   easterEggSoundPlan,
   revealCueDue,
-  signalCueDue,
-  signalsByParticipant,
+  signalStep,
   voteTickDue,
 } from '../lib/sound/room-sound-plan.ts'
 import { SOUND_CUE } from '../lib/sound/sound-cues.ts'
+import { useRoomStore } from '../stores/room-store.ts'
 import { useSound } from './use-sound.ts'
 
 function voterIdsOf(view: PokerRoomView): string {
@@ -27,6 +27,7 @@ export function useRoomSounds(
   easterEgg: RoundEasterEgg | null,
 ): void {
   const { play } = useSound()
+  const online = useRoomStore((state) => state.online)
   // A ref, so a result recalculated after the reveal (someone leaves) does not rerun the effect and cancel the scheduled scene sound.
   const easterEggRef = useRef(easterEgg)
   easterEggRef.current = easterEgg
@@ -43,11 +44,20 @@ export function useRoomSounds(
   }, [voterIds, view.phase, play])
 
   const previousSignals = useRef<ReadonlyMap<string, SignalKind | null> | null>(null)
+  const lastParticipants = useRef<PokerRoomView['participants'] | null>(null)
   useEffect(() => {
-    const before = previousSignals.current
-    previousSignals.current = signalsByParticipant(view.participants)
-    if (signalCueDue(before, view.participants, view.viewerId)) play(SOUND_CUE.signalRaised)
-  }, [view.participants, view.viewerId, play])
+    // Coming back online reruns this with the stale list; only a state that arrived after it may set the baseline.
+    if (online && lastParticipants.current === view.participants) return
+    lastParticipants.current = view.participants
+    const { baseline, ring } = signalStep(
+      previousSignals.current,
+      online,
+      view.participants,
+      view.viewerId,
+    )
+    previousSignals.current = baseline
+    if (ring) play(SOUND_CUE.signalRaised)
+  }, [online, view.participants, view.viewerId, play])
 
   const wasRevealed = useRef<boolean | null>(null)
   useEffect(() => {
