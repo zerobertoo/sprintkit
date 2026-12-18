@@ -293,7 +293,7 @@ export const en = {
     voteAgain: 'Vote again',
     voteAgainShortcut: 'Vote again (N)',
     newCard: 'New card',
-    confirmNewCard: 'Clear the kept results and start a new card?',
+    confirmNewCard: 'Clear the kept results and the card link, and start a new card?',
     totalLabel: 'Total',
     pending: '—',
     totalToggle: 'Show the total',
@@ -317,8 +317,7 @@ export const en = {
     confirmStartNewCard: 'Start new card',
     proposal: 'Proposal',
     final: 'Final',
-    confirmFinal: 'Confirm final',
-    changeFinal: 'Change final',
+    finalValue: 'Final value',
     finalPickerTitle: (group: string) => `Final value for ${group}`,
     missingVoters: (count: number, group: string) =>
       `${count} ${count === 1 ? 'vote' : 'votes'} missing from ${group}`,

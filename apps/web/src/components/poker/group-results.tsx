@@ -1,11 +1,39 @@
 import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
 import { groupColorOf } from '../../lib/group-palette.ts'
-import { groupResultsSummaryOf } from '../../lib/group-results.ts'
+import {
+  GROUP_VALUE_STATUS,
+  type GroupValueStatus,
+  groupResultsSummaryOf,
+  missingVotersOf,
+} from '../../lib/group-results.ts'
+import { FinalValuePopover } from './final-value-popover.tsx'
 
-type GroupResultsView = Parameters<typeof groupResultsSummaryOf>[0]
+type GroupResultsView = Parameters<typeof groupResultsSummaryOf>[0] &
+  Parameters<typeof missingVotersOf>[0]
+
+interface GroupResultsProps {
+  view: GroupResultsView
+  isFacilitator: boolean
+  onSetFinal: (groupId: string, card: string) => void
+}
+
+// Both words share one grid cell, so the badge keeps its width whichever one is shown.
+function ValueStatusBadge({ status }: { status: GroupValueStatus }) {
+  const copy = useCopy()
+  if (status === GROUP_VALUE_STATUS.none) return null
+  const shown = status === GROUP_VALUE_STATUS.final ? copy.groups.final : copy.groups.proposal
+  return (
+    <span className="inline-grid text-xs text-muted-foreground">
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1">
+        {copy.groups.proposal}
+      </span>
+      <span className="col-start-1 row-start-1">{shown}</span>
+    </span>
+  )
+}
 
 // The block keeps its height while empty, so the first kept result does not push the table or the deck.
-export function GroupResults({ view }: { view: GroupResultsView }) {
+export function GroupResults({ view, isFacilitator, onSetFinal }: GroupResultsProps) {
   const copy = useCopy()
   const language = useLanguage()
   const summary = groupResultsSummaryOf(view)
@@ -20,24 +48,45 @@ export function GroupResults({ view }: { view: GroupResultsView }) {
       className="mx-auto flex min-h-12 w-full max-w-3xl flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[0.9375rem]"
     >
       <ul className="m-0 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 p-0">
-        {summary.entries.map(({ group, value }, index) => (
-          <li key={group.id} className="flex list-none items-center gap-3">
-            {index > 0 && (
-              <span aria-hidden="true" className="text-muted-foreground">
-                ·
+        {summary.entries.map(({ group, value, status }, index) => {
+          const kept = view.groupResults.find(({ groupId }) => groupId === group.id)
+          return (
+            <li key={group.id} className="flex list-none items-center gap-3">
+              {index > 0 && (
+                <span aria-hidden="true" className="text-muted-foreground">
+                  ·
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ background: groupColorOf(view.groups, group.id) ?? undefined }}
+                />
+                <span className="font-medium">{group.name}</span>
+                <span className="font-mono" data-group-value={group.id}>
+                  {value ?? pending}
+                </span>
+                <ValueStatusBadge status={status} />
               </span>
-            )}
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="size-2.5 shrink-0 rounded-full"
-                style={{ background: groupColorOf(view.groups, group.id) ?? undefined }}
-              />
-              <span className="font-medium">{group.name}</span>
-              <span className="font-mono">{value ?? pending}</span>
-            </span>
-          </li>
-        ))}
+              {isFacilitator && (
+                <span
+                  className={status === GROUP_VALUE_STATUS.none ? 'invisible' : undefined}
+                  inert={status === GROUP_VALUE_STATUS.none}
+                >
+                  <FinalValuePopover
+                    groupName={group.name}
+                    cards={view.cards}
+                    proposal={kept?.proposal ?? null}
+                    final={kept?.final ?? null}
+                    missingVoters={missingVotersOf(view, group.id)}
+                    onPick={(card) => onSetFinal(group.id, card)}
+                  />
+                </span>
+              )}
+            </li>
+          )
+        })}
         {summary.total && (
           <li className="flex list-none items-center gap-3">
             <span aria-hidden="true" className="text-muted-foreground">
@@ -45,7 +94,7 @@ export function GroupResults({ view }: { view: GroupResultsView }) {
             </span>
             <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
               {copy.groups.totalLabel}
-              <span className="font-mono">
+              <span className="font-mono" data-group-total>
                 {summary.total.value === null ? pending : format.format(summary.total.value)}
               </span>
             </span>

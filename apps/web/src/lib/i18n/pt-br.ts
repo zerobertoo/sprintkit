@@ -297,7 +297,7 @@ export const ptBR: Copy = {
     voteAgain: 'Votar de novo',
     voteAgainShortcut: 'Votar de novo (N)',
     newCard: 'Novo card',
-    confirmNewCard: 'Limpar os resultados guardados e começar um novo card?',
+    confirmNewCard: 'Limpar os resultados guardados e o link do card, e começar um novo card?',
     totalLabel: 'Total',
     pending: '—',
     totalToggle: 'Mostrar o total',
@@ -321,8 +321,7 @@ export const ptBR: Copy = {
     confirmStartNewCard: 'Começar novo card',
     proposal: 'Proposta',
     final: 'Final',
-    confirmFinal: 'Confirmar final',
-    changeFinal: 'Mudar final',
+    finalValue: 'Valor final',
     finalPickerTitle: (group: string) => `Valor final de ${group}`,
     missingVoters: (count: number, group: string) =>
       `${count === 1 ? 'Falta 1 voto' : `Faltam ${count} votos`} de ${group}`,

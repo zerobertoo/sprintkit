@@ -18,6 +18,7 @@ interface GroupPopoverProps {
   triggerLabel: ReactNode
   triggerClassName?: string
   triggerId?: string
+  triggerAriaLabel?: string
   panelLabel: string
   panelClassName?: string
   initialFocusSelector?: string
@@ -33,6 +34,7 @@ export function GroupPopover({
   triggerLabel,
   triggerClassName = '',
   triggerId,
+  triggerAriaLabel,
   panelLabel,
   panelClassName = 'w-72',
   initialFocusSelector,
@@ -126,6 +128,7 @@ export function GroupPopover({
       <button
         ref={triggerRef}
         id={triggerId}
+        aria-label={triggerAriaLabel}
         type="button"
         aria-expanded={opensPanel ? open : undefined}
         aria-haspopup={opensPanel ? 'dialog' : undefined}

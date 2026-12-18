@@ -247,7 +247,10 @@ export function GroupControls({
               <ShortcutKey>N</ShortcutKey>
             </span>
           </Button>
-          <NewCardButton needsConfirmation={hasKeptResults(view)} onConfirm={onNewCard} />
+          <NewCardButton
+            needsConfirmation={hasKeptResults(view) || view.cardNote !== null}
+            onConfirm={onNewCard}
+          />
           {deckIsNumeric(view.cards) && (
             <TotalSwitch enabled={view.totalEnabled} onChange={onSetTotalEnabled} />
           )}
