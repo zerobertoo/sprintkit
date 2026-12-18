@@ -134,20 +134,22 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <PageHeader
-        copyState={copyState}
-        onCopyLink={() => void copyRoomLink()}
-        compact
-        markOnlyOnPhones
-      />
-      {!online && (
-        <p
-          role="status"
-          className="fixed top-16 left-1/2 z-40 max-w-[calc(100vw-3rem)] -translate-x-1/2 rounded-md border border-border-strong bg-surface px-4 py-2 text-[0.8125rem] shadow-small-card"
-        >
-          {copy.room.offline}
-        </p>
-      )}
+      <div className="relative">
+        <PageHeader
+          copyState={copyState}
+          onCopyLink={() => void copyRoomLink()}
+          compact
+          markOnlyOnPhones
+        />
+        {!online && (
+          <p
+            role="status"
+            className="absolute top-full left-1/2 z-40 mt-2 w-max max-w-[calc(100vw-3rem)] -translate-x-1/2 rounded-md border border-border-strong bg-surface px-4 py-2 text-[0.8125rem] shadow-small-card"
+          >
+            {copy.room.offline}
+          </p>
+        )}
+      </div>
       <main className="page-width flex flex-1 flex-col">
         <h1 className="sr-only">{copy.room.title}</h1>
         <div className="flex flex-1 flex-col gap-6 pt-6 min-[800px]:pt-[clamp(1.5rem,7svh,5rem)] pb-8">
