@@ -103,10 +103,37 @@ describe('tableMoodOf with groups', () => {
     expect(missingVoterCount(view)).toBe(0)
   })
 
-  it('counts nobody when no turn is open, without reporting allVoted', () => {
-    const view = groupRoom([dev('d1'), dev('d2'), qa('q1')], null)
+  it('is allVoted for a one-member group in turn that voted', () => {
+    const view = groupRoom([dev('d1'), dev('d2'), { ...qa('q1'), hasVoted: true }], 'qa')
+    expect(tableMoodOf(view)).toBe(TABLE_MOOD.allVoted)
+  })
+
+  it('is not alone for a one-member group in turn that has not voted', () => {
+    const view = groupRoom([dev('d1'), dev('d2'), qa('q1')], 'qa')
+    expect(tableMoodOf(view)).toBe(TABLE_MOOD.gathering)
+    expect(tableMoodOf({ ...view, round: 2 })).toBe(TABLE_MOOD.voting)
+  })
+
+  // A full room with no turn open is not alone: nobody can vote, so it is never allVoted or waiting.
+  it('is neither alone, allVoted nor waiting when no turn is open', () => {
+    const view = groupRoom([dev('d1'), dev('d2', true), qa('q1')], null)
     expect(missingVoterCount(view)).toBe(0)
+    expect(tableMoodOf(view)).toBe(TABLE_MOOD.gathering)
+  })
+
+  it('treats an active group id that names no group as no turn', () => {
+    const view = groupRoom([dev('d1'), dev('d2'), qa('q1')], 'ghost')
+    expect(tableMoodOf(view)).toBe(TABLE_MOOD.gathering)
+  })
+
+  it('is alone when one person is connected, whatever the groups', () => {
+    const view = groupRoom([dev('d1'), { ...qa('q1'), connected: false }], 'dev')
     expect(tableMoodOf(view)).toBe(TABLE_MOOD.alone)
+  })
+
+  it('behaves as without groups when the group list is empty', () => {
+    const view = { ...room([person('a', { hasVoted: true }), person('b')]), groups: [] }
+    expect(tableMoodOf(view as Parameters<typeof tableMoodOf>[0])).toBe(TABLE_MOOD.waiting)
   })
 })
 

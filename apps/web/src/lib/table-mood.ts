@@ -1,4 +1,5 @@
 import { hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
+import { activeGroup } from './group-turn.ts'
 
 export const TABLE_MOOD = {
   revealed: 'revealed',
@@ -17,19 +18,28 @@ type CountInput = Pick<PokerRoomView, 'participants'> &
 type MoodInput = Pick<PokerRoomView, 'phase' | 'round'> & CountInput
 
 interface MoodCounts {
+  // Everyone connected: decides whether the table is alone.
+  seated: number
+  // Those who can vote now: the group in turn when groups are in use (nobody without a turn), else everyone.
   connected: number
   voted: number
 }
 
-// Disconnected people are never waited for; with groups, only the group in turn votes (nobody when no turn is open).
-function countConnected({ participants, groups, activeGroupId }: CountInput): MoodCounts {
-  const inGroups = groups !== undefined && groups.length > 0
-  const connected = participants.filter(
-    (participant) =>
-      participant.connected &&
-      (!inGroups || (activeGroupId != null && participant.groupId === activeGroupId)),
-  )
-  return { connected: connected.length, voted: connected.filter(({ hasVoted }) => hasVoted).length }
+// Disconnected people are never waited for.
+function countConnected({
+  participants,
+  groups = [],
+  activeGroupId = null,
+}: CountInput): MoodCounts {
+  const seated = participants.filter((participant) => participant.connected)
+  const turn = activeGroup({ groups, activeGroupId })
+  const voters =
+    groups.length === 0 ? seated : seated.filter((participant) => participant.groupId === turn?.id)
+  return {
+    seated: seated.length,
+    connected: voters.length,
+    voted: voters.filter(({ hasVoted }) => hasVoted).length,
+  }
 }
 
 export function missingVoterCount(view: CountInput): number {
@@ -42,7 +52,7 @@ const MOOD_RULES: ReadonlyArray<
   readonly [(view: MoodInput, counts: MoodCounts) => boolean, TableMood]
 > = [
   [(view) => hasPhase(view, PHASE.revealed), TABLE_MOOD.revealed],
-  [(_view, counts) => counts.connected <= 1, TABLE_MOOD.alone],
+  [(_view, counts) => counts.seated <= 1, TABLE_MOOD.alone],
   [(_view, counts) => counts.voted > 0 && counts.voted >= counts.connected, TABLE_MOOD.allVoted],
   [(_view, counts) => counts.voted > 0, TABLE_MOOD.waiting],
   [(view) => view.round === 1, TABLE_MOOD.gathering],

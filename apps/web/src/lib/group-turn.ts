@@ -31,7 +31,7 @@ export function viewerGroup(view: GroupView): RoomGroup | null {
   return groupById(view, viewer?.groupId ?? null)
 }
 
-export function activeGroup(view: GroupView): RoomGroup | null {
+export function activeGroup(view: Pick<GroupView, 'groups' | 'activeGroupId'>): RoomGroup | null {
   return groupById(view, view.activeGroupId)
 }
 
