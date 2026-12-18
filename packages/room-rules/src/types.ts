@@ -9,6 +9,8 @@ import {
   type RetroStage,
   type RetroStickerKind,
   ROOM_KIND,
+  type RoomGroup,
+  type RoundResults,
   type SignalKind,
 } from '@sprintkit/shared'
 
@@ -29,6 +31,14 @@ export interface Participant {
   disconnectedAt: number | null
   // Poker only; always null in a retro room. Cleared when the round is reset.
   signal: SignalKind | null
+  // Poker only; null while the person belongs to no group.
+  groupId: string | null
+}
+
+// Kept when a group's turn is revealed, so the table can show every group's result side by side.
+export interface StoredGroupResult {
+  results: RoundResults
+  value: string | null
 }
 
 export interface RoundTimer {
@@ -59,6 +69,11 @@ export interface PokerRoom extends RoomCore {
   reactionsEnabled: boolean
   // Lives on the room, not the round: the same card can be estimated twice, so a reset keeps it.
   cardNote: CardNote | null
+  groups: RoomGroup[]
+  // The group whose turn it is; null means everyone votes together.
+  activeGroupId: string | null
+  groupResults: Record<string, StoredGroupResult>
+  totalEnabled: boolean
 }
 
 export interface RetroCard {

@@ -14,6 +14,7 @@ import {
   EMPTY_ROOM_TTL_MS,
   FACILITATOR_ABSENCE_LIMIT_MS,
 } from './constants.ts'
+import { startVotingRound } from './group-rules.ts'
 import {
   isPokerRoom,
   type Participant,
@@ -60,12 +61,17 @@ export function createRoom(input: CreateRoomInput): PokerRoom {
     avatarSeed: input.facilitatorId,
     disconnectedAt: null,
     signal: null,
+    groupId: null,
   }
   return {
     id: input.roomId,
     kind: ROOM_KIND.poker,
     reactionsEnabled: true,
     cardNote: null,
+    groups: [],
+    activeGroupId: null,
+    groupResults: {},
+    totalEnabled: true,
     locked: false,
     bannedTokens: [],
     deck: input.deck,
@@ -130,6 +136,7 @@ export function joinRoom<Kind extends Room>(
     avatarSeed: input.participantId,
     disconnectedAt: null,
     signal: null,
+    groupId: null,
   }
   return {
     ok: true,
@@ -205,24 +212,7 @@ export function releaseRevealIfDue<Kind extends Room>(room: Kind, now: number): 
 export function resetRound<Kind extends Room>(room: Kind, participantId: string): RuleResult<Kind> {
   if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
   if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
-  const participants = Object.fromEntries(
-    Object.entries(room.participants).map(([id, participant]) => [
-      id,
-      { ...participant, signal: null },
-    ]),
-  )
-  return {
-    ok: true,
-    value: {
-      ...room,
-      participants,
-      phase: PHASE.voting,
-      revealsAt: null,
-      votes: {},
-      timer: null,
-      round: room.round + 1,
-    },
-  }
+  return { ok: true, value: startVotingRound(room) }
 }
 
 // Restarting while one is running simply replaces it, so "5 min" can be tapped again to start over.
