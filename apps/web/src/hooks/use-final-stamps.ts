@@ -49,7 +49,7 @@ export function useFinalStamps(
       baseline.current = null
       return
     }
-    if (lastGroupResults.current === view.groupResults && baseline.current !== null) return
+    if (lastGroupResults.current === view.groupResults) return
     lastGroupResults.current = view.groupResults
     const current = stampSnapshotOf(view)
     const targets = stampsDue(baseline.current, current)

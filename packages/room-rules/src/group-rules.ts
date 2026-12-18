@@ -174,10 +174,16 @@ export function setGroupFinal<Kind extends Room>(
   return { ok: true, value: { ...room, groupResults } as Kind }
 }
 
+// The view hides the result of the group in turn until it is revealed, so the history must not record it either.
+function shownResultOf(room: PokerRoom, groupId: string) {
+  const hidden = groupId === room.activeGroupId && room.phase !== PHASE.revealed
+  return hidden ? undefined : room.groupResults[groupId]
+}
+
 function closedCardOf(room: PokerRoom, id: string): ClosedCardView | null {
-  if (room.groups.every(({ id: groupId }) => !room.groupResults[groupId])) return null
+  if (room.groups.every(({ id: groupId }) => !shownResultOf(room, groupId))) return null
   const entries = room.groups.map(({ id: groupId, name }) => {
-    const stored = room.groupResults[groupId]
+    const stored = shownResultOf(room, groupId)
     return {
       groupName: name,
       value: stored ? effectiveGroupValue(stored) : null,

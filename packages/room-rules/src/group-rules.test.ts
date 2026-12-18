@@ -529,6 +529,22 @@ describe('startNewCard history', () => {
     expect(next.history.some(({ id }) => id === 'card-0')).toBe(false)
   })
 
+  it('does not record the hidden result of a group that is being voted again', () => {
+    const confirmed = expectOk(setGroupFinal(revealedGroupTurn(), 'p1', 'g1', '8'))
+    const votingAgain = expectOk(resetRound(confirmed, 'p1'))
+    expect(expectOk(startNewCard(votingAgain, 'p1', () => 'card-1')).history).toEqual([])
+
+    const withQa = expectOk(openGroupTurn(confirmed, 'p1', 'g2'))
+    const revealedQa = expectOk(
+      revealRound(expectOk(castVote(withQa, 'p3', '3')), 'p1', NO_REVEAL_HOLD),
+    )
+    const dev = expectOk(openGroupTurn(revealedQa, 'p1', 'g1'))
+    expect(expectOk(startNewCard(dev, 'p1', () => 'card-2')).history[0]?.entries).toEqual([
+      { groupName: 'Dev', value: null, confirmed: false },
+      { groupName: 'QA', value: '3', confirmed: false },
+    ])
+  })
+
   it('writes nothing in a room without groups', () => {
     const room = buildTable()
     expect(expectOk(startNewCard(room, 'p1', () => 'card-1')).history).toEqual([])

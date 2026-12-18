@@ -261,6 +261,15 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
     })
   }
 
+  // Watches from the first paint: a stamp lasts well under a second, so a late look at the DOM would miss it.
+  await dev.addInitScript(() => {
+    window.__stampSeen = false
+    const watch = () =>
+      new MutationObserver(() => {
+        if (document.querySelector('.stamp-drop')) window.__stampSeen = true
+      }).observe(document.documentElement, { subtree: true, childList: true, attributes: true })
+    watch()
+  })
   await dev.reload()
   await dev.waitForFunction(
     () => document.querySelector('[data-group-value]')?.textContent === '8',
@@ -270,7 +279,36 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
   await dev.waitForTimeout(700)
   check(
     `${prefix} a reloaded tab sees the final without any stamp`,
-    (await dev.locator('.stamp-drop').count()) === 0,
+    (await dev.evaluate(() => window.__stampSeen)) === false,
+  )
+
+  // The socket reports itself online before the fresh state arrives: catching up must not stamp.
+  await dev.context().setOffline(true)
+  await dev.waitForTimeout(500)
+  await host.getByRole('button', { name: copy.finalDialog }).click()
+  await pickFromPopover(host, copy.finalDialog, '13')
+  await host.waitForFunction(
+    () => document.querySelector('[data-group-value]')?.textContent === '13',
+    null,
+    { timeout: 5000 },
+  )
+  await dev.context().setOffline(false)
+  await dev.waitForFunction(
+    () => document.querySelector('[data-group-value]')?.textContent === '13',
+    null,
+    { timeout: 20000 },
+  )
+  await dev.waitForTimeout(800)
+  check(
+    `${prefix} a tab that reconnects and catches up on a changed final does not stamp it`,
+    (await dev.evaluate(() => window.__stampSeen)) === false,
+  )
+  await host.getByRole('button', { name: copy.finalDialog }).click()
+  await pickFromPopover(host, copy.finalDialog, '8')
+  await dev.waitForFunction(
+    () => document.querySelector('[data-group-value]')?.textContent === '8',
+    null,
+    { timeout: 5000 },
   )
 
   const historyTrigger = (page) => page.getByRole('button', { name: copy.historyTrigger })
