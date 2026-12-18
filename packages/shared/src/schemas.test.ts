@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_GROUP_NAME_LENGTH, MAX_GROUPS, MAX_NAME_LENGTH } from './limits.ts'
+import { MAX_CARD_LENGTH, MAX_GROUP_NAME_LENGTH, MAX_GROUPS, MAX_NAME_LENGTH } from './limits.ts'
 import {
   castVotePayloadSchema,
   createRoomPayloadSchema,
   joinRoomPayloadSchema,
+  setGroupFinalPayloadSchema,
   setGroupsPayloadSchema,
   setParticipantGroupPayloadSchema,
 } from './schemas.ts'
@@ -101,5 +102,20 @@ describe('castVotePayloadSchema', () => {
   it('rejects a missing or non-string card', () => {
     expect(castVotePayloadSchema.safeParse({}).success).toBe(false)
     expect(castVotePayloadSchema.safeParse({ card: 5 }).success).toBe(false)
+  })
+})
+
+describe('setGroupFinalPayloadSchema', () => {
+  it('accepts a group id and a card', () => {
+    expect(setGroupFinalPayloadSchema.safeParse({ groupId: 'g1', card: '5' }).success).toBe(true)
+  })
+
+  it('rejects an empty card, a missing group id and a card over the limit', () => {
+    expect(setGroupFinalPayloadSchema.safeParse({ groupId: 'g1', card: '' }).success).toBe(false)
+    expect(setGroupFinalPayloadSchema.safeParse({ card: '5' }).success).toBe(false)
+    expect(
+      setGroupFinalPayloadSchema.safeParse({ groupId: 'g1', card: 'x'.repeat(MAX_CARD_LENGTH + 1) })
+        .success,
+    ).toBe(false)
   })
 })

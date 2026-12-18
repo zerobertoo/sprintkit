@@ -20,6 +20,7 @@ import type {
   RetroThrowPayload,
   SendReactionPayload,
   SetCardNotePayload,
+  SetGroupFinalPayload,
   SetGroupsPayload,
   SetGroupTurnPayload,
   SetParticipantGroupPayload,
@@ -87,6 +88,7 @@ export interface ClientToServerEvents {
   'groups:set': (payload: SetGroupsPayload, ack: (result: Ack) => void) => void
   'participant:group:set': (payload: SetParticipantGroupPayload, ack: (result: Ack) => void) => void
   'group:turn:set': (payload: SetGroupTurnPayload, ack: (result: Ack) => void) => void
+  'group:final:set': (payload: SetGroupFinalPayload, ack: (result: Ack) => void) => void
   'total:set': (payload: SetTotalEnabledPayload, ack: (result: Ack) => void) => void
   'card:next': (ack: (result: Ack) => void) => void
   'retro:card:add': (payload: AddRetroCardPayload, ack: (result: Ack) => void) => void
