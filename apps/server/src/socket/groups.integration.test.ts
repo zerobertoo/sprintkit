@@ -5,7 +5,7 @@ import type {
   ServerToClientEvents,
   Session,
 } from '@sprintkit/shared'
-import { ERROR_CODE } from '@sprintkit/shared'
+import { ERROR_CODE, PHASE } from '@sprintkit/shared'
 import { io as connect, type Socket } from 'socket.io-client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildApp } from '../app.ts'
@@ -69,8 +69,8 @@ class Client {
 const openClients: Client[] = []
 const openApps: Array<ReturnType<typeof buildApp>> = []
 
-async function startServer() {
-  const server = buildApp({ maintenanceIntervalMs: 0, revealHoldMs: 0 })
+async function startServer(options: { revealHoldMs?: number } = {}) {
+  const server = buildApp({ maintenanceIntervalMs: 0, revealHoldMs: 0, ...options })
   openApps.push(server)
   await server.app.listen({ port: 0, host: '127.0.0.1' })
   const address = server.app.server.address()
@@ -90,8 +90,8 @@ afterEach(async () => {
   for (const server of openApps.splice(0)) await server.app.close()
 })
 
-async function tableWithGroups() {
-  const server = await startServer()
+async function tableWithGroups(options: { revealHoldMs?: number } = {}) {
+  const server = await startServer(options)
   const ana = await server.connectClient()
   const bia = await server.connectClient()
   const caio = await server.connectClient()
@@ -140,6 +140,30 @@ describe('group turns over the wire', () => {
     expect(
       ana.latest.groupResults.find(({ groupId }) => groupId === qa.id)?.value ?? null,
     ).toBeNull()
+  })
+
+  it('keeps the group in turn hidden during the reveal hold while earlier results stay', async () => {
+    const { ana, bia, caio, dev, qa } = await tableWithGroups({ revealHoldMs: 400 })
+
+    await ana.openTurn(dev.id)
+    await bia.vote('5')
+    await ana.socket.emitWithAck('round:reveal')
+    await vi.waitFor(() => expect(bia.latest.phase).toBe(PHASE.revealing))
+    expect(bia.latest.groupResults.find(({ groupId }) => groupId === dev.id)).toBeUndefined()
+    await vi.waitFor(() => expect(bia.latest.phase).toBe(PHASE.revealed), { timeout: 2000 })
+    expect(bia.latest.groupResults.find(({ groupId }) => groupId === dev.id)?.value).toBe('5')
+
+    await ana.openTurn(qa.id)
+    await caio.vote('8')
+    await ana.socket.emitWithAck('round:reveal')
+    await vi.waitFor(() => expect(bia.latest.phase).toBe(PHASE.revealing))
+    expect(bia.latest.groupResults.find(({ groupId }) => groupId === dev.id)?.value).toBe('5')
+    expect(bia.latest.groupResults.find(({ groupId }) => groupId === qa.id)).toBeUndefined()
+    expect(JSON.stringify(bia.latest.groupResults)).not.toContain('"8"')
+    expect('votes' in bia.latest).toBe(false)
+
+    await vi.waitFor(() => expect(bia.latest.phase).toBe(PHASE.revealed), { timeout: 2000 })
+    expect(bia.latest.groupResults.find(({ groupId }) => groupId === qa.id)?.value).toBe('8')
   })
 
   it('clears every result and the turn on a new card', async () => {
