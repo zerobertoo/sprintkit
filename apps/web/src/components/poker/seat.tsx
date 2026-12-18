@@ -143,7 +143,7 @@ export function Seat({
   onRemove,
 }: SeatProps) {
   const copy = useCopy()
-  const calm = useMotionLevel().level === 'calm'
+  const { calm } = useMotionLevel()
   const showCard = participant.hasVoted
 
   // Out of the flow, so a seat is as tall with or without a vote and nothing shifts when the cards land.

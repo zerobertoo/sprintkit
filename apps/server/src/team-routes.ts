@@ -7,6 +7,7 @@ import {
   type TeamRecord,
   type TeamStore,
 } from '@sprintkit/room-rules'
+import { ERROR_CODE } from '@sprintkit/shared'
 import type { FastifyInstance } from 'fastify'
 import {
   hashTeamSecret,
@@ -49,10 +50,11 @@ export function registerTeamRoutes(app: FastifyInstance, options: TeamRoutesOpti
   app.post('/api/teams', async (request, reply) => {
     if (options.accessCode) {
       const provided = request.headers['x-access-code']
-      if (provided !== options.accessCode) return reply.code(401).send({ error: 'UNAUTHORIZED' })
+      if (provided !== options.accessCode)
+        return reply.code(401).send({ error: ERROR_CODE.unauthorized })
     }
     if (!options.createLimiter.allow(request.ip)) {
-      return reply.code(429).send({ error: 'RATE_LIMITED' })
+      return reply.code(429).send({ error: ERROR_CODE.rateLimited })
     }
     const inviteSecret = newTeamSecret()
     const adminSecret = newTeamSecret()

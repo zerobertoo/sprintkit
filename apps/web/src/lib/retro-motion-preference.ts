@@ -1,15 +1,21 @@
 const STORAGE_KEY = 'sprintkit:retro-throws'
 
-export type ThrowPlayback = 'none' | 'fade' | 'full'
+export const THROW_PLAYBACK = { none: 'none', fade: 'fade', full: 'full' } as const
+export type ThrowPlayback = (typeof THROW_PLAYBACK)[keyof typeof THROW_PLAYBACK]
+export type VisibleThrowPlayback = Exclude<ThrowPlayback, typeof THROW_PLAYBACK.none>
+
+export function showsThrows(playback: ThrowPlayback): playback is VisibleThrowPlayback {
+  return playback !== THROW_PLAYBACK.none
+}
 
 export function decideThrowPlayback(input: {
   muted: boolean
   prefersReducedMotion: boolean
   unmutedUnderReducedMotion: boolean
 }): ThrowPlayback {
-  if (input.muted) return 'none'
-  if (!input.prefersReducedMotion) return 'full'
-  return input.unmutedUnderReducedMotion ? 'fade' : 'none'
+  if (input.muted) return THROW_PLAYBACK.none
+  if (!input.prefersReducedMotion) return THROW_PLAYBACK.full
+  return input.unmutedUnderReducedMotion ? THROW_PLAYBACK.fade : THROW_PLAYBACK.none
 }
 
 // With no saved choice, throws start muted for people who asked their system for less motion.

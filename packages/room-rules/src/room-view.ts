@@ -5,11 +5,18 @@ import {
   RETRO_STICKER_KINDS,
   type RetroRoomView,
   type RetroSong,
+  ROOM_KIND,
   type RoomView,
   type TimerView,
 } from '@sprintkit/shared'
 import { calculateResults } from './results.ts'
-import type { PokerRoom, RetroRoom, Room, StoredRetroSong } from './types.ts'
+import {
+  isPokerRoom,
+  type PokerRoom,
+  type RetroRoom,
+  type Room,
+  type StoredRetroSong,
+} from './types.ts'
 
 function songViewOf(song: StoredRetroSong, now: number): RetroSong {
   const { positionUpdatedAt, ...shared } = song
@@ -42,7 +49,7 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
 
   const base = {
     id: room.id,
-    kind: 'poker' as const,
+    kind: ROOM_KIND.poker,
     locked: room.locked,
     deck: room.deck,
     cards: room.cards,
@@ -112,7 +119,7 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
 
   return {
     id: room.id,
-    kind: 'retro',
+    kind: ROOM_KIND.retro,
     throwsEnabled: room.throwsEnabled,
     actionItems: room.actionItems.map(({ id, problem, action, ownerId, done, creatorId }) => ({
       id,
@@ -140,7 +147,7 @@ export function toRoomView(room: PokerRoom, viewerId: string, now: number): Poke
 export function toRoomView(room: RetroRoom, viewerId: string, now: number): RetroRoomView
 export function toRoomView(room: Room, viewerId: string, now: number): RoomView
 export function toRoomView(room: Room, viewerId: string, now: number): RoomView {
-  return room.kind === 'poker'
+  return isPokerRoom(room)
     ? toPokerRoomView(room, viewerId, now)
     : toRetroRoomView(room, viewerId, now)
 }

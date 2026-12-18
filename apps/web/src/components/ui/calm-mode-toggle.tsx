@@ -7,9 +7,8 @@ import { Button } from './button.tsx'
 // The icon changes with the level, so the state never rests on color alone.
 export function CalmModeToggle() {
   const copy = useCopy()
-  const { level, fromSystem } = useMotionLevel()
+  const { calm, fromSystem } = useMotionLevel()
   const setChoice = useMotionStore((state) => state.setChoice)
-  const calm = level === 'calm'
   const label = fromSystem
     ? copy.motion.calmFromSystem
     : calm

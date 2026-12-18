@@ -1,9 +1,9 @@
-import type { RoundEasterEgg } from '@sprintkit/shared'
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { ROUND_EASTER_EGG, type RoundEasterEgg } from '@sprintkit/shared'
+import { AnimatePresence, motion, type TargetAndTransition } from 'motion/react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { EASTER_EGG_DELAY_MS, EASTER_EGG_VISIBLE_MS } from '../../lib/easter-egg-timing.ts'
-import { PlayingCard } from './playing-card.tsx'
+import { type CardTone, PlayingCard } from './playing-card.tsx'
 
 const MAX_FLYING_CARDS = 12
 const RAINING_CARDS = 18
@@ -29,53 +29,76 @@ function pseudoRandom(seed: number): number {
   return value - Math.floor(value)
 }
 
+interface EasterEggLook {
+  cardTone: CardTone
+  titleClassName: string
+  titleStartY: number
+  cardEntryRotate: number
+  cardEntryDelay: number
+  cardSway: { animate: TargetAndTransition; duration: number; delay: number }
+}
+
+const EASTER_EGG_LOOKS: Record<RoundEasterEgg, EasterEggLook> = {
+  [ROUND_EASTER_EGG.unanimous]: {
+    cardTone: 'primary',
+    titleClassName: 'text-primary',
+    titleStartY: 70,
+    cardEntryRotate: -18,
+    cardEntryDelay: 0.75,
+    cardSway: { animate: { y: [0, -10, 0], rotate: [-1.5, 1.5, -1.5] }, duration: 3, delay: 1.4 },
+  },
+  [ROUND_EASTER_EGG.nobodyKnows]: {
+    cardTone: 'accent',
+    titleClassName: 'text-foreground',
+    titleStartY: -140,
+    cardEntryRotate: 14,
+    cardEntryDelay: 0.1,
+    cardSway: { animate: { rotate: [-9, 9, -9], y: [0, -6, 0] }, duration: 2.2, delay: 0.9 },
+  },
+}
+
 function BigCard({ kind, card }: { kind: RoundEasterEgg; card: string }) {
-  const unanimous = kind === 'unanimous'
+  const look = EASTER_EGG_LOOKS[kind]
   return (
     <motion.div
       className="relative z-10 h-56 w-40 min-[480px]:h-72 min-[480px]:w-52"
-      initial={{ scale: 0, rotate: unanimous ? -18 : 14 }}
+      initial={{ scale: 0, rotate: look.cardEntryRotate }}
       animate={{ scale: 1, rotate: 0 }}
       transition={{
         type: 'spring',
         stiffness: 260,
         damping: 13,
-        delay: unanimous ? 0.75 : 0.1,
+        delay: look.cardEntryDelay,
       }}
     >
       <motion.div
         className="h-full w-full rounded-lg shadow-card"
-        animate={
-          unanimous
-            ? { y: [0, -10, 0], rotate: [-1.5, 1.5, -1.5] }
-            : { rotate: [-9, 9, -9], y: [0, -6, 0] }
-        }
+        animate={look.cardSway.animate}
         transition={{
-          duration: unanimous ? 3 : 2.2,
+          duration: look.cardSway.duration,
           repeat: Number.POSITIVE_INFINITY,
           ease: 'easeInOut',
-          delay: unanimous ? 1.4 : 0.9,
+          delay: look.cardSway.delay,
         }}
       >
-        <PlayingCard value={card} tone={unanimous ? 'primary' : 'accent'} size="large" />
+        <PlayingCard value={card} tone={look.cardTone} size="large" />
       </motion.div>
     </motion.div>
   )
 }
 
 function Title({ text, tone, delay }: { text: string; tone: RoundEasterEgg; delay: number }) {
+  const look = EASTER_EGG_LOOKS[tone]
   return (
     <h2
-      className={`flex flex-wrap justify-center font-serif text-5xl leading-none min-[480px]:text-7xl ${
-        tone === 'unanimous' ? 'text-primary' : 'text-foreground'
-      }`}
+      className={`flex flex-wrap justify-center font-serif text-5xl leading-none min-[480px]:text-7xl ${look.titleClassName}`}
     >
       {Array.from(text).map((letter, index) => (
         <motion.span
           key={index}
           className="inline-block whitespace-pre"
           initial={{
-            y: tone === 'unanimous' ? 70 : -140,
+            y: look.titleStartY,
             opacity: 0,
             rotate: index % 2 ? 14 : -14,
           }}
@@ -218,6 +241,13 @@ function NobodyKnowsScene() {
   )
 }
 
+const EASTER_EGG_SCENES: Record<RoundEasterEgg, (playing: PlayingEasterEgg) => ReactNode> = {
+  [ROUND_EASTER_EGG.unanimous]: ({ card, voters }) => (
+    <UnanimousScene card={card} voters={voters} />
+  ),
+  [ROUND_EASTER_EGG.nobodyKnows]: () => <NobodyKnowsScene />,
+}
+
 /**
  * Full-screen moment for the round's easter eggs. It never blocks the page (the facilitator can
  * start the next round right away) and plays once per round on every screen in the room.
@@ -278,11 +308,7 @@ export function RoundEasterEggOverlay({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.4 }}
         >
-          {playing.kind === 'unanimous' ? (
-            <UnanimousScene card={playing.card} voters={playing.voters} />
-          ) : (
-            <NobodyKnowsScene />
-          )}
+          {EASTER_EGG_SCENES[playing.kind](playing)}
         </motion.div>
       )}
     </AnimatePresence>

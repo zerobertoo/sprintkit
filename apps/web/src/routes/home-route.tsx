@@ -1,8 +1,11 @@
 import {
   CUSTOM_CARD_RULES,
+  CUSTOM_DECK,
   customCardsSchema,
   type Deck,
+  ERROR_CODE,
   MIN_CUSTOM_CARDS,
+  ROOM_KIND,
   type RoomKind,
 } from '@sprintkit/shared'
 import { ArrowRight, Sparkles } from 'lucide-react'
@@ -36,9 +39,11 @@ export function HomeRoute() {
   const [searchParams] = useSearchParams()
   const [previewModes] = useState(
     () =>
-      new Set(searchParams.getAll('preview').filter((mode): mode is RoomKind => mode === 'retro')),
+      new Set(
+        searchParams.getAll('preview').filter((mode): mode is RoomKind => mode === ROOM_KIND.retro),
+      ),
   )
-  const [kind, setKind] = useState<RoomKind>('poker')
+  const [kind, setKind] = useState<RoomKind>(ROOM_KIND.poker)
   const [templateId, setTemplateId] = useState<RetroTemplateId>(DEFAULT_RETRO_TEMPLATE_ID)
   const [initialPreferences] = useState(loadRoomPreferences)
   const [name, setName] = useState(initialPreferences.name)
@@ -63,8 +68,8 @@ export function HomeRoute() {
     setCustomCardsError(null)
 
     if (
-      kind === 'poker' &&
-      deck === 'custom' &&
+      kind === ROOM_KIND.poker &&
+      deck === CUSTOM_DECK &&
       !customCardsSchema.safeParse(customCards).success
     ) {
       setCustomCardsError(copy.home.customCardsInvalid(MIN_CUSTOM_CARDS))
@@ -73,17 +78,17 @@ export function HomeRoute() {
 
     setCreating(true)
     const result =
-      kind === 'retro'
+      kind === ROOM_KIND.retro
         ? await createRetroRoom(name.trim(), retroTemplateColumns(templateId, language), accessCode)
         : await createRoom(name.trim(), deck, customCards, accessCode)
     setCreating(false)
     if (result.ok) {
       saveRoomPreferences({ deck, name: name.trim(), customCards })
       await navigate(`/r/${result.roomId}`)
-    } else if (result.error === 'UNAUTHORIZED') {
+    } else if (result.error === ERROR_CODE.unauthorized) {
       setAccessCodeError(needsAccessCode ? copy.home.accessCodeWrong : copy.home.accessCodeRequired)
       setNeedsAccessCode(true)
-    } else if (result.error === 'RATE_LIMITED') {
+    } else if (result.error === ERROR_CODE.rateLimited) {
       setError(copy.home.rateLimited)
     } else {
       setError(copy.home.createFailed)
@@ -132,11 +137,11 @@ export function HomeRoute() {
               />
             )}
             <ModePicker value={kind} onChange={setKind} previewModes={previewModes} />
-            {kind === 'poker' && <DeckPicker value={deck} onChange={setDeck} />}
-            {kind === 'retro' && (
+            {kind === ROOM_KIND.poker && <DeckPicker value={deck} onChange={setDeck} />}
+            {kind === ROOM_KIND.retro && (
               <RetroTemplatePicker value={templateId} onChange={setTemplateId} />
             )}
-            {kind === 'poker' && deck === 'custom' && (
+            {kind === ROOM_KIND.poker && deck === CUSTOM_DECK && (
               <CardListField
                 label={copy.home.customCardsLabel}
                 cards={customCards}
@@ -163,7 +168,7 @@ export function HomeRoute() {
             >
               {creating
                 ? copy.home.creating
-                : kind === 'retro'
+                : kind === ROOM_KIND.retro
                   ? copy.modes.createRetro
                   : copy.home.create}
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -174,7 +179,7 @@ export function HomeRoute() {
             </p>
             <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
               <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-              {kind === 'retro' ? copy.modes.retroNote : copy.home.note}
+              {kind === ROOM_KIND.retro ? copy.modes.retroNote : copy.home.note}
             </p>
           </form>
         </motion.div>

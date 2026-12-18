@@ -1,12 +1,14 @@
-import type {
-  Deck,
-  ErrorCode,
-  Phase,
-  RetroColumnDef,
-  RetroSong,
-  RetroStage,
-  RetroStickerKind,
-  SignalKind,
+import {
+  type Deck,
+  type ErrorCode,
+  hasRoomKind,
+  type Phase,
+  type RetroColumnDef,
+  type RetroSong,
+  type RetroStage,
+  type RetroStickerKind,
+  ROOM_KIND,
+  type SignalKind,
 } from '@sprintkit/shared'
 
 // The room keeps where the song was at `positionUpdatedAt`; the view advances it with the server clock.
@@ -45,7 +47,7 @@ interface RoomCore {
 }
 
 export interface PokerRoom extends RoomCore {
-  kind: 'poker'
+  kind: typeof ROOM_KIND.poker
   deck: Deck
   // The cards in play, fixed at creation: a preset's list or the facilitator's own.
   cards: string[]
@@ -87,7 +89,7 @@ export interface RetroDraft {
 }
 
 export interface RetroRoom extends RoomCore {
-  kind: 'retro'
+  kind: typeof ROOM_KIND.retro
   stage: RetroStage
   columns: RetroColumnDef[]
   cards: RetroCard[]
@@ -101,6 +103,14 @@ export interface RetroRoom extends RoomCore {
 }
 
 export type Room = PokerRoom | RetroRoom
+
+export function isPokerRoom(room: Room): room is PokerRoom {
+  return hasRoomKind(room, ROOM_KIND.poker)
+}
+
+export function isRetroRoom(room: Room): room is RetroRoom {
+  return hasRoomKind(room, ROOM_KIND.retro)
+}
 
 export interface RoomStore {
   get(id: string): Promise<Room | null>

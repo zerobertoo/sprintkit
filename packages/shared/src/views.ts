@@ -3,8 +3,17 @@ import type { SignalKind } from './interaction.ts'
 import type { RetroStickerKind } from './retro-extras.ts'
 import type { RetroSong } from './song.ts'
 
-export const ROOM_KINDS = ['poker', 'retro'] as const
+export const ROOM_KIND = { poker: 'poker', retro: 'retro' } as const
+export const ROOM_KINDS = [ROOM_KIND.poker, ROOM_KIND.retro] as const
 export type RoomKind = (typeof ROOM_KINDS)[number]
+
+/** Narrows a room, or a room view, to one mode; the only place where the discriminant is compared. */
+export function hasRoomKind<Subject extends { kind: RoomKind }, Kind extends RoomKind>(
+  subject: Subject,
+  kind: Kind,
+): subject is Extract<Subject, { kind: Kind }> {
+  return subject.kind === kind
+}
 
 export const RETRO_COLUMN_TONES = ['positive', 'negative', 'neutral'] as const
 export type RetroColumnTone = (typeof RETRO_COLUMN_TONES)[number]
@@ -68,7 +77,7 @@ interface RoomViewCommon {
 }
 
 interface PokerRoomViewBase extends RoomViewCommon {
-  kind: 'poker'
+  kind: typeof ROOM_KIND.poker
   deck: Deck
   cards: string[]
   round: number
@@ -132,7 +141,7 @@ export interface RetroActionItemView {
 }
 
 export interface RetroRoomView extends RoomViewCommon {
-  kind: 'retro'
+  kind: typeof ROOM_KIND.retro
   participants: BaseParticipantView[]
   stage: RetroStage
   columns: RetroColumnDef[]

@@ -1,4 +1,5 @@
 import {
+  ERROR_CODE,
   type ErrorCode,
   REACTION_KINDS,
   type ReactionKind,
@@ -101,7 +102,7 @@ export function ReactionPopover({
 
   async function react(kind: ReactionKind) {
     const error = await onReact(kind)
-    if (error === 'RATE_LIMITED') setNotice(copy.reactions.tooFast)
+    if (error === ERROR_CODE.rateLimited) setNotice(copy.reactions.tooFast)
     else if (error) setNotice(copy.reactions.failed)
   }
 

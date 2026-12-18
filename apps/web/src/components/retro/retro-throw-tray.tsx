@@ -12,7 +12,11 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
 import { moveAim, resolveThrowPath } from '../../lib/retro-throw-aim.ts'
 import { throwCooldownRemainingMs } from '../../lib/retro-throw-cooldown.ts'
-import { type ThrowFailureNotice, throwFailureNotice } from '../../lib/retro-throw-feedback.ts'
+import {
+  type ThrowFailureNotice,
+  throwFailureNotice,
+  throwFailureTraits,
+} from '../../lib/retro-throw-feedback.ts'
 import { toBoardPoint } from '../../lib/retro-throw-geometry.ts'
 import { StableLabel } from '../ui/stable-label.tsx'
 import { ThrowIcon } from './throw-icons.tsx'
@@ -111,7 +115,7 @@ export function RetroThrowTray({
     const next = throwFailureNotice(failure)
     setNotice(next)
     // The server said to slow down, so the controls pause for a moment instead of inviting another refusal.
-    if (failure === 'RATE_LIMITED') startCooldown()
+    if (throwFailureTraits(failure).startsCooldown) startCooldown()
   }
 
   // Captured before the focused button sees the key, so Enter throws at the aim instead of toggling the button.
@@ -136,8 +140,11 @@ export function RetroThrowTray({
     return () => window.removeEventListener('keydown', onKeyDown, true)
   })
 
-  const statusText =
-    notice === 'tooFast' ? copy.retro.throwTooFast : notice ? copy.retro.throwFailed : null
+  const noticeTexts: Record<ThrowFailureNotice, string> = {
+    tooFast: copy.retro.throwTooFast,
+    failed: copy.retro.throwFailed,
+  }
+  const statusText = notice ? noticeTexts[notice] : null
 
   // With throws off the button goes away instead of sitting there disabled.
   if (!throwsEnabled) return null

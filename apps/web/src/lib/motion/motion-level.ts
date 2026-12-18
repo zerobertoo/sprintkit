@@ -1,6 +1,16 @@
-export type MotionLevel = 'full' | 'calm'
+export const MOTION_LEVEL = { full: 'full', calm: 'calm' } as const
+export type MotionLevel = (typeof MOTION_LEVEL)[keyof typeof MOTION_LEVEL]
 
 const STORAGE_KEY = 'sprintkit:motion'
+const MOTION_LEVELS: readonly MotionLevel[] = Object.values(MOTION_LEVEL)
+
+export function isCalmMotion(level: MotionLevel): boolean {
+  return level === MOTION_LEVEL.calm
+}
+
+function isMotionLevel(value: unknown): value is MotionLevel {
+  return MOTION_LEVELS.includes(value as MotionLevel)
+}
 
 // A stored choice wins over the system, so someone who opted into full motion keeps it.
 export function resolveMotionLevel(
@@ -8,7 +18,7 @@ export function resolveMotionLevel(
   systemReduced: boolean,
 ): MotionLevel {
   if (stored) return stored
-  return systemReduced ? 'calm' : 'full'
+  return systemReduced ? MOTION_LEVEL.calm : MOTION_LEVEL.full
 }
 
 export function readStoredMotionChoice(
@@ -16,7 +26,7 @@ export function readStoredMotionChoice(
 ): MotionLevel | null {
   try {
     const saved = storage?.getItem(STORAGE_KEY)
-    return saved === 'full' || saved === 'calm' ? saved : null
+    return isMotionLevel(saved) ? saved : null
   } catch {
     return null
   }

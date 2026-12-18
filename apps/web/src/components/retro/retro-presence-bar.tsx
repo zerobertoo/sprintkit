@@ -5,7 +5,7 @@ import { useCallback, useId, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
 import { usePresenceAnnouncement } from '../../hooks/use-presence-announcement.ts'
-import { ALL_PRESENCE_KINDS } from '../../lib/presence-changes.ts'
+import { ALL_PRESENCE_KINDS, PRESENCE_KIND_TRAITS } from '../../lib/presence-changes.ts'
 import { Avatar } from '../ui/avatar.tsx'
 import { Button } from '../ui/button.tsx'
 
@@ -90,9 +90,9 @@ export function RetroPresenceBar({
         className="min-h-5 text-[0.8125rem] text-muted-foreground"
       >
         {announcement &&
-          (announcement.kind === 'joined' || announcement.kind === 'returned'
-            ? copy.retro.presence.joined(announcement.name)
-            : copy.retro.presence.left(announcement.name))}
+          copy.retro.presence[PRESENCE_KIND_TRAITS[announcement.kind].retroWording](
+            announcement.name,
+          )}
       </p>
 
       {open && (

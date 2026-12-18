@@ -8,14 +8,50 @@ export interface PresenceChange {
   kind: PresenceKind
 }
 
+interface PresenceKindTraits {
+  isArrival: boolean
+  retroWording: 'joined' | 'left'
+  arrivalWording: 'joined' | 'returned' | null
+  dropsConnection: boolean
+  restoresConnection: boolean
+}
+
+export const PRESENCE_KIND_TRAITS: Record<PresenceKind, PresenceKindTraits> = {
+  joined: {
+    isArrival: true,
+    retroWording: 'joined',
+    arrivalWording: 'joined',
+    dropsConnection: false,
+    restoresConnection: false,
+  },
+  returned: {
+    isArrival: true,
+    retroWording: 'joined',
+    arrivalWording: 'returned',
+    dropsConnection: false,
+    restoresConnection: true,
+  },
+  disconnected: {
+    isArrival: false,
+    retroWording: 'left',
+    arrivalWording: null,
+    dropsConnection: true,
+    restoresConnection: false,
+  },
+  removed: {
+    isArrival: false,
+    retroWording: 'left',
+    arrivalWording: null,
+    dropsConnection: false,
+    restoresConnection: false,
+  },
+}
+
+export const ALL_PRESENCE_KINDS = Object.keys(PRESENCE_KIND_TRAITS) as PresenceKind[]
 // The poker table announces only arrivals: a flaky connection must not spam it, and nobody is named when removed.
-export const ARRIVAL_PRESENCE_KINDS: readonly PresenceKind[] = ['joined', 'returned']
-export const ALL_PRESENCE_KINDS: readonly PresenceKind[] = [
-  'joined',
-  'returned',
-  'disconnected',
-  'removed',
-]
+export const ARRIVAL_PRESENCE_KINDS = ALL_PRESENCE_KINDS.filter(
+  (kind) => PRESENCE_KIND_TRAITS[kind].isArrival,
+)
 
 /**
  * Compares two consecutive participant lists and says who arrived, came back, dropped or was removed.
@@ -70,8 +106,9 @@ export function settleReturns(
   blipMs: number = BLIP_MS,
 ): PresenceChange[] {
   return changes.filter((change) => {
-    if (change.kind === 'disconnected') droppedAt.set(change.id, now)
-    if (change.kind !== 'returned') return true
+    const traits = PRESENCE_KIND_TRAITS[change.kind]
+    if (traits.dropsConnection) droppedAt.set(change.id, now)
+    if (!traits.restoresConnection) return true
     const since = droppedAt.get(change.id)
     droppedAt.delete(change.id)
     return since === undefined || now - since >= blipMs

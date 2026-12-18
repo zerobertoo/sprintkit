@@ -36,20 +36,20 @@ import type {
 } from './schemas.ts'
 import type { RoomView } from './views.ts'
 
-export const ERROR_CODES = [
-  'ROOM_NOT_FOUND',
-  'ROOM_FULL',
-  'FORBIDDEN',
-  'INVALID_PAYLOAD',
-  'INVALID_PHASE',
-  'RATE_LIMITED',
-  'UNAUTHORIZED',
-  'ROOM_LOCKED',
-  'BANNED',
-  'WRONG_MODE',
-] as const
+export const ERROR_CODE = {
+  roomNotFound: 'ROOM_NOT_FOUND',
+  roomFull: 'ROOM_FULL',
+  forbidden: 'FORBIDDEN',
+  invalidPayload: 'INVALID_PAYLOAD',
+  invalidPhase: 'INVALID_PHASE',
+  rateLimited: 'RATE_LIMITED',
+  unauthorized: 'UNAUTHORIZED',
+  roomLocked: 'ROOM_LOCKED',
+  banned: 'BANNED',
+  wrongMode: 'WRONG_MODE',
+} as const
 
-export type ErrorCode = (typeof ERROR_CODES)[number]
+export type ErrorCode = (typeof ERROR_CODE)[keyof typeof ERROR_CODE]
 
 export type Ack<Data = undefined> =
   | (Data extends undefined ? { ok: true; data?: undefined } : { ok: true; data: Data })

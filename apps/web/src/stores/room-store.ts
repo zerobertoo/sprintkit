@@ -14,6 +14,7 @@ import type {
   SignalKind,
   UpdateRetroActionItemPayload,
 } from '@sprintkit/shared'
+import { CUSTOM_DECK, ERROR_CODE, ROOM_KIND } from '@sprintkit/shared'
 import { create } from 'zustand'
 import { clearSession, loadSession, saveSession } from '../lib/session-storage.ts'
 import { ensureConnected, socket } from '../lib/socket.ts'
@@ -29,6 +30,26 @@ export type RoomStatus =
   | 'banned'
   | 'removed'
   | 'error'
+
+const ENTERING_STATUSES: readonly RoomStatus[] = ['connecting', 'joined']
+
+interface JoinRefusal {
+  status: RoomStatus
+  forgetsSession: boolean
+  // The room no longer exists, so even a later action failing this way ends the visit.
+  roomIsGone: boolean
+}
+
+const JOIN_REFUSALS: Partial<Record<ErrorCode, JoinRefusal>> = {
+  [ERROR_CODE.roomNotFound]: { status: 'not-found', forgetsSession: true, roomIsGone: true },
+  [ERROR_CODE.roomFull]: { status: 'full', forgetsSession: false, roomIsGone: false },
+  [ERROR_CODE.roomLocked]: { status: 'locked', forgetsSession: false, roomIsGone: false },
+  [ERROR_CODE.banned]: { status: 'banned', forgetsSession: true, roomIsGone: false },
+}
+
+function joinRefusalOf(error: ErrorCode): JoinRefusal | undefined {
+  return Object.hasOwn(JOIN_REFUSALS, error) ? JOIN_REFUSALS[error] : undefined
+}
 
 export type CreateRoomResult =
   | { ok: true; roomId: string }
@@ -110,16 +131,10 @@ export const useRoomStore = create<RoomStore>((set, get) => {
         set({ status: 'joined' })
         return
       }
-      if (result.error === 'ROOM_NOT_FOUND') {
-        clearSession(roomId)
-        set({ status: 'not-found' })
-      } else if (result.error === 'ROOM_FULL') {
-        set({ status: 'full' })
-      } else if (result.error === 'ROOM_LOCKED') {
-        set({ status: 'locked' })
-      } else if (result.error === 'BANNED') {
-        clearSession(roomId)
-        set({ status: 'banned' })
+      const refusal = joinRefusalOf(result.error)
+      if (refusal) {
+        if (refusal.forgetsSession) clearSession(roomId)
+        set({ status: refusal.status })
       } else if (token) {
         // The server also answers INVALID_PAYLOAD when a handler fails internally; with a stored name that is not the user's fault.
         set({ status: 'error' })
@@ -136,7 +151,8 @@ export const useRoomStore = create<RoomStore>((set, get) => {
       const result = await send()
       if (result.ok) return
       // The room is gone, or this participant is no longer allowed: the next room:state cannot fix it.
-      if (result.error === 'ROOM_NOT_FOUND') set({ status: 'not-found' })
+      const refusal = joinRefusalOf(result.error)
+      if (refusal?.roomIsGone) set({ status: refusal.status })
     } catch {
       // A failed action is recovered by the next room:state after the connection returns.
     }
@@ -172,7 +188,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
         const result = await socket.emitWithAck('room:create', {
           name,
           deck,
-          customCards: deck === 'custom' ? customCards : undefined,
+          customCards: deck === CUSTOM_DECK ? customCards : undefined,
           accessCode: accessCode || undefined,
         })
         if (!result.ok) return { ok: false, error: result.error }
@@ -194,7 +210,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
         await ensureConnected()
         const result = await socket.emitWithAck('room:create', {
           name,
-          kind: 'retro',
+          kind: ROOM_KIND.retro,
           columns,
           accessCode: accessCode || undefined,
         })
@@ -267,7 +283,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     async enterRoom(roomId) {
       const current = get()
       // A failed attempt must be retryable, so only an attempt in flight or a finished join is skipped.
-      const alreadyEntering = current.status === 'connecting' || current.status === 'joined'
+      const alreadyEntering = ENTERING_STATUSES.includes(current.status)
       if (current.roomId === roomId && alreadyEntering) return
       if (current.roomId) get().leaveRoom()
 

@@ -14,7 +14,7 @@ interface SignalBadgeProps {
 // Sits on the avatar's corner, out of the flow, so a seat is as tall with or without a signal.
 export function SignalBadge({ signal }: SignalBadgeProps) {
   const copy = useCopy()
-  const calm = useMotionLevel().level === 'calm'
+  const { calm } = useMotionLevel()
   const Icon = signal ? SIGNAL_ICONS[signal] : null
 
   return (

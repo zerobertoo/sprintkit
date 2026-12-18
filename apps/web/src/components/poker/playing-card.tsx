@@ -25,6 +25,19 @@ const ICON_CLASSES: Record<CardSize, string> = {
   mini: 'size-4',
 }
 
+interface CardBackLook {
+  medallionClassName: string
+  clubClassName: string
+  dataSize: 'small' | undefined
+}
+
+const CARD_BACK_LOOKS: Record<CardSize, CardBackLook> = {
+  large: { medallionClassName: 'size-14', clubClassName: 'size-7', dataSize: undefined },
+  deck: { medallionClassName: 'size-8', clubClassName: 'size-3', dataSize: undefined },
+  seat: { medallionClassName: 'size-5', clubClassName: 'size-3', dataSize: 'small' },
+  mini: { medallionClassName: 'size-5', clubClassName: 'size-3', dataSize: undefined },
+}
+
 // Purely visual: the buttons and seats that wrap a card carry the accessible label.
 export function PlayingCard({
   value = '5',
@@ -33,16 +46,11 @@ export function PlayingCard({
   size = 'large',
 }: PlayingCardProps) {
   if (back) {
+    const look = CARD_BACK_LOOKS[size]
     return (
-      <div
-        className="playing-card card-back"
-        data-size={size === 'seat' ? 'small' : undefined}
-        aria-hidden="true"
-      >
-        <div
-          className={`card-back-medallion ${size === 'large' ? 'size-14' : size === 'deck' ? 'size-8' : 'size-5'}`}
-        >
-          <Club className={size === 'large' ? 'size-7' : 'size-3'} strokeWidth={1.4} />
+      <div className="playing-card card-back" data-size={look.dataSize} aria-hidden="true">
+        <div className={`card-back-medallion ${look.medallionClassName}`}>
+          <Club className={look.clubClassName} strokeWidth={1.4} />
         </div>
       </div>
     )
