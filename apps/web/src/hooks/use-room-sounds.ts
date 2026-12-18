@@ -4,8 +4,11 @@ import { easterEggSoundPlan, revealCueDue, voteTickDue } from '../lib/sound/room
 import { SOUND_CUE } from '../lib/sound/sound-cues.ts'
 import { useSound } from './use-sound.ts'
 
-function votedCountOf(view: PokerRoomView): number {
-  return view.participants.filter((participant) => participant.hasVoted).length
+function voterIdsOf(view: PokerRoomView): string {
+  return view.participants
+    .filter((participant) => participant.hasVoted)
+    .map((participant) => participant.id)
+    .join(',')
 }
 
 /**
@@ -22,13 +25,14 @@ export function useRoomSounds(
   const easterEggRef = useRef(easterEgg)
   easterEggRef.current = easterEgg
 
-  const votedCount = votedCountOf(view)
-  const previousVoted = useRef<number | null>(null)
+  const voterIds = voterIdsOf(view)
+  const previousVoterIds = useRef<string[] | null>(null)
   useEffect(() => {
-    const before = previousVoted.current
-    previousVoted.current = votedCount
-    if (voteTickDue(before, votedCount, view.phase)) play(SOUND_CUE.vote)
-  }, [votedCount, view.phase, play])
+    const current = voterIds === '' ? [] : voterIds.split(',')
+    const before = previousVoterIds.current
+    previousVoterIds.current = current
+    if (voteTickDue(before, current, view.phase)) play(SOUND_CUE.vote)
+  }, [voterIds, view.phase, play])
 
   const wasRevealed = useRef<boolean | null>(null)
   useEffect(() => {

@@ -147,6 +147,17 @@ describe('createSoundEngine', () => {
     expect(audio.oscillators).toHaveLength(SOUND_CUE_DEFINITIONS.vote.notes.length)
   })
 
+  it('resumes a context the system interrupted', () => {
+    const audio = fakeAudio()
+    const engine = createSoundEngine(audio.AudioContextClass)
+    engine.unlock()
+    const context = audio.contexts[0]
+    if (!context) throw new Error('no context was created')
+    context.state = 'interrupted' as AudioContextState
+    engine.unlock()
+    expect(context.resumed).toBe(1)
+  })
+
   it('survives a context that cannot be built', () => {
     const Broken = class {
       constructor() {

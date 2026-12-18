@@ -1,15 +1,14 @@
 import { PHASE, ROUND_EASTER_EGG } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import { EASTER_EGG_DELAY_MS, UNANIMOUS_CARD_LANDING_MS } from '../easter-egg-timing.ts'
-import { easterEggSoundPlan, revealCueDue, votesAdded, voteTickDue } from './room-sound-plan.ts'
+import { easterEggSoundPlan, newVoterIds, revealCueDue, voteTickDue } from './room-sound-plan.ts'
 import { SOUND_CUE } from './sound-cues.ts'
 
-describe('votesAdded', () => {
-  it('is true only when the number of votes rose', () => {
-    expect(votesAdded(2, 3)).toBe(true)
-    expect(votesAdded(0, 1)).toBe(true)
-    expect(votesAdded(3, 3)).toBe(false)
-    expect(votesAdded(3, 0)).toBe(false)
+describe('newVoterIds', () => {
+  it('lists who voted since the last update, not how many', () => {
+    expect(newVoterIds(['a', 'b'], ['a', 'c'])).toEqual(['c'])
+    expect(newVoterIds(['a'], ['a'])).toEqual([])
+    expect(newVoterIds(['a', 'b'], [])).toEqual([])
   })
 })
 
@@ -34,17 +33,21 @@ describe('easterEggSoundPlan', () => {
 })
 
 describe('voteTickDue', () => {
-  it('ticks when the count rose during voting', () => {
-    expect(voteTickDue(1, 2, PHASE.voting)).toBe(true)
+  it('ticks when someone new voted during voting', () => {
+    expect(voteTickDue(['a'], ['a', 'b'], PHASE.voting)).toBe(true)
   })
 
-  it('stays silent on the first count the screen sees', () => {
-    expect(voteTickDue(null, 2, PHASE.voting)).toBe(false)
+  it('ticks even when someone else dropped in the same update', () => {
+    expect(voteTickDue(['a', 'b', 'c'], ['a', 'b', 'd'], PHASE.voting)).toBe(true)
   })
 
-  it('stays silent outside voting, and when a reset drops the count', () => {
-    expect(voteTickDue(1, 2, PHASE.revealed)).toBe(false)
-    expect(voteTickDue(3, 0, PHASE.voting)).toBe(false)
+  it('stays silent on the first list the screen sees', () => {
+    expect(voteTickDue(null, ['a', 'b'], PHASE.voting)).toBe(false)
+  })
+
+  it('stays silent outside voting, and when a reset empties the list', () => {
+    expect(voteTickDue(['a'], ['a', 'b'], PHASE.revealed)).toBe(false)
+    expect(voteTickDue(['a', 'b'], [], PHASE.voting)).toBe(false)
   })
 })
 

@@ -18,15 +18,14 @@ export function LanguageSwitcher() {
     <>
       <button
         type="button"
-        lang={next}
-        aria-label={FULL_NAMES[next]}
+        aria-label={`${copy.language.label}: ${FULL_NAMES[next]}`}
         title={FULL_NAMES[next]}
         onClick={() => setLanguage(next)}
         className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border border-border-strong bg-surface font-mono text-xs min-[480px]:hidden"
       >
         {SHORT_LABELS[language]}
       </button>
-      <fieldset className="m-0 hidden min-[480px]:inline-flex min-w-0 gap-1 rounded-md border border-border-strong bg-surface p-1 max-[479px]:gap-0.5 max-[479px]:p-0.5">
+      <fieldset className="m-0 hidden min-[480px]:inline-flex min-w-0 gap-1 rounded-md border border-border-strong bg-surface p-1">
         <legend className="sr-only">{copy.language.label}</legend>
         {LANGUAGES.map((option) => {
           const selected = option === language

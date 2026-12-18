@@ -33,7 +33,7 @@ export function createSoundEngine(
         master.gain.value = MASTER_GAIN
         master.connect(context.destination)
       }
-      if (context.state === 'suspended') context.resume().catch(() => {})
+      if (context.state !== 'running') context.resume().catch(() => {})
     } catch {
       context = null
       master = null
@@ -62,9 +62,7 @@ export function createSoundEngine(
         oscillator.start(noteStart)
         oscillator.stop(noteEnd + 0.05)
       }
-    } catch {
-      // An audio failure must never break the screen.
-    }
+    } catch {}
   }
 
   return { unlock, play }

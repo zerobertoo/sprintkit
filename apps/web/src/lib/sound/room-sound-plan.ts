@@ -2,17 +2,22 @@ import { PHASE, type Phase, ROUND_EASTER_EGG, type RoundEasterEgg } from '@sprin
 import { EASTER_EGG_DELAY_MS, UNANIMOUS_CARD_LANDING_MS } from '../easter-egg-timing.ts'
 import { SOUND_CUE, type SoundCue } from './sound-cues.ts'
 
-export function votesAdded(previousVoted: number, currentVoted: number): boolean {
-  return currentVoted > previousVoted
+export function newVoterIds(previous: readonly string[], current: readonly string[]): string[] {
+  const before = new Set(previous)
+  return current.filter((id) => !before.has(id))
 }
 
-/** `previousVoted` is null on the first count the screen sees, which never ticks. */
+/** `previousVoterIds` is null on the first list the screen sees, which never ticks. */
 export function voteTickDue(
-  previousVoted: number | null,
-  currentVoted: number,
+  previousVoterIds: readonly string[] | null,
+  currentVoterIds: readonly string[],
   phase: Phase,
 ): boolean {
-  return previousVoted !== null && phase === PHASE.voting && votesAdded(previousVoted, currentVoted)
+  return (
+    previousVoterIds !== null &&
+    phase === PHASE.voting &&
+    newVoterIds(previousVoterIds, currentVoterIds).length > 0
+  )
 }
 
 /** `wasRevealed` is null on the first render, so joining a revealed room stays silent. */
