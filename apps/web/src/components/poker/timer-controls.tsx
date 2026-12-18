@@ -2,6 +2,7 @@ import { TIMER_PRESET_SECONDS, type TimerView } from '@sprintkit/shared'
 import { Timer, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
 import { useTimerCountdown } from '../../hooks/use-timer-countdown.ts'
 import { Button } from '../ui/button.tsx'
 import { StableLabel } from '../ui/stable-label.tsx'
@@ -80,21 +81,15 @@ function labelFor(seconds: number, copy: ReturnType<typeof useCopy>): string {
 export function TimerPicker({ running, onStart, onStop }: TimerPickerProps) {
   const copy = useCopy()
   const [open, setOpen] = useState(false)
-
-  useEffect(() => {
-    if (!open) return
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [open])
+  const containerRef = useRef<HTMLDivElement>(null)
+  useDismissOnOutside(open, () => setOpen(false), containerRef)
 
   return (
-    <div className="relative inline-flex">
+    <div ref={containerRef} className="relative inline-flex">
       <Button
         variant="ghost"
         aria-expanded={running ? undefined : open}
+        aria-label={running ? copy.timer.stop : undefined}
         onClick={running ? onStop : () => setOpen(!open)}
       >
         {running ? (
@@ -103,8 +98,9 @@ export function TimerPicker({ running, onStart, onStop }: TimerPickerProps) {
           <Timer className="size-4" aria-hidden="true" />
         )}
         <StableLabel
-          labels={[copy.timer.start, copy.timer.stop]}
-          current={running ? copy.timer.stop : copy.timer.start}
+          labels={[copy.timer.start, copy.timer.stopShort]}
+          current={running ? copy.timer.stopShort : copy.timer.start}
+          align="start"
         />
       </Button>
       {open && !running && (

@@ -51,6 +51,7 @@
   --table-rail: #6f5640;
   --table-rail-bottom: #54412f;
   --felt-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --card-back: #2f6f5e;
   --olive: #66723a;
   --olive-foreground: #fbfcf8;
   --danger: #b04838;
@@ -97,6 +98,7 @@
   --table-rail-top: #4d3c2c;
   --table-rail: #3a2d21;
   --table-rail-bottom: #291f17;
+  --card-back: #2d5a49;
   --olive: #969e66;
   --olive-foreground: #181a07;
   --danger: #e0796a;

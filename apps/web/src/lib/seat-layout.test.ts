@@ -3,8 +3,10 @@ import {
   COMPACT_SEATS_FROM,
   MAX_SEATS_AROUND_TABLE_ON_DESKTOP,
   NARROW_TABLE_MIN_WIDTH,
+  requiredTableLayoutHeight,
   requiredTableLayoutWidth,
   seatsBySide,
+  tableFitsViewportHeight,
   WIDE_TABLE_MIN_WIDTH,
 } from './seat-layout.ts'
 
@@ -24,6 +26,14 @@ describe('seatsBySide', () => {
     for (let total = 1; total <= 20; total++) {
       const { bottom } = seatsBySide(total)
       expect(bottom[Math.floor((bottom.length - 1) / 2)]).toBe(0)
+    }
+  })
+
+  it('keeps an odd bottom row, so the viewer sits exactly at the centre', () => {
+    for (let total = 1; total <= 30; total++) {
+      const { bottom } = seatsBySide(total)
+      expect(bottom.length % 2).toBe(1)
+      expect(bottom[(bottom.length - 1) / 2]).toBe(0)
     }
   })
 
@@ -87,5 +97,23 @@ describe('requiredTableLayoutWidth', () => {
         widestRoomColumn,
       )
     }
+  })
+})
+
+describe('tableFitsViewportHeight', () => {
+  it('keeps the real table on a 768px laptop with a small crowd', () => {
+    expect(tableFitsViewportHeight(seatsBySide(7), 768)).toBe(true)
+    expect(tableFitsViewportHeight(seatsBySide(7), 900)).toBe(true)
+  })
+
+  it('falls back to the compact grid when the screen is too short', () => {
+    expect(tableFitsViewportHeight(seatsBySide(7), 600)).toBe(false)
+  })
+
+  it('asks for more height when the side columns grow with the crowd', () => {
+    expect(requiredTableLayoutHeight(seatsBySide(18))).toBeGreaterThan(
+      requiredTableLayoutHeight(seatsBySide(5)),
+    )
+    expect(tableFitsViewportHeight(seatsBySide(18), 768)).toBe(false)
   })
 })

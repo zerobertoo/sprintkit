@@ -8,6 +8,7 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-padding-bottom: var(--deck-height, 0px);
     scrollbar-width: thin;
     scrollbar-color: var(--border-strong) var(--background);
   }
@@ -100,9 +101,9 @@
   }
 
   .card-back {
-    --card-pattern: color-mix(in srgb, var(--primary-foreground) 16%, transparent);
-    border-color: var(--primary);
-    background: var(--primary);
+    --card-pattern: color-mix(in srgb, var(--foreground) 18%, transparent);
+    border-color: var(--card-back);
+    background: var(--card-back);
     color: var(--primary-foreground);
   }
 
@@ -141,7 +142,7 @@
     place-items: center;
     border: 1px solid var(--card-pattern);
     border-radius: 9999px;
-    background: var(--primary);
+    background: var(--card-back);
   }
 
   /* Felt lit from above, inside a padded wooden rail (the border-box layer). */

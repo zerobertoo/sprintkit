@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 
 const NARROW_QUERY = '(max-width: 799px)'
-const SHORT_QUERY = '(max-height: 899px)'
 
 function useMediaQuery(queryText: string): boolean {
   const [matches, setMatches] = useState(() => matchMedia(queryText).matches)
@@ -20,7 +19,14 @@ export function useNarrowScreen(): boolean {
   return useMediaQuery(NARROW_QUERY)
 }
 
-// Screens this short (a 1366x768 laptop) seat people in a row under the table, so the deck stays in view.
-export function useShortScreen(): boolean {
-  return useMediaQuery(SHORT_QUERY)
+export function useViewportHeight(): number {
+  const [height, setHeight] = useState(() => window.innerHeight)
+
+  useEffect(() => {
+    const update = () => setHeight(window.innerHeight)
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+
+  return height
 }

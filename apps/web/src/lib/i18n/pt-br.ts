@@ -244,7 +244,7 @@ export const ptBR: Copy = {
     phase: { voting: 'Votando', revealed: 'Cartas na mesa' },
     tableTitleVoting: 'Escolha uma carta',
     tableTitleVoted: 'Seu voto está na mesa',
-    tableTitleAllVoted: 'Todos votaram, revele as cartas',
+    tableTitleAllVoted: 'Todos votaram',
     consensus: 'Consenso',
     divergence: 'Vamos conversar',
     votedCount: (voted: number, total: number) =>
@@ -254,7 +254,7 @@ export const ptBR: Copy = {
     newRound: 'Nova rodada',
     newRoundShortcut: 'Nova rodada (N)',
     waitingForVotes: 'Aguardando votos',
-    waitingForFacilitator: 'Aguardando o facilitador',
+    waitingForFacilitator: (name: string) => `Aguardando ${name} revelar`,
   },
   seat: {
     you: 'você',
@@ -344,6 +344,7 @@ export const ptBR: Copy = {
     label: 'Cronômetro da rodada',
     start: 'Cronômetro',
     stop: 'Parar o cronômetro',
+    stopShort: 'Parar',
     close: 'Fechar as opções do cronômetro',
     addMinute: '+1 min',
     mute: 'Silenciar o som do cronômetro',
@@ -362,9 +363,12 @@ export const ptBR: Copy = {
     vote: (card: string) => `Votar ${card === '☕' ? 'pausa para o café' : card}`,
     removeVote: (card: string) => `Remover voto ${card === '☕' ? 'pausa para o café' : card}`,
     closed: 'A votação está fechada até a próxima rodada',
+    changeVote: 'Trocar voto',
   },
   results: {
     consensusDetail: 'Todos escolheram a mesma carta.',
+    consensusWithCoffee: (card: string, coffee: number) =>
+      `Quem estimou escolheu ${card}; ${coffee} ${coffee === 1 ? 'pediu' : 'pediram'} uma pausa para o café.`,
     divergenceDetail: 'Estimativas diferentes são um bom motivo para conversar.',
     unanimousDetail: 'Unanimidade! Mesma carta, zero discussão. Aproveitem, é raro.',
     nobodyKnowsTitle: 'Ninguém sabe',

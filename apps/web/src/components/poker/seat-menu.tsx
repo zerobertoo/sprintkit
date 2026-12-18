@@ -109,8 +109,8 @@ export function SeatMenu({
         className="group relative size-11 cursor-pointer rounded-full"
       >
         {children}
-        <span className="absolute -bottom-1 -left-1 grid size-5 place-items-center rounded-full border-2 border-background bg-surface text-muted-foreground group-hover:text-foreground">
-          <MoreHorizontal className="size-3" aria-hidden="true" />
+        <span className="absolute -top-1.5 -left-1.5 grid size-6 place-items-center rounded-full border-2 border-background bg-foreground text-background group-hover:bg-primary group-hover:text-primary-foreground">
+          <MoreHorizontal className="size-3.5" aria-hidden="true" />
         </span>
       </button>
       {open &&

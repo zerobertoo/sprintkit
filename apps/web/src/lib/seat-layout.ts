@@ -28,7 +28,14 @@ export function seatsBySide(total: number): SeatsBySide {
   if (total <= 0) return { top: [], bottom: [], left: [], right: [] }
   const perEnd = total <= 2 ? 0 : total >= 16 ? 4 : Math.min(3, Math.round(total / 5))
   const longSides = total - 2 * perEnd
-  const bottomCount = Math.ceil(longSides / 2)
+  const balancedBottom = Math.ceil(longSides / 2)
+  // An odd bottom row keeps the viewer exactly at the centre; the top row takes or gives the difference.
+  const bottomCount =
+    balancedBottom % 2 === 1
+      ? balancedBottom
+      : longSides - balancedBottom >= 2
+        ? balancedBottom + 1
+        : balancedBottom - 1
   const topCount = longSides - bottomCount
   const bottomLeftCount = Math.floor((bottomCount - 1) / 2)
   const bottomRightCount = bottomCount - 1 - bottomLeftCount
@@ -70,4 +77,42 @@ export function requiredTableLayoutWidth(
   const tableWidth = Math.max(tableMinWidth, rowSeats * (infoWidth + ROW_GAP))
   const sideWidth = sides.left.length > 0 ? infoWidth + SEAT_CARD_WIDTH + TABLE_COLUMN_GAP : 0
   return tableWidth + 2 * sideWidth
+}
+
+// Seat column with its status lines, the table's own minimum height and the gap between rows, in pixels.
+const SEAT_HEIGHT = 100
+const SEAT_COLUMN_GAP = 8
+const TABLE_ROW_GAP = 12
+const WIDE_TABLE_MIN_HEIGHT = 208
+// Header, the deck pinned at the bottom (about 176px) and the room's breathing space under both.
+const HEADER_HEIGHT = 63
+const DECK_HEIGHT = 176
+const BOTTOM_GAP = 32
+
+/** Top space of the room, which grows with the screen: clamp(1.5rem, 7svh, 5rem) in pixels. */
+export function roomTopSpace(viewportHeight: number): number {
+  return Math.min(80, Math.max(24, viewportHeight * 0.07))
+}
+
+/**
+ * Height the seats-around-the-table layout takes: a row of seats above and below, and in the middle the
+ * table or the tallest side column.
+ */
+export function requiredTableLayoutHeight(sides: SeatsBySide): number {
+  const tallestSide = Math.max(sides.left.length, sides.right.length)
+  const sideColumn =
+    tallestSide > 0 ? tallestSide * SEAT_HEIGHT + (tallestSide - 1) * SEAT_COLUMN_GAP : 0
+  const topRow = sides.top.length > 0 ? SEAT_HEIGHT + TABLE_ROW_GAP : 0
+  const bottomRow = sides.bottom.length > 0 ? SEAT_HEIGHT + TABLE_ROW_GAP : 0
+  return topRow + Math.max(WIDE_TABLE_MIN_HEIGHT, sideColumn) + bottomRow
+}
+
+/**
+ * Whether the seats-around-the-table layout fits between the header and the pinned deck at this screen height.
+ * Measured instead of a fixed breakpoint, so a 768px laptop keeps the real table when it has the room for it.
+ */
+export function tableFitsViewportHeight(sides: SeatsBySide, viewportHeight: number): boolean {
+  const available =
+    viewportHeight - HEADER_HEIGHT - roomTopSpace(viewportHeight) - DECK_HEIGHT - BOTTOM_GAP
+  return requiredTableLayoutHeight(sides) <= available
 }
