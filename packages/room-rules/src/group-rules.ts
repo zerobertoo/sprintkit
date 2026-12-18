@@ -54,7 +54,12 @@ export function setGroups<Kind extends Room>(
 
   const keptIds = new Set(groups.map(({ id }) => id))
   const removedIds = room.groups.map(({ id }) => id).filter((id) => !keptIds.has(id))
-  if (removedIds.length === 0) return { ok: true, value: { ...room, groups } as Kind }
+  if (removedIds.length === 0) {
+    // Votes cast before the first group existed belong to no turn, so the round starts over.
+    const firstGroupCreated = room.groups.length === 0 && groups.length > 0
+    const value = firstGroupCreated ? startVotingRound({ ...room, groups }) : { ...room, groups }
+    return { ok: true, value: value as Kind }
+  }
 
   const participants = Object.fromEntries(
     Object.entries(room.participants).map(([id, participant]) => [
@@ -110,6 +115,7 @@ export function openGroupTurn<Kind extends Room>(
   if (groupId !== null && !room.groups.some(({ id }) => id === groupId)) {
     return { ok: false, error: ERROR_CODE.invalidPayload }
   }
+  if (groupId === room.activeGroupId) return { ok: true, value: room }
   return { ok: true, value: startVotingRound({ ...room, activeGroupId: groupId }) as Kind }
 }
 

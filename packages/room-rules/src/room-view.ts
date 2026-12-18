@@ -66,7 +66,8 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
     groupId: room.participants[participant.id]?.groupId ?? null,
   }))
 
-  const revealed = room.phase !== PHASE.voting && !(room.revealsAt !== null && now < room.revealsAt)
+  const revealHeld = room.revealsAt !== null && now < room.revealsAt
+  const revealed = room.phase !== PHASE.voting && !revealHeld
   const groupResults = shownGroupResultsOf(room, revealed)
 
   const base = {
@@ -91,7 +92,7 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
   }
 
   if (room.phase === PHASE.voting) return { ...base, phase: PHASE.voting }
-  if (room.revealsAt !== null && now < room.revealsAt) {
+  if (revealHeld && room.revealsAt !== null) {
     return { ...base, phase: PHASE.revealing, reveal: { endsAt: room.revealsAt, serverNow: now } }
   }
   return {

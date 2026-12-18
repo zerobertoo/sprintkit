@@ -159,7 +159,8 @@ describe('toRoomView with groups', () => {
 
   it('hides an old result of the turn while voting again', () => {
     const room = revealGroup(buildGroupTable(), 'g1', 'p2', '5')
-    const reopened = expectOk(openGroupTurn(room, 'p1', 'g1'))
+    const closed = expectOk(openGroupTurn(room, 'p1', null))
+    const reopened = expectOk(openGroupTurn(closed, 'p1', 'g1'))
     const view = toRoomView(reopened, 'p1', 5000)
     expect(view.phase).toBe(PHASE.voting)
     expect(view.groupResults).toEqual([])

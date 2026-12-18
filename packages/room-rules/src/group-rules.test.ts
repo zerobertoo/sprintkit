@@ -10,7 +10,7 @@ import {
 import { setParticipantSignal } from './interaction-rules.ts'
 import { createRetroRoom } from './retro-rules.ts'
 import { addParticipant, buildRoom, expectOk, NO_REVEAL_HOLD } from './room-fixtures.ts'
-import { castVote, revealRound } from './room-rules.ts'
+import { castVote, revealRound, startTimer } from './room-rules.ts'
 import type { PokerRoom } from './types.ts'
 
 function idGenerator(): () => string {
@@ -62,13 +62,42 @@ describe('setGroups', () => {
           { id: 'g2', name: 'Quality' },
           { id: null, name: 'Ops' },
         ],
-        idGenerator(),
+        () => 'fresh-id',
       ),
     )
     expect(second.groups).toEqual([
       { id: 'g2', name: 'Quality' },
-      { id: 'g1', name: 'Ops' },
+      { id: 'fresh-id', name: 'Ops' },
     ])
+    expect(second.groups.some(({ id }) => id === 'g1')).toBe(false)
+  })
+
+  it('starts a fresh voting round when the first group is created', () => {
+    let room = buildTable()
+    room = { ...room, votes: { p2: '5' } }
+    room = expectOk(revealRound(room, 'p1', NO_REVEAL_HOLD))
+    const created = expectOk(setGroups(room, 'p1', [{ id: null, name: 'Dev' }], idGenerator()))
+    expect(created.phase).toBe(PHASE.voting)
+    expect(created.votes).toEqual({})
+    expect(created.round).toBe(room.round + 1)
+  })
+
+  it('keeps the round when groups are added to a room that already has some', () => {
+    const room = { ...withGroups(buildTable()), votes: { p2: '5' } }
+    const result = expectOk(
+      setGroups(
+        room,
+        'p1',
+        [
+          { id: 'g1', name: 'Dev' },
+          { id: 'g2', name: 'QA' },
+          { id: null, name: 'Ops' },
+        ],
+        idGenerator(),
+      ),
+    )
+    expect(result.votes).toEqual({ p2: '5' })
+    expect(result.round).toBe(room.round)
   })
 
   it('trims names', () => {
@@ -232,6 +261,8 @@ describe('openGroupTurn', () => {
 
   it('starts a fresh round on every change, including closing the turn', () => {
     let room = withGroups(buildTable())
+    room = expectOk(startTimer(room, 'p1', 90, 10_000))
+    expect(room.timer).not.toBeNull()
     room = { ...room, votes: { p2: '5' } }
     const roundBefore = room.round
     const opened = expectOk(openGroupTurn(room, 'p1', 'g1'))
@@ -243,6 +274,19 @@ describe('openGroupTurn', () => {
     const closed = expectOk(openGroupTurn(opened, 'p1', null))
     expect(closed.activeGroupId).toBeNull()
     expect(closed.round).toBe(roundBefore + 2)
+  })
+
+  it('does nothing when the group asked for already has the turn', () => {
+    let room = expectOk(setParticipantGroup(withGroups(buildTable()), 'p1', 'p2', 'g1'))
+    room = expectOk(openGroupTurn(room, 'p1', 'g1'))
+    room = expectOk(castVote(room, 'p2', '5'))
+    room = expectOk(startTimer(room, 'p1', 90, 10_000))
+    expect(expectOk(openGroupTurn(room, 'p1', 'g1'))).toEqual(room)
+  })
+
+  it('does nothing when closing a turn that is not open', () => {
+    const room = withGroups(buildTable())
+    expect(expectOk(openGroupTurn(room, 'p1', null))).toEqual(room)
   })
 
   it('clears signals', () => {
