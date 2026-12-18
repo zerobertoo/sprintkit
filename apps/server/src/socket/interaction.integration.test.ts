@@ -166,6 +166,25 @@ describe('reactions over the wire', () => {
     await vi.waitFor(() => expect(bia.latest.reactionsEnabled).toBe(true))
   })
 
+  it('never goes out after the switch-off when both arrive at the same time', async () => {
+    const { ana, bia } = await peopleAtATable()
+
+    const [switched, reacted] = await Promise.all([
+      ana.setReactionsEnabled(false),
+      bia.react('love'),
+    ])
+    expect(switched.ok).toBe(true)
+    // The room lock orders the two: a reaction either went out before the switch, or was refused.
+    if (reacted.ok) {
+      await vi.waitFor(() => expect(ana.reactions).toHaveLength(1))
+    } else {
+      expect(reacted).toEqual({ ok: false, error: 'FORBIDDEN' })
+      expect(ana.reactions).toHaveLength(0)
+    }
+    await vi.waitFor(() => expect(bia.latest.reactionsEnabled).toBe(false))
+    expect(await bia.react('funny')).toEqual({ ok: false, error: 'FORBIDDEN' })
+  })
+
   it('does not reach a participant the facilitator removed', async () => {
     const { server, ana, bia } = await peopleAtATable()
     const cai = await server.connectClient()
@@ -217,6 +236,9 @@ describe('signals over the wire', () => {
     const returning = await server.connectClient()
     await returning.joinRoom(ana.session?.roomId ?? '', 'Bia', bia.session?.token)
     await vi.waitFor(() => expect(returning.signalOf(biaId)).toBe('hand'))
+
+    await ana.react('love')
+    await vi.waitFor(() => expect(returning.reactions).toHaveLength(1))
 
     const late = await server.connectClient()
     await late.joinRoom(ana.session?.roomId ?? '', 'Dani')
