@@ -2,9 +2,15 @@ import type { RetroThrowKind, RetroThrownEvent } from '@sprintkit/shared'
 import { motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
-import type { ThrowPlayback } from '../../lib/retro-motion-preference.ts'
+import {
+  showsThrows,
+  THROW_PLAYBACK,
+  type ThrowPlayback,
+  type VisibleThrowPlayback,
+} from '../../lib/retro-motion-preference.ts'
 import { idsToReleaseWhenSilenced } from '../../lib/retro-throw-feedback.ts'
 import { lobFlight, planeGlide } from '../../lib/retro-throw-flight.ts'
+import { THROW_PROFILES } from '../../lib/retro-throw-profiles.ts'
 import { admitThrow, releaseThrow } from '../../lib/retro-throw-queue.ts'
 import { ThrowIcon } from './throw-icons.tsx'
 
@@ -14,31 +20,22 @@ interface RetroThrowLayerProps {
   onDone: (eventId: string) => void
 }
 
-const CONFETTI_TOKENS = ['--primary', '--olive', '--avatar-mint', '--avatar-peach', '--danger']
-const SPLAT_TOKENS = ['--danger']
-const TRAVEL_SECONDS: Record<RetroThrowKind, number> = {
-  'paper-plane': 2.2,
-  'paper-ball': 0.9,
-  tomato: 0.8,
-  confetti: 0.7,
-}
-
 function readColors(tokens: string[]): string[] {
   const styles = getComputedStyle(document.documentElement)
   return tokens.map((token) => styles.getPropertyValue(token).trim()).filter(Boolean)
 }
 
 function burst(kind: RetroThrowKind, x: number, y: number): void {
-  if (kind !== 'tomato' && kind !== 'confetti') return
+  const { burst: shape } = THROW_PROFILES[kind]
+  if (!shape) return
   void import('canvas-confetti').then(({ default: confetti }) => {
-    const splat = kind === 'tomato'
     void confetti({
-      particleCount: splat ? 18 : 50,
-      spread: splat ? 360 : 70,
-      startVelocity: splat ? 14 : 30,
-      scalar: splat ? 0.7 : 1,
+      particleCount: shape.particleCount,
+      spread: shape.spread,
+      startVelocity: shape.startVelocity,
+      scalar: shape.scalar,
       origin: { x, y },
-      colors: readColors(splat ? SPLAT_TOKENS : CONFETTI_TOKENS),
+      colors: readColors(shape.colorTokens),
       disableForReducedMotion: true,
     })
   })
@@ -50,10 +47,12 @@ function ThrowSprite({
   onFinished,
 }: {
   event: RetroThrownEvent
-  playback: Exclude<ThrowPlayback, 'none'>
+  playback: VisibleThrowPlayback
   onFinished: () => void
 }) {
   const { kind, from, to, authorName } = event
+  const profile = THROW_PROFILES[kind]
+  const travelSeconds = profile.travelSeconds
   const finished = useRef(false)
   const finish = useCallback(() => {
     if (finished.current) return
@@ -73,7 +72,7 @@ function ThrowSprite({
     </>
   )
 
-  if (playback === 'fade') {
+  if (playback === THROW_PLAYBACK.fade) {
     return (
       <motion.div
         className="absolute"
@@ -91,7 +90,7 @@ function ThrowSprite({
   const screen = { width: window.innerWidth, height: window.innerHeight }
   const toPercent = (values: number[]) => values.map((value) => `${value * 100}%`)
 
-  if (kind === 'paper-plane') {
+  if (profile.flight === 'glide') {
     const glide = planeGlide(from, to, screen)
     return (
       <motion.div
@@ -105,10 +104,10 @@ function ThrowSprite({
           scale: [0.8, 1.1, 1, 0.9],
         }}
         transition={{
-          duration: TRAVEL_SECONDS[kind],
+          duration: travelSeconds,
           ease: 'easeIn',
           times: glide.times,
-          scale: { duration: TRAVEL_SECONDS[kind], times: [0, 0.2, 0.6, 1] },
+          scale: { duration: travelSeconds, times: [0, 0.2, 0.6, 1] },
         }}
         onAnimationComplete={finish}
       >
@@ -118,8 +117,7 @@ function ThrowSprite({
   }
 
   const lob = lobFlight(from, to)
-  const spinDegrees = kind === 'paper-ball' ? 720 : kind === 'tomato' ? 540 : 0
-  const splats = kind === 'tomato'
+  const { spinDegrees, splatsOnArrival: splats } = profile
   return (
     <motion.div
       className="absolute"
@@ -141,13 +139,13 @@ function ThrowSprite({
         opacity: [1, 1, 1, 0],
       }}
       transition={{
-        duration: TRAVEL_SECONDS[kind],
+        duration: travelSeconds,
         ease: 'linear',
         times: lob.times,
-        rotate: { duration: TRAVEL_SECONDS[kind], ease: 'easeOut' },
-        scale: { duration: TRAVEL_SECONDS[kind], times: [0, 0.3, 0.75, 1] },
-        scaleY: { duration: TRAVEL_SECONDS[kind], times: [0, 0.75, 0.9, 1] },
-        opacity: { duration: TRAVEL_SECONDS[kind], times: [0, 0.8, 0.9, 1] },
+        rotate: { duration: travelSeconds, ease: 'easeOut' },
+        scale: { duration: travelSeconds, times: [0, 0.3, 0.75, 1] },
+        scaleY: { duration: travelSeconds, times: [0, 0.75, 0.9, 1] },
+        opacity: { duration: travelSeconds, times: [0, 0.8, 0.9, 1] },
       }}
       onAnimationComplete={() => {
         burst(kind, to.x, to.y)
@@ -171,7 +169,7 @@ export function RetroThrowLayer({ events, playback, onDone }: RetroThrowLayerPro
     for (const event of events) {
       if (handled.current.has(event.id)) continue
       handled.current.add(event.id)
-      if (playback === 'none') {
+      if (!showsThrows(playback)) {
         onDone(event.id)
         continue
       }
@@ -211,7 +209,7 @@ export function RetroThrowLayer({ events, playback, onDone }: RetroThrowLayerPro
   return (
     <>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
-        {playback !== 'none' &&
+        {showsThrows(playback) &&
           playing.map((event) => (
             <ThrowSprite
               key={event.id}

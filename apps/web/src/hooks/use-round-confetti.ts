@@ -1,4 +1,4 @@
-import type { RoundEasterEgg } from '@sprintkit/shared'
+import { ROUND_EASTER_EGG, type RoundEasterEgg } from '@sprintkit/shared'
 import { useEffect, useRef } from 'react'
 import { EASTER_EGG_DELAY_MS, UNANIMOUS_CARD_LANDING_MS } from '../lib/easter-egg-timing.ts'
 
@@ -76,6 +76,27 @@ function fireUnanimous(confetti: Confetti, timers: number[]): void {
   }
 }
 
+interface ConfettiPlan {
+  delayMs: number
+  fire: (confetti: Confetti, timers: number[]) => void
+}
+
+const CONSENSUS_PLAN: ConfettiPlan = {
+  delayMs: CONSENSUS_DELAY_MS,
+  fire: (confetti) => fireConsensus(confetti),
+}
+
+// Nobody knows celebrates nothing, so it has no plan at all.
+const EASTER_EGG_CONFETTI_PLANS: Record<RoundEasterEgg, ConfettiPlan | null> = {
+  [ROUND_EASTER_EGG.unanimous]: { delayMs: UNANIMOUS_DELAY_MS, fire: fireUnanimous },
+  [ROUND_EASTER_EGG.nobodyKnows]: null,
+}
+
+function confettiPlanOf(easterEgg: RoundEasterEgg | null, consensus: boolean): ConfettiPlan | null {
+  if (easterEgg) return EASTER_EGG_CONFETTI_PLANS[easterEgg]
+  return consensus ? CONSENSUS_PLAN : null
+}
+
 export function useRoundConfetti(
   easterEgg: RoundEasterEgg | null,
   consensus: boolean,
@@ -89,28 +110,25 @@ export function useRoundConfetti(
 
   useEffect(() => {
     if (!active || reducedMotion || lastFiredRound.current === round) return
-    if (easterEgg === 'nobody-knows' || (easterEgg === null && !consensus)) return
+    const plan = confettiPlanOf(easterEgg, consensus)
+    if (!plan) return
 
     let cancelled = false
-    const startTimer = window.setTimeout(
-      () => {
-        void import('canvas-confetti').then(({ default: confetti }) => {
-          if (cancelled) return
-          lastFiredRound.current = round
-          const canvas = createConfettiCanvas()
-          const instance = confetti.create(canvas, {
-            resize: true,
-            useWorker: false,
-            disableForReducedMotion: true,
-          })
-          const timers: number[] = [window.setTimeout(() => canvas.remove(), CONFETTI_CLEANUP_MS)]
-          running.current = { canvas, instance, timers }
-          if (easterEgg === 'unanimous') fireUnanimous(instance, timers)
-          else fireConsensus(instance)
+    const startTimer = window.setTimeout(() => {
+      void import('canvas-confetti').then(({ default: confetti }) => {
+        if (cancelled) return
+        lastFiredRound.current = round
+        const canvas = createConfettiCanvas()
+        const instance = confetti.create(canvas, {
+          resize: true,
+          useWorker: false,
+          disableForReducedMotion: true,
         })
-      },
-      easterEgg === 'unanimous' ? UNANIMOUS_DELAY_MS : CONSENSUS_DELAY_MS,
-    )
+        const timers: number[] = [window.setTimeout(() => canvas.remove(), CONFETTI_CLEANUP_MS)]
+        running.current = { canvas, instance, timers }
+        plan.fire(instance, timers)
+      })
+    }, plan.delayMs)
 
     // Only a burst that has not started yet is cancelled here; one already in the air plays out.
     return () => {

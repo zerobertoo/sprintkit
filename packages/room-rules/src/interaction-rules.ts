@@ -1,14 +1,15 @@
 import type { SignalKind } from '@sprintkit/shared'
-import type { Room, RuleResult } from './types.ts'
+import { ERROR_CODE } from '@sprintkit/shared'
+import { isPokerRoom, type Room, type RuleResult } from './types.ts'
 
 export function setParticipantSignal<Kind extends Room>(
   room: Kind,
   participantId: string,
   signal: SignalKind | null,
 ): RuleResult<Kind> {
-  if (room.kind !== 'poker') return { ok: false, error: 'WRONG_MODE' }
+  if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
   const participant = room.participants[participantId]
-  if (!participant) return { ok: false, error: 'FORBIDDEN' }
+  if (!participant) return { ok: false, error: ERROR_CODE.forbidden }
   if (participant.signal === signal) return { ok: true, value: room }
   return {
     ok: true,
@@ -24,8 +25,8 @@ export function setReactionsEnabled<Kind extends Room>(
   actorId: string,
   enabled: boolean,
 ): RuleResult<Kind> {
-  if (room.kind !== 'poker') return { ok: false, error: 'WRONG_MODE' }
-  if (actorId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
+  if (actorId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
   if (room.reactionsEnabled === enabled) return { ok: true, value: room }
   return { ok: true, value: { ...room, reactionsEnabled: enabled } }
 }
@@ -35,9 +36,9 @@ export function resolveReaction(
   room: Room,
   participantId: string,
 ): RuleResult<{ participantId: string }> {
-  if (room.kind !== 'poker') return { ok: false, error: 'WRONG_MODE' }
+  if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
   if (!room.participants[participantId] || !room.reactionsEnabled) {
-    return { ok: false, error: 'FORBIDDEN' }
+    return { ok: false, error: ERROR_CODE.forbidden }
   }
   return { ok: true, value: { participantId } }
 }

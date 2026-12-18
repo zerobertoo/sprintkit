@@ -1,4 +1,9 @@
-import { easterEggOfRevealedRound, type PokerRoomView } from '@sprintkit/shared'
+import {
+  easterEggOfRevealedRound,
+  hasRoomKind,
+  type PokerRoomView,
+  ROOM_KIND,
+} from '@sprintkit/shared'
 import { useReducedMotion } from 'motion/react'
 import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -19,9 +24,29 @@ import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
 import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
 import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
 import { findExtremeCards } from '../lib/round.ts'
-import { useRoomStore } from '../stores/room-store.ts'
+import { type RoomStatus, useRoomStore } from '../stores/room-store.ts'
 
 type CopyState = 'idle' | 'copied' | 'failed'
+
+type StatusCopy = ReturnType<typeof useCopy>['status']
+
+interface BlockingStatusScreen {
+  title: string
+  note: string
+  // What the person can do from here: go back home, try again, or nothing.
+  recovery: 'home' | 'retry' | null
+}
+
+const BLOCKING_STATUS_SCREENS: Partial<
+  Record<RoomStatus, (copy: StatusCopy) => BlockingStatusScreen>
+> = {
+  'not-found': (copy) => ({ title: copy.notFoundTitle, note: copy.notFoundNote, recovery: 'home' }),
+  full: (copy) => ({ title: copy.fullTitle, note: copy.fullNote, recovery: null }),
+  locked: (copy) => ({ title: copy.lockedTitle, note: copy.lockedNote, recovery: null }),
+  banned: (copy) => ({ title: copy.bannedTitle, note: copy.bannedNote, recovery: null }),
+  removed: (copy) => ({ title: copy.removedTitle, note: copy.removedNote, recovery: null }),
+  error: (copy) => ({ title: copy.errorTitle, note: copy.errorNote, recovery: 'retry' }),
+}
 
 function JoinForm() {
   const copy = useCopy()
@@ -83,7 +108,11 @@ function JoinedRoom() {
     )
   }
 
-  return view.kind === 'retro' ? <RetroRoomScreen view={view} /> : <PokerRoomScreen view={view} />
+  return hasRoomKind(view, ROOM_KIND.retro) ? (
+    <RetroRoomScreen view={view} />
+  ) : (
+    <PokerRoomScreen view={view} />
+  )
 }
 
 // Mounted only once the first room:state arrived, so a reload on a revealed round shows the cards at once.
@@ -220,47 +249,30 @@ export function RoomRoute() {
   }, [roomId, enterRoom, leaveRoom])
 
   if (status === 'needs-name') return <JoinForm />
-  if (status === 'not-found') {
-    return (
-      <StatusScreen
-        title={copy.status.notFoundTitle}
-        note={copy.status.notFoundNote}
-        showNotFoundIllustration
-        action={
+
+  const screen = BLOCKING_STATUS_SCREENS[status]
+  if (!screen) return <JoinedRoom />
+
+  const { title, note, recovery } = screen(copy.status)
+  return (
+    <StatusScreen
+      title={title}
+      note={note}
+      showNotFoundIllustration={recovery === 'home'}
+      action={
+        recovery === 'home' ? (
           <Link
             to="/"
             className="inline-flex min-h-11 items-center rounded-md bg-primary px-6 font-semibold text-primary-foreground"
           >
             {copy.status.home}
           </Link>
-        }
-      />
-    )
-  }
-  if (status === 'full') {
-    return <StatusScreen title={copy.status.fullTitle} note={copy.status.fullNote} />
-  }
-  if (status === 'locked') {
-    return <StatusScreen title={copy.status.lockedTitle} note={copy.status.lockedNote} />
-  }
-  if (status === 'banned') {
-    return <StatusScreen title={copy.status.bannedTitle} note={copy.status.bannedNote} />
-  }
-  if (status === 'removed') {
-    return <StatusScreen title={copy.status.removedTitle} note={copy.status.removedNote} />
-  }
-  if (status === 'error') {
-    return (
-      <StatusScreen
-        title={copy.status.errorTitle}
-        note={copy.status.errorNote}
-        action={
+        ) : recovery === 'retry' ? (
           <Button variant="primary" onClick={() => void enterRoom(roomId)}>
             {copy.status.retry}
           </Button>
-        }
-      />
-    )
-  }
-  return <JoinedRoom />
+        ) : undefined
+      }
+    />
+  )
 }

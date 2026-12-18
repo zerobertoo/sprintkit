@@ -2,23 +2,30 @@ import { avatarDataUriOf } from '../../lib/avatar.ts'
 
 interface AvatarProps {
   seed: string
-  size?: 'small' | 'medium'
+  size?: AvatarSize
   dimmed?: boolean
   className?: string
 }
 
-const SIZE_CLASSES = { small: 'size-8', medium: 'size-11' } as const
+const AVATAR_SIZES = {
+  small: { pixels: 32, className: 'size-8' },
+  medium: { pixels: 44, className: 'size-11' },
+} as const
+
+type AvatarSize = keyof typeof AVATAR_SIZES
 
 // Decorative: the name always sits next to it, so a screen reader gets nothing extra from the face.
 export function Avatar({ seed, size = 'small', dimmed = false, className = '' }: AvatarProps) {
+  const { pixels, className: sizeClassName } = AVATAR_SIZES[size]
+
   return (
     <img
       src={avatarDataUriOf(seed)}
       alt=""
-      width={size === 'small' ? 32 : 44}
-      height={size === 'small' ? 32 : 44}
+      width={pixels}
+      height={pixels}
       draggable={false}
-      className={`${SIZE_CLASSES[size]} shrink-0 rounded-full transition-[filter] duration-300 ${dimmed ? 'grayscale' : ''} ${className}`}
+      className={`${sizeClassName} shrink-0 rounded-full transition-[filter] duration-300 ${dimmed ? 'grayscale' : ''} ${className}`}
     />
   )
 }

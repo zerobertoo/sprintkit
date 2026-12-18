@@ -13,7 +13,7 @@ interface ReactionBubblesProps {
 
 // Drawn over the avatar and out of the flow, so a reaction never moves anything on the table.
 export function ReactionBubbles({ bubbles, onDone }: ReactionBubblesProps) {
-  const calm = useMotionLevel().level === 'calm'
+  const { calm } = useMotionLevel()
 
   return (
     <div

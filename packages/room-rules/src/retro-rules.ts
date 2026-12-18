@@ -1,4 +1,6 @@
 import {
+  ERROR_CODE,
+  type ErrorCode,
   MAX_RETRO_ACTION_ITEMS,
   MAX_RETRO_ACTION_TEXT_LENGTH,
   MAX_RETRO_CARD_LENGTH,
@@ -18,19 +20,28 @@ import {
   type RetroColumnTone,
   type RetroStage,
   type RetroStickerKind,
+  ROOM_KIND,
   youtubeVideoIdOf,
 } from '@sprintkit/shared'
-import type {
-  Participant,
-  RetroActionItem,
-  RetroCard,
-  RetroRoom,
-  Room,
-  RuleResult,
+import {
+  isRetroRoom,
+  type Participant,
+  type RetroActionItem,
+  type RetroCard,
+  type RetroRoom,
+  type Room,
+  type RuleResult,
 } from './types.ts'
 
 const failure = (
-  error: 'WRONG_MODE' | 'FORBIDDEN' | 'INVALID_PHASE' | 'INVALID_PAYLOAD' | 'ROOM_FULL',
+  error: Extract<
+    ErrorCode,
+    | typeof ERROR_CODE.wrongMode
+    | typeof ERROR_CODE.forbidden
+    | typeof ERROR_CODE.invalidPhase
+    | typeof ERROR_CODE.invalidPayload
+    | typeof ERROR_CODE.roomFull
+  >,
 ) => ({ ok: false, error }) as const
 
 export interface CreateRetroRoomInput {
@@ -72,7 +83,7 @@ export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
   }
   return {
     id: input.roomId,
-    kind: 'retro',
+    kind: ROOM_KIND.retro,
     locked: false,
     bannedTokens: [],
     facilitatorId: facilitator.id,
@@ -100,9 +111,9 @@ function isValidColumnTitle(title: string): boolean {
 
 // Column edits are the facilitator's, and only while people are still writing.
 function checkColumnEditor(room: Room, participantId: string) {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
-  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure('INVALID_PHASE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
+  if (participantId !== room.facilitatorId) return failure(ERROR_CODE.forbidden)
+  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure(ERROR_CODE.invalidPhase)
   return null
 }
 
@@ -113,7 +124,7 @@ export function addRetroColumn(
 ): RuleResult<Room> {
   const refused = checkColumnEditor(room, participantId)
   if (refused) return refused
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
 
   const title = input.title.trim()
   const tone = input.tone ?? 'neutral'
@@ -122,9 +133,9 @@ export function addRetroColumn(
     !RETRO_COLUMN_TONES.includes(tone) ||
     room.columns.some(({ id }) => id === input.columnId)
   ) {
-    return failure('INVALID_PAYLOAD')
+    return failure(ERROR_CODE.invalidPayload)
   }
-  if (room.columns.length >= MAX_RETRO_COLUMNS) return failure('ROOM_FULL')
+  if (room.columns.length >= MAX_RETRO_COLUMNS) return failure(ERROR_CODE.roomFull)
   return {
     ok: true,
     value: { ...room, columns: [...room.columns, { id: input.columnId, title, tone }] },
@@ -139,11 +150,11 @@ export function renameRetroColumn(
 ): RuleResult<Room> {
   const refused = checkColumnEditor(room, participantId)
   if (refused) return refused
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
 
   const title = newTitle.trim()
   if (!isValidColumnTitle(title) || !room.columns.some(({ id }) => id === columnId)) {
-    return failure('INVALID_PAYLOAD')
+    return failure(ERROR_CODE.invalidPayload)
   }
   return {
     ok: true,
@@ -164,11 +175,11 @@ export function moveRetroColumn(
 ): RuleResult<Room> {
   const refused = checkColumnEditor(room, participantId)
   if (refused) return refused
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
 
   const column = room.columns.find(({ id }) => id === columnId)
   if (!column || !Number.isInteger(toIndex) || toIndex < 0 || toIndex >= room.columns.length) {
-    return failure('INVALID_PAYLOAD')
+    return failure(ERROR_CODE.invalidPayload)
   }
   const others = room.columns.filter(({ id }) => id !== columnId)
   others.splice(toIndex, 0, column)
@@ -186,10 +197,10 @@ export function removeRetroColumn(
 ): RuleResult<Room> {
   const refused = checkColumnEditor(room, participantId)
   if (refused) return refused
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
 
-  if (!room.columns.some(({ id }) => id === columnId)) return failure('INVALID_PAYLOAD')
-  if (room.columns.length <= MIN_RETRO_COLUMNS) return failure('INVALID_PAYLOAD')
+  if (!room.columns.some(({ id }) => id === columnId)) return failure(ERROR_CODE.invalidPayload)
+  if (room.columns.length <= MIN_RETRO_COLUMNS) return failure(ERROR_CODE.invalidPayload)
 
   const removedCardIds = new Set(
     room.cards.filter((card) => card.column === columnId).map(({ id }) => id),
@@ -220,21 +231,21 @@ export function addRetroCard(
   participantId: string,
   input: AddRetroCardInput,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
   const author = room.participants[participantId]
-  if (!author) return failure('FORBIDDEN')
-  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure('INVALID_PHASE')
+  if (!author) return failure(ERROR_CODE.forbidden)
+  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure(ERROR_CODE.invalidPhase)
 
   const text = input.text.trim()
   if (!isValidText(text) || !room.columns.some(({ id }) => id === input.column)) {
-    return failure('INVALID_PAYLOAD')
+    return failure(ERROR_CODE.invalidPayload)
   }
   const ownCount = room.cards.filter((card) => card.authorId === participantId).length
   if (
     room.cards.length >= MAX_RETRO_CARDS_PER_ROOM ||
     ownCount >= MAX_RETRO_CARDS_PER_PARTICIPANT
   ) {
-    return failure('ROOM_FULL')
+    return failure(ERROR_CODE.roomFull)
   }
 
   // Only a draft in the same column is the card being sent; one typed elsewhere is left alone.
@@ -261,13 +272,13 @@ export function updateRetroDraft(
   participantId: string,
   input: UpdateRetroDraftInput,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (!room.participants[participantId]) return failure('FORBIDDEN')
-  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure('INVALID_PHASE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
+  if (!room.participants[participantId]) return failure(ERROR_CODE.forbidden)
+  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure(ERROR_CODE.invalidPhase)
 
   const text = input.text.trim()
-  if (input.text.length > MAX_RETRO_CARD_LENGTH) return failure('INVALID_PAYLOAD')
-  if (!room.columns.some(({ id }) => id === input.column)) return failure('INVALID_PAYLOAD')
+  if (input.text.length > MAX_RETRO_CARD_LENGTH) return failure(ERROR_CODE.invalidPayload)
+  if (!room.columns.some(({ id }) => id === input.column)) return failure(ERROR_CODE.invalidPayload)
   if (text.length === 0) return clearRetroDraft(room, participantId, input.column)
 
   const existing = room.drafts[participantId]
@@ -293,8 +304,8 @@ export function clearRetroDraft(
   participantId: string,
   column: string,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (!room.participants[participantId]) return failure('FORBIDDEN')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
+  if (!room.participants[participantId]) return failure(ERROR_CODE.forbidden)
   if (room.drafts[participantId]?.column !== column) return { ok: true, value: room }
 
   const { [participantId]: _clearedDraft, ...drafts } = room.drafts
@@ -308,14 +319,14 @@ export function editRetroCard(
   cardId: string,
   newText: string,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
   const card = room.cards.find(({ id }) => id === cardId)
-  if (!card) return failure('INVALID_PAYLOAD')
-  if (card.authorId !== participantId) return failure('FORBIDDEN')
-  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure('INVALID_PHASE')
+  if (!card) return failure(ERROR_CODE.invalidPayload)
+  if (card.authorId !== participantId) return failure(ERROR_CODE.forbidden)
+  if (!RETRO_STAGE_RULES[room.stage].canAuthorCards) return failure(ERROR_CODE.invalidPhase)
 
   const text = newText.trim()
-  if (!isValidText(text)) return failure('INVALID_PAYLOAD')
+  if (!isValidText(text)) return failure(ERROR_CODE.invalidPayload)
   return {
     ok: true,
     value: {
@@ -334,13 +345,13 @@ export function setRetroCardVisibility(
   cardId: string,
   anonymous: boolean,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
   const card = room.cards.find(({ id }) => id === cardId)
-  if (!card) return failure('INVALID_PAYLOAD')
-  if (card.authorId !== participantId) return failure('FORBIDDEN')
+  if (!card) return failure(ERROR_CODE.invalidPayload)
+  if (card.authorId !== participantId) return failure(ERROR_CODE.forbidden)
 
   const author = room.participants[participantId]
-  if (!author) return failure('FORBIDDEN')
+  if (!author) return failure(ERROR_CODE.forbidden)
   const authorName = anonymous ? null : author.name
   return {
     ok: true,
@@ -359,10 +370,10 @@ export function setRetroSticker(
   participantId: string,
   input: { cardId: string; kind: RetroStickerKind; on: boolean },
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (!room.participants[participantId]) return failure('FORBIDDEN')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
+  if (!room.participants[participantId]) return failure(ERROR_CODE.forbidden)
   const card = room.cards.find(({ id }) => id === input.cardId)
-  if (!card || !RETRO_STICKER_KINDS.includes(input.kind)) return failure('INVALID_PAYLOAD')
+  if (!card || !RETRO_STICKER_KINDS.includes(input.kind)) return failure(ERROR_CODE.invalidPayload)
 
   const alreadyPasted = card.stickers.some(
     ({ kind, authorId }) => kind === input.kind && authorId === participantId,
@@ -390,8 +401,8 @@ export function setRetroThrowsEnabled(
   participantId: string,
   enabled: boolean,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
+  if (participantId !== room.facilitatorId) return failure(ERROR_CODE.forbidden)
   if (room.throwsEnabled === enabled) return { ok: true, value: room }
   return { ok: true, value: { ...room, throwsEnabled: enabled } }
 }
@@ -402,9 +413,9 @@ export function resolveRetroThrow(
   participantId: string,
   named: boolean,
 ): RuleResult<{ authorName: string | null }> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
   const thrower = room.participants[participantId]
-  if (!thrower || !room.throwsEnabled) return failure('FORBIDDEN')
+  if (!thrower || !room.throwsEnabled) return failure(ERROR_CODE.forbidden)
   return { ok: true, value: { authorName: named ? thrower.name : null } }
 }
 
@@ -414,11 +425,11 @@ export function deleteRetroCard(
   participantId: string,
   cardId: string,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
   const card = room.cards.find(({ id }) => id === cardId)
-  if (!card) return failure('INVALID_PAYLOAD')
+  if (!card) return failure(ERROR_CODE.invalidPayload)
   if (card.authorId !== participantId && participantId !== room.facilitatorId) {
-    return failure('FORBIDDEN')
+    return failure(ERROR_CODE.forbidden)
   }
 
   const votes = Object.fromEntries(
@@ -439,12 +450,12 @@ export function setRetroStage(
   participantId: string,
   stage: RetroStage,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
-  if (!RETRO_STAGES.includes(stage)) return failure('INVALID_PAYLOAD')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
+  if (participantId !== room.facilitatorId) return failure(ERROR_CODE.forbidden)
+  if (!RETRO_STAGES.includes(stage)) return failure(ERROR_CODE.invalidPayload)
   if (stage === room.stage) return { ok: true, value: room }
   const distance = Math.abs(RETRO_STAGES.indexOf(stage) - RETRO_STAGES.indexOf(room.stage))
-  if (distance !== 1) return failure('INVALID_PHASE')
+  if (distance !== 1) return failure(ERROR_CODE.invalidPhase)
   // Nobody is writing once the meeting leaves the writing stage, so what was half typed is dropped.
   const keepsDrafts = RETRO_STAGE_RULES[stage].canAuthorCards
   return { ok: true, value: { ...room, stage, drafts: keepsDrafts ? room.drafts : {} } }
@@ -456,11 +467,11 @@ export function setRetroSong(
   participantId: string,
   input: { url: string | null; title?: string; artist?: string },
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (!room.participants[participantId]) return failure('FORBIDDEN')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
+  if (!room.participants[participantId]) return failure(ERROR_CODE.forbidden)
   if (input.url === null) return { ok: true, value: { ...room, song: null } }
   const parsed = parseSongUrl(input.url)
-  if (!parsed.ok) return failure('INVALID_PAYLOAD')
+  if (!parsed.ok) return failure(ERROR_CODE.invalidPayload)
   return {
     ok: true,
     value: {
@@ -486,12 +497,12 @@ export function setRetroSongPlayback(
   input: { playing: boolean; positionMs: number },
   now: number,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (participantId !== room.facilitatorId) return failure('FORBIDDEN')
-  if (!room.song?.videoId) return failure('INVALID_PAYLOAD')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
+  if (participantId !== room.facilitatorId) return failure(ERROR_CODE.forbidden)
+  if (!room.song?.videoId) return failure(ERROR_CODE.invalidPayload)
   const { playing, positionMs } = input
   if (!Number.isFinite(positionMs) || positionMs < 0 || positionMs > MAX_SONG_POSITION_MS) {
-    return failure('INVALID_PAYLOAD')
+    return failure(ERROR_CODE.invalidPayload)
   }
   return {
     ok: true,
@@ -524,16 +535,17 @@ export function addRetroActionItem(
   participantId: string,
   input: AddRetroActionItemInput,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (!room.participants[participantId]) return failure('FORBIDDEN')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
+  if (!room.participants[participantId]) return failure(ERROR_CODE.forbidden)
   const problem = input.problem.trim()
   const action = input.action.trim()
   if (!isValidActionText(problem) || !isValidActionText(action) || (!problem && !action)) {
-    return failure('INVALID_PAYLOAD')
+    return failure(ERROR_CODE.invalidPayload)
   }
-  if (input.ownerId !== null && !room.participants[input.ownerId]) return failure('INVALID_PAYLOAD')
-  if (room.actionItems.some(({ id }) => id === input.id)) return failure('INVALID_PAYLOAD')
-  if (room.actionItems.length >= MAX_RETRO_ACTION_ITEMS) return failure('ROOM_FULL')
+  if (input.ownerId !== null && !room.participants[input.ownerId])
+    return failure(ERROR_CODE.invalidPayload)
+  if (room.actionItems.some(({ id }) => id === input.id)) return failure(ERROR_CODE.invalidPayload)
+  if (room.actionItems.length >= MAX_RETRO_ACTION_ITEMS) return failure(ERROR_CODE.roomFull)
   const item: RetroActionItem = {
     id: input.id,
     problem,
@@ -550,18 +562,18 @@ export function updateRetroActionItem(
   participantId: string,
   input: UpdateRetroActionItemInput,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (!room.participants[participantId]) return failure('FORBIDDEN')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
+  if (!room.participants[participantId]) return failure(ERROR_CODE.forbidden)
   const current = room.actionItems.find(({ id }) => id === input.id)
-  if (!current) return failure('INVALID_PAYLOAD')
+  if (!current) return failure(ERROR_CODE.invalidPayload)
 
   const problem = input.problem === undefined ? current.problem : input.problem.trim()
   const action = input.action === undefined ? current.action : input.action.trim()
   if (!isValidActionText(problem) || !isValidActionText(action) || (!problem && !action)) {
-    return failure('INVALID_PAYLOAD')
+    return failure(ERROR_CODE.invalidPayload)
   }
   const ownerId = input.ownerId === undefined ? current.ownerId : input.ownerId
-  if (ownerId !== null && !room.participants[ownerId]) return failure('INVALID_PAYLOAD')
+  if (ownerId !== null && !room.participants[ownerId]) return failure(ERROR_CODE.invalidPayload)
   const next = { ...current, problem, action, ownerId, done: input.done ?? current.done }
   return {
     ok: true,
@@ -577,11 +589,11 @@ export function deleteRetroActionItem(
   participantId: string,
   id: string,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
   const item = room.actionItems.find((existing) => existing.id === id)
-  if (!item) return failure('INVALID_PAYLOAD')
+  if (!item) return failure(ERROR_CODE.invalidPayload)
   if (item.creatorId !== participantId && participantId !== room.facilitatorId) {
-    return failure('FORBIDDEN')
+    return failure(ERROR_CODE.forbidden)
   }
   return {
     ok: true,
@@ -596,14 +608,14 @@ export function voteRetroCard(
   cardId: string,
   voted: boolean,
 ): RuleResult<Room> {
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
-  if (!room.participants[participantId]) return failure('FORBIDDEN')
-  if (!RETRO_STAGE_RULES[room.stage].canVote) return failure('INVALID_PHASE')
-  if (!room.cards.some(({ id }) => id === cardId)) return failure('INVALID_PAYLOAD')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
+  if (!room.participants[participantId]) return failure(ERROR_CODE.forbidden)
+  if (!RETRO_STAGE_RULES[room.stage].canVote) return failure(ERROR_CODE.invalidPhase)
+  if (!room.cards.some(({ id }) => id === cardId)) return failure(ERROR_CODE.invalidPayload)
 
   const current = room.votes[participantId] ?? []
   if (voted === current.includes(cardId)) return { ok: true, value: room }
-  if (voted && current.length >= RETRO_VOTE_LIMIT) return failure('ROOM_FULL')
+  if (voted && current.length >= RETRO_VOTE_LIMIT) return failure(ERROR_CODE.roomFull)
   const next = voted ? [...current, cardId] : current.filter((id) => id !== cardId)
   return { ok: true, value: { ...room, votes: { ...room.votes, [participantId]: next } } }
 }
@@ -617,9 +629,9 @@ export function setRetroColumnTone(
 ): RuleResult<Room> {
   const refused = checkColumnEditor(room, participantId)
   if (refused) return refused
-  if (room.kind !== 'retro') return failure('WRONG_MODE')
+  if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
   if (!RETRO_COLUMN_TONES.includes(tone) || !room.columns.some(({ id }) => id === columnId)) {
-    return failure('INVALID_PAYLOAD')
+    return failure(ERROR_CODE.invalidPayload)
   }
   return {
     ok: true,

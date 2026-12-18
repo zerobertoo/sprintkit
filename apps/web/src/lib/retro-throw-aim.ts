@@ -1,5 +1,7 @@
 import { isValidRetroThrowPath, type RetroThrowKind, type RetroThrowPoint } from '@sprintkit/shared'
 
+import { THROW_PROFILES } from './retro-throw-profiles.ts'
+
 export const AIM_STEP = 0.05
 
 const ARROW_STEPS: Record<string, { x: number; y: number }> = {
@@ -32,7 +34,7 @@ export function resolveThrowPath(
 const PLANE_ENTRY_RISE = 0.25
 
 function defaultOrigin(kind: RetroThrowKind, aim: RetroThrowPoint): RetroThrowPoint {
-  if (kind === 'paper-plane') {
+  if (THROW_PROFILES[kind].entersFromSide) {
     return { x: aim.x < 0.1 ? 1 : 0, y: Math.max(0, aim.y - PLANE_ENTRY_RISE) }
   }
   return { x: 0.5, y: 1 }

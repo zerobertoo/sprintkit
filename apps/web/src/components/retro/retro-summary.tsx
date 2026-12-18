@@ -54,10 +54,14 @@ function SignalCard({
   )
 }
 
+const TONE_LABEL_CLASSES: Record<RetroColumnTone, string> = {
+  negative: 'text-olive',
+  positive: 'text-primary',
+  neutral: 'text-muted-foreground',
+}
+
 function toneLabelClass(tone: RetroColumnTone | undefined): string {
-  if (tone === 'negative') return 'text-olive'
-  if (tone === 'positive') return 'text-primary'
-  return 'text-muted-foreground'
+  return TONE_LABEL_CLASSES[tone ?? 'neutral']
 }
 
 export function RetroSummary({ columns, cards, online }: RetroSummaryProps) {

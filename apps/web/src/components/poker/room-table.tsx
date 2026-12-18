@@ -75,11 +75,11 @@ function SeatSlot({
   children: ReactNode
   className?: string
 }) {
-  const { level } = useMotionLevel()
+  const { calm } = useMotionLevel()
   // AnimatePresence hands its `custom` (who is still at the table) to the exit of a seat that is leaving its list.
   const variants = {
     gone: (seatedIds: ReadonlySet<string>) => {
-      const { duration, ...target } = seatExitMotion({ stillSeated: seatedIds.has(id), level })
+      const { duration, ...target } = seatExitMotion({ stillSeated: seatedIds.has(id), calm })
       return { ...target, transition: { duration } }
     },
   }
@@ -324,10 +324,10 @@ export function RoomTable({
     () => new Set(view.participants.map((participant) => participant.id)),
     [view.participants],
   )
-  const motionLevel = useMotionLevel().level
+  const { calm } = useMotionLevel()
   const tabVisible = useTabVisible()
   const ambient = isAmbientActive({
-    level: motionLevel,
+    calm,
     seatCount: viewerFirst.length,
     tabVisible,
   })

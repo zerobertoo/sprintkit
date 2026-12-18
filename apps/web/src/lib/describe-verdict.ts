@@ -1,9 +1,26 @@
-import { COFFEE_CARD, easterEggOfRevealedRound, type RevealedRoomView } from '@sprintkit/shared'
+import {
+  COFFEE_CARD,
+  easterEggOfRevealedRound,
+  type RevealedRoomView,
+  ROUND_EASTER_EGG,
+  type RoundEasterEgg,
+} from '@sprintkit/shared'
 import type { Copy } from './i18n/en.ts'
 
 export interface Verdict {
   title: string
   detail: string
+}
+
+const EASTER_EGG_VERDICTS: Record<RoundEasterEgg, (copy: Copy) => Verdict> = {
+  [ROUND_EASTER_EGG.nobodyKnows]: (copy) => ({
+    title: copy.results.nobodyKnowsTitle,
+    detail: copy.results.nobodyKnowsDetail,
+  }),
+  [ROUND_EASTER_EGG.unanimous]: (copy) => ({
+    title: copy.room.consensus,
+    detail: copy.results.unanimousDetail,
+  }),
 }
 
 export function describeVerdict(view: RevealedRoomView, copy: Copy): Verdict {
@@ -12,12 +29,7 @@ export function describeVerdict(view: RevealedRoomView, copy: Copy): Verdict {
   }
 
   const easterEgg = easterEggOfRevealedRound(view)
-  if (easterEgg === 'nobody-knows') {
-    return { title: copy.results.nobodyKnowsTitle, detail: copy.results.nobodyKnowsDetail }
-  }
-  if (easterEgg === 'unanimous') {
-    return { title: copy.room.consensus, detail: copy.results.unanimousDetail }
-  }
+  if (easterEgg) return EASTER_EGG_VERDICTS[easterEgg](copy)
   if (view.results.consensus) {
     // The coffee break is not an estimate, so "everyone" would be false when somebody asked for one.
     const coffeeVotes = Object.values(view.votes).filter((card) => card === COFFEE_CARD).length

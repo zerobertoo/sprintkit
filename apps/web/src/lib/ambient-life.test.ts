@@ -7,7 +7,7 @@ import {
 } from './ambient-life.ts'
 
 describe('isAmbientActive', () => {
-  const base = { level: 'full', seatCount: 5, tabVisible: true } as const
+  const base = { calm: false, seatCount: 5, tabVisible: true }
 
   it('is on for full motion, a small table and a visible tab', () => {
     expect(isAmbientActive(base)).toBe(true)
@@ -15,7 +15,7 @@ describe('isAmbientActive', () => {
   })
 
   it('is off in calm mode', () => {
-    expect(isAmbientActive({ ...base, level: 'calm' })).toBe(false)
+    expect(isAmbientActive({ ...base, calm: true })).toBe(false)
   })
 
   it('is off for a crowded table', () => {

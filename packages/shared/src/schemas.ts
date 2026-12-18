@@ -16,7 +16,7 @@ import {
 } from './limits.ts'
 import { isValidRetroThrowPath, RETRO_STICKER_KINDS, RETRO_THROW_KINDS } from './retro-extras.ts'
 import { MAX_SONG_POSITION_MS, MAX_SONG_TEXT_LENGTH, MAX_SONG_URL_LENGTH } from './song.ts'
-import { RETRO_COLUMN_TONES, RETRO_STAGES, ROOM_KINDS } from './views.ts'
+import { RETRO_COLUMN_TONES, RETRO_STAGES, ROOM_KIND, ROOM_KINDS } from './views.ts'
 
 const MAX_ROOM_ID_LENGTH = 64
 const MAX_TOKEN_LENGTH = 128
@@ -65,7 +65,7 @@ export const createRoomPayloadSchema = z
       .optional(),
     accessCode: accessCodeSchema.optional(),
   })
-  .refine((payload) => payload.kind === 'retro' || payload.deck !== undefined)
+  .refine((payload) => payload.kind === ROOM_KIND.retro || payload.deck !== undefined)
   .refine((payload) => payload.deck !== CUSTOM_DECK || payload.customCards !== undefined)
 
 export const joinRoomPayloadSchema = z.object({

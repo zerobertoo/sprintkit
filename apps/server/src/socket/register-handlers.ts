@@ -55,6 +55,7 @@ import {
   DECK_CARDS,
   deleteRetroActionItemPayloadSchema,
   deleteRetroCardPayloadSchema,
+  ERROR_CODE,
   type ErrorCode,
   editRetroCardPayloadSchema,
   extendTimerPayloadSchema,
@@ -63,6 +64,7 @@ import {
   moveRetroColumnPayloadSchema,
   type RetroColumnTone,
   type RetroThrowPayload,
+  ROOM_KIND,
   removeParticipantPayloadSchema,
   removeRetroColumnPayloadSchema,
   renameRetroColumnPayloadSchema,
@@ -142,7 +144,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     socket: PokerSocket,
     enter: () => Promise<Ack<Session>>,
   ): Promise<Ack<Session>> {
-    if (socket.data.session || socketsEntering.has(socket)) return fail('FORBIDDEN')
+    if (socket.data.session || socketsEntering.has(socket)) return fail(ERROR_CODE.forbidden)
     socketsEntering.add(socket)
     try {
       return await enter()
@@ -153,14 +155,15 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
 
   async function createRoomForSocket(socket: PokerSocket, payload: unknown): Promise<Ack<Session>> {
     const parsed = createRoomPayloadSchema.safeParse(payload)
-    if (!parsed.success) return fail('INVALID_PAYLOAD')
+    if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
 
     if (limits.accessCode && !isAccessCodeValid(limits.accessCode, parsed.data.accessCode)) {
-      return fail('UNAUTHORIZED')
+      return fail(ERROR_CODE.unauthorized)
     }
-    if (!limits.createRoomLimiter.allow(clientAddressOf(socket))) return fail('RATE_LIMITED')
+    if (!limits.createRoomLimiter.allow(clientAddressOf(socket)))
+      return fail(ERROR_CODE.rateLimited)
     // Counted after the rate check on purpose: a flood must not be able to read the room total from the error.
-    if ((await store.list()).length >= limits.maxRooms) return fail('RATE_LIMITED')
+    if ((await store.list()).length >= limits.maxRooms) return fail(ERROR_CODE.rateLimited)
 
     return enterOnce(socket, () => createAndAttach(socket, parsed.data))
   }
@@ -177,7 +180,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
       now: now(),
     }
     const room: Room =
-      payload.kind === 'retro'
+      payload.kind === ROOM_KIND.retro
         ? createRetroRoom({
             ...identity,
             columns: (payload.columns ?? DEFAULT_RETRO_COLUMNS).map(({ title, tone }) => ({
@@ -206,13 +209,13 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
 
   async function joinRoomForSocket(socket: PokerSocket, payload: unknown): Promise<Ack<Session>> {
     const parsed = joinRoomPayloadSchema.safeParse(payload)
-    if (!parsed.success) return fail('INVALID_PAYLOAD')
+    if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
 
     const { roomId, name, token } = parsed.data
     return enterOnce(socket, () =>
       mutex.run(roomId, async () => {
         const room = await store.get(roomId)
-        if (!room) return fail('ROOM_NOT_FOUND')
+        if (!room) return fail(ERROR_CODE.roomNotFound)
 
         const outcome = joinRoom(room, {
           name,
@@ -248,7 +251,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
       const left = disconnectParticipant(room, participantId, now())
       await store.save(left)
       await publish(left)
-      return fail('FORBIDDEN')
+      return fail(ERROR_CODE.forbidden)
     }
 
     await publish(room)
@@ -260,11 +263,11 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     rule: (room: Room, participantId: string) => RuleResult<Room>,
   ): Promise<Ack> {
     const session = socket.data.session
-    if (!session) return fail('FORBIDDEN')
+    if (!session) return fail(ERROR_CODE.forbidden)
 
     return mutex.run(session.roomId, async () => {
       const room = await store.get(session.roomId)
-      if (!room) return fail('ROOM_NOT_FOUND')
+      if (!room) return fail(ERROR_CODE.roomNotFound)
 
       const result = rule(room, session.participantId)
       if (!result.ok) return fail(result.error)
@@ -280,12 +283,12 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
   // A throw is only relayed: nothing is saved, published as state or logged, so the thrower cannot be recovered later.
   async function relayThrow(socket: PokerSocket, payload: RetroThrowPayload): Promise<Ack> {
     const session = socket.data.session
-    if (!session) return fail('FORBIDDEN')
+    if (!session) return fail(ERROR_CODE.forbidden)
 
     // Under the room lock, so a throw cannot slip out after the facilitator switched throws off or removed the thrower.
     return mutex.run(session.roomId, async () => {
       const room = await store.get(session.roomId)
-      if (!room) return fail('ROOM_NOT_FOUND')
+      if (!room) return fail(ERROR_CODE.roomNotFound)
       const resolved = resolveRetroThrow(room, session.participantId, payload.named)
       if (!resolved.ok) return fail(resolved.error)
 
@@ -294,7 +297,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         limits.throwCooldownLimiter.allow(personKey) &&
         limits.throwMinuteLimiter.allow(personKey) &&
         limits.roomThrowLimiter.allow(session.roomId)
-      if (!allowed) return fail('RATE_LIMITED')
+      if (!allowed) return fail(ERROR_CODE.rateLimited)
 
       const event = {
         id: dependencies.newToken(),
@@ -317,12 +320,12 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
   // A reaction is only relayed: nothing is saved or logged, and a late joiner never sees it.
   async function relayReaction(socket: PokerSocket, payload: SendReactionPayload): Promise<Ack> {
     const session = socket.data.session
-    if (!session) return fail('FORBIDDEN')
+    if (!session) return fail(ERROR_CODE.forbidden)
 
     // Under the room lock, so a reaction cannot slip out after the facilitator switched them off or removed the sender.
     return mutex.run(session.roomId, async () => {
       const room = await store.get(session.roomId)
-      if (!room) return fail('ROOM_NOT_FOUND')
+      if (!room) return fail(ERROR_CODE.roomNotFound)
       const resolved = resolveReaction(room, session.participantId)
       if (!resolved.ok) return fail(resolved.error)
 
@@ -331,7 +334,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         limits.reactionCooldownLimiter.allow(personKey) &&
         limits.reactionMinuteLimiter.allow(personKey) &&
         limits.roomReactionLimiter.allow(session.roomId)
-      if (!allowed) return fail('RATE_LIMITED')
+      if (!allowed) return fail(ERROR_CODE.rateLimited)
 
       const event = {
         id: dependencies.newToken(),
@@ -351,11 +354,11 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
   // The removed person's connections are closed before the new state goes out, so they never see it.
   async function removeParticipantForSocket(socket: PokerSocket, targetId: string): Promise<Ack> {
     const session = socket.data.session
-    if (!session) return fail('FORBIDDEN')
+    if (!session) return fail(ERROR_CODE.forbidden)
 
     return mutex.run(session.roomId, async () => {
       const room = await store.get(session.roomId)
-      if (!room) return fail('ROOM_NOT_FOUND')
+      if (!room) return fail(ERROR_CODE.roomNotFound)
 
       const result = removeParticipant(room, session.participantId, targetId)
       if (!result.ok) return fail(result.error)
@@ -402,7 +405,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
       (result) => ack(result),
       (error: unknown) => {
         logger.error({ err: error }, 'Socket handler failed')
-        ack(fail('INVALID_PAYLOAD'))
+        ack(fail(ERROR_CODE.invalidPayload))
       },
     )
   }
@@ -410,10 +413,10 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
   io.on('connection', (socket) => {
     // One flooding socket must not be able to make the server broadcast without limit.
     const throttled = <Result extends Ack<Session> | Ack>(work: () => Promise<Result>) =>
-      limits.eventLimiter.allow(socket.id) ? work : async () => fail('RATE_LIMITED')
+      limits.eventLimiter.allow(socket.id) ? work : async () => fail(ERROR_CODE.rateLimited)
     // Typing sends many small updates, so drafts have their own budget and never eat the one above.
     const throttledDraft = <Result extends Ack<Session> | Ack>(work: () => Promise<Result>) =>
-      limits.draftLimiter.allow(socket.id) ? work : async () => fail('RATE_LIMITED')
+      limits.draftLimiter.allow(socket.id) ? work : async () => fail(ERROR_CODE.rateLimited)
 
     socket.on('room:create', (payload, ack) =>
       respond(
@@ -432,7 +435,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = castVotePayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             castVote(room, participantId, parsed.data.card),
           )
@@ -456,7 +459,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = startTimerPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             startTimer(room, participantId, parsed.data.seconds, now()),
           )
@@ -468,7 +471,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = extendTimerPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             extendTimer(room, participantId, parsed.data.seconds, now()),
           )
@@ -486,7 +489,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = transferFacilitatorPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             transferFacilitator(room, participantId, parsed.data.participantId),
           )
@@ -498,7 +501,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = addRetroCardPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             addRetroCard(room, participantId, {
               cardId: dependencies.newParticipantId(),
@@ -516,7 +519,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = editRetroCardPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             editRetroCard(room, participantId, parsed.data.cardId, parsed.data.text),
           )
@@ -528,7 +531,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = deleteRetroCardPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             deleteRetroCard(room, participantId, parsed.data.cardId),
           )
@@ -540,7 +543,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttledDraft(async () => {
           const parsed = updateRetroDraftPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             updateRetroDraft(room, participantId, {
               draftId: dependencies.newParticipantId(),
@@ -557,7 +560,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttledDraft(async () => {
           const parsed = clearRetroDraftPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             clearRetroDraft(room, participantId, parsed.data.column),
           )
@@ -569,7 +572,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = setRetroCardVisibilityPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             setRetroCardVisibility(room, participantId, parsed.data.cardId, parsed.data.anonymous),
           )
@@ -581,7 +584,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = setRetroStickerPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             setRetroSticker(room, participantId, parsed.data),
           )
@@ -593,7 +596,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = setRetroThrowsEnabledPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             setRetroThrowsEnabled(room, participantId, parsed.data.enabled),
           )
@@ -605,7 +608,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = retroThrowPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return relayThrow(socket, parsed.data)
         }),
       ),
@@ -615,7 +618,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = addRetroColumnPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             addRetroColumn(room, participantId, {
               columnId: dependencies.newParticipantId(),
@@ -631,7 +634,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = renameRetroColumnPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             renameRetroColumn(room, participantId, parsed.data.columnId, parsed.data.title),
           )
@@ -643,7 +646,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = moveRetroColumnPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             moveRetroColumn(room, participantId, parsed.data.columnId, parsed.data.toIndex),
           )
@@ -655,7 +658,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = setRetroColumnTonePayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             setRetroColumnTone(room, participantId, parsed.data.columnId, parsed.data.tone),
           )
@@ -667,7 +670,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = removeRetroColumnPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             removeRetroColumn(room, participantId, parsed.data.columnId),
           )
@@ -679,7 +682,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = setRetroStagePayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             setRetroStage(room, participantId, parsed.data.stage),
           )
@@ -691,7 +694,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = setRetroSongPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             setRetroSong(room, participantId, parsed.data),
           )
@@ -703,7 +706,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = setRetroSongPlaybackPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             setRetroSongPlayback(room, participantId, parsed.data, now()),
           )
@@ -715,7 +718,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = addRetroActionItemPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             addRetroActionItem(room, participantId, {
               ...parsed.data,
@@ -730,7 +733,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = updateRetroActionItemPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             updateRetroActionItem(room, participantId, parsed.data),
           )
@@ -742,7 +745,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = deleteRetroActionItemPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             deleteRetroActionItem(room, participantId, parsed.data.id),
           )
@@ -754,7 +757,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = voteRetroCardPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             voteRetroCard(room, participantId, parsed.data.cardId, parsed.data.voted),
           )
@@ -766,7 +769,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = removeParticipantPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return removeParticipantForSocket(socket, parsed.data.participantId)
         }),
       ),
@@ -776,7 +779,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = lockRoomPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             setRoomLocked(room, participantId, parsed.data.locked),
           )
@@ -798,7 +801,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = sendReactionPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return relayReaction(socket, parsed.data)
         }),
       ),
@@ -808,13 +811,13 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = setSignalPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           const session = socket.data.session
           if (
             session &&
             !limits.signalCooldownLimiter.allow(`${session.roomId}:${session.participantId}`)
           ) {
-            return fail('RATE_LIMITED')
+            return fail(ERROR_CODE.rateLimited)
           }
           return applyRule(socket, (room, participantId) =>
             setParticipantSignal(room, participantId, parsed.data.signal),
@@ -827,7 +830,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         ack,
         throttled(async () => {
           const parsed = setReactionsEnabledPayloadSchema.safeParse(payload)
-          if (!parsed.success) return fail('INVALID_PAYLOAD')
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return applyRule(socket, (room, participantId) =>
             setReactionsEnabled(room, participantId, parsed.data.enabled),
           )

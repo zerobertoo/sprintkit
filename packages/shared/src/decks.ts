@@ -53,7 +53,8 @@ export function deckIsNumeric(cards: readonly string[]): boolean {
   return cards.some((card) => cardNumericValue(card) !== null)
 }
 
-export type RoundEasterEgg = 'unanimous' | 'nobody-knows'
+export const ROUND_EASTER_EGG = { unanimous: 'unanimous', nobodyKnows: 'nobody-knows' } as const
+export type RoundEasterEgg = (typeof ROUND_EASTER_EGG)[keyof typeof ROUND_EASTER_EGG]
 
 const MIN_VOTES_FOR_EASTER_EGG = 2
 
@@ -78,8 +79,8 @@ export function detectRoundEasterEgg(
 ): RoundEasterEgg | null {
   const cast = Object.values(votes)
   if (cast.length < Math.max(MIN_VOTES_FOR_EASTER_EGG, connectedParticipants)) return null
-  if (cast.every((card) => isNullVote(cards, card))) return 'nobody-knows'
-  if (cast.every((card) => card === cast[0])) return 'unanimous'
+  if (cast.every((card) => isNullVote(cards, card))) return ROUND_EASTER_EGG.nobodyKnows
+  if (cast.every((card) => card === cast[0])) return ROUND_EASTER_EGG.unanimous
   return null
 }
 

@@ -1,17 +1,26 @@
 import {
   type Deck,
+  ERROR_CODE,
   isCardOfDeck,
   MAX_NAME_LENGTH,
   MAX_PARTICIPANTS_PER_ROOM,
   MAX_TIMER_SECONDS,
   MIN_TIMER_SECONDS,
+  ROOM_KIND,
 } from '@sprintkit/shared'
 import {
   ABSENT_PARTICIPANT_TTL_MS,
   EMPTY_ROOM_TTL_MS,
   FACILITATOR_ABSENCE_LIMIT_MS,
 } from './constants.ts'
-import type { Participant, PokerRoom, RetroCard, Room, RuleResult } from './types.ts'
+import {
+  isPokerRoom,
+  type Participant,
+  type PokerRoom,
+  type RetroCard,
+  type Room,
+  type RuleResult,
+} from './types.ts'
 
 // Matches no participant id (those are UUIDs), so nobody can edit a card whose author was removed.
 const ORPHANED_CARD_AUTHOR = 'removed-author'
@@ -53,7 +62,7 @@ export function createRoom(input: CreateRoomInput): PokerRoom {
   }
   return {
     id: input.roomId,
-    kind: 'poker',
+    kind: ROOM_KIND.poker,
     reactionsEnabled: true,
     locked: false,
     bannedTokens: [],
@@ -75,7 +84,7 @@ export function joinRoom<Kind extends Room>(
   input: JoinRoomInput,
 ): RuleResult<JoinOutcome<Kind>> {
   if (input.token && room.bannedTokens.includes(input.token)) {
-    return { ok: false, error: 'BANNED' }
+    return { ok: false, error: ERROR_CODE.banned }
   }
   const returning = input.token
     ? Object.values(room.participants).find((participant) => participant.token === input.token)
@@ -97,13 +106,13 @@ export function joinRoom<Kind extends Room>(
     }
   }
 
-  if (room.locked) return { ok: false, error: 'ROOM_LOCKED' }
+  if (room.locked) return { ok: false, error: ERROR_CODE.roomLocked }
 
   const currentParticipants = Object.values(room.participants)
   // Disconnected people do not hold a seat: someone who lost their token would otherwise fill the room with ghosts.
   const connectedCount = currentParticipants.filter(({ connected }) => connected).length
   if (connectedCount >= MAX_PARTICIPANTS_PER_ROOM) {
-    return { ok: false, error: 'ROOM_FULL' }
+    return { ok: false, error: ERROR_CODE.roomFull }
   }
 
   const newcomer: Participant = {
@@ -147,7 +156,7 @@ export function disconnectParticipant<Kind extends Room>(
   }
   const nobodyConnected = Object.values(participants).every(({ connected }) => !connected)
   const emptySince = nobodyConnected ? now : room.emptySince
-  if (room.kind === 'poker') return { ...room, participants, emptySince }
+  if (isPokerRoom(room)) return { ...room, participants, emptySince }
 
   // A closed tab never sends the clear, and whoever returns starts with an empty input, so the draft would stay as a ghost.
   const { [participantId]: _abandonedDraft, ...drafts } = room.drafts
@@ -159,15 +168,15 @@ export function castVote<Kind extends Room>(
   participantId: string,
   card: string | null,
 ): RuleResult<Kind> {
-  if (room.kind !== 'poker') return { ok: false, error: 'WRONG_MODE' }
-  if (!room.participants[participantId]) return { ok: false, error: 'FORBIDDEN' }
-  if (room.phase !== 'voting') return { ok: false, error: 'INVALID_PHASE' }
+  if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
+  if (!room.participants[participantId]) return { ok: false, error: ERROR_CODE.forbidden }
+  if (room.phase !== 'voting') return { ok: false, error: ERROR_CODE.invalidPhase }
 
   if (card === null) {
     const { [participantId]: _removed, ...remainingVotes } = room.votes
     return { ok: true, value: { ...room, votes: remainingVotes } }
   }
-  if (!isCardOfDeck(room.cards, card)) return { ok: false, error: 'INVALID_PAYLOAD' }
+  if (!isCardOfDeck(room.cards, card)) return { ok: false, error: ERROR_CODE.invalidPayload }
   return { ok: true, value: { ...room, votes: { ...room.votes, [participantId]: card } } }
 }
 
@@ -175,16 +184,16 @@ export function revealRound<Kind extends Room>(
   room: Kind,
   participantId: string,
 ): RuleResult<Kind> {
-  if (room.kind !== 'poker') return { ok: false, error: 'WRONG_MODE' }
-  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
-  if (room.phase !== 'voting') return { ok: false, error: 'INVALID_PHASE' }
+  if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
+  if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
+  if (room.phase !== 'voting') return { ok: false, error: ERROR_CODE.invalidPhase }
   return { ok: true, value: { ...room, phase: 'revealed', timer: null } }
 }
 
 // Allowed in any phase so the facilitator can also discard a round that is still open.
 export function resetRound<Kind extends Room>(room: Kind, participantId: string): RuleResult<Kind> {
-  if (room.kind !== 'poker') return { ok: false, error: 'WRONG_MODE' }
-  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
+  if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
   const participants = Object.fromEntries(
     Object.entries(room.participants).map(([id, participant]) => [
       id,
@@ -211,18 +220,19 @@ export function startTimer<Kind extends Room>(
   seconds: number,
   now: number,
 ): RuleResult<Kind> {
-  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
   // A poker round only times the voting; a retrospective timer runs in either stage.
-  if (room.kind === 'poker' && room.phase !== 'voting') return { ok: false, error: 'INVALID_PHASE' }
+  if (isPokerRoom(room) && room.phase !== 'voting')
+    return { ok: false, error: ERROR_CODE.invalidPhase }
   if (!Number.isInteger(seconds) || seconds < MIN_TIMER_SECONDS || seconds > MAX_TIMER_SECONDS) {
-    return { ok: false, error: 'INVALID_PAYLOAD' }
+    return { ok: false, error: ERROR_CODE.invalidPayload }
   }
   const durationMs = seconds * 1000
   return { ok: true, value: { ...room, timer: { durationMs, endsAt: now + durationMs } } }
 }
 
 export function stopTimer<Kind extends Room>(room: Kind, participantId: string): RuleResult<Kind> {
-  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
   return { ok: true, value: { ...room, timer: null } }
 }
 
@@ -233,13 +243,14 @@ export function extendTimer<Kind extends Room>(
   seconds: number,
   now: number,
 ): RuleResult<Kind> {
-  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
-  if (!room.timer) return { ok: false, error: 'INVALID_PHASE' }
-  if (!Number.isInteger(seconds) || seconds < 1) return { ok: false, error: 'INVALID_PAYLOAD' }
+  if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
+  if (!room.timer) return { ok: false, error: ERROR_CODE.invalidPhase }
+  if (!Number.isInteger(seconds) || seconds < 1)
+    return { ok: false, error: ERROR_CODE.invalidPayload }
   // An expired timer the maintenance sweep has not cleared yet restarts from now, not from the past.
   const endsAt = Math.max(room.timer.endsAt, now) + seconds * 1000
   const durationMs = endsAt - (room.timer.endsAt - room.timer.durationMs)
-  if (durationMs > MAX_TIMER_SECONDS * 1000) return { ok: false, error: 'INVALID_PAYLOAD' }
+  if (durationMs > MAX_TIMER_SECONDS * 1000) return { ok: false, error: ERROR_CODE.invalidPayload }
   return { ok: true, value: { ...room, timer: { durationMs, endsAt } } }
 }
 
@@ -255,10 +266,10 @@ export function transferFacilitator<Kind extends Room>(
   participantId: string,
   targetId: string,
 ): RuleResult<Kind> {
-  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
   const target = room.participants[targetId]
   if (!target?.connected || targetId === participantId)
-    return { ok: false, error: 'INVALID_PAYLOAD' }
+    return { ok: false, error: ERROR_CODE.invalidPayload }
   return { ok: true, value: { ...room, facilitatorId: targetId } }
 }
 
@@ -268,7 +279,7 @@ export function regenerateAvatar<Kind extends Room>(
   newSeed: string,
 ): RuleResult<Kind> {
   const participant = room.participants[participantId]
-  if (!participant) return { ok: false, error: 'FORBIDDEN' }
+  if (!participant) return { ok: false, error: ERROR_CODE.forbidden }
   return {
     ok: true,
     value: {
@@ -287,7 +298,7 @@ export function setRoomLocked<Kind extends Room>(
   participantId: string,
   locked: boolean,
 ): RuleResult<Kind> {
-  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
   return { ok: true, value: { ...room, locked } }
 }
 
@@ -297,14 +308,14 @@ export function removeParticipant<Kind extends Room>(
   participantId: string,
   targetId: string,
 ): RuleResult<Kind> {
-  if (participantId !== room.facilitatorId) return { ok: false, error: 'FORBIDDEN' }
+  if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
   const target = room.participants[targetId]
-  if (!target || targetId === participantId) return { ok: false, error: 'INVALID_PAYLOAD' }
+  if (!target || targetId === participantId) return { ok: false, error: ERROR_CODE.invalidPayload }
 
   const { [targetId]: _removedParticipant, ...participants } = room.participants
   const common = { participants, bannedTokens: [...room.bannedTokens, target.token] }
 
-  if (room.kind === 'poker') {
+  if (isPokerRoom(room)) {
     const { [targetId]: _removedVote, ...votes } = room.votes
     return { ok: true, value: { ...room, ...common, votes } }
   }
@@ -337,7 +348,7 @@ export function removeParticipant<Kind extends Room>(
 }
 
 function hasContributed(room: Room, participantId: string): boolean {
-  if (room.kind === 'poker') return participantId in room.votes
+  if (isPokerRoom(room)) return participantId in room.votes
   return (
     room.cards.some(
       (card) =>
@@ -368,7 +379,7 @@ export function pruneAbsentParticipants<Kind extends Room>(room: Kind, now: numb
   if (kept.length === Object.keys(room.participants).length) return room
 
   const participants = Object.fromEntries(kept)
-  if (room.kind === 'poker') return { ...room, participants }
+  if (isPokerRoom(room)) return { ...room, participants }
   // A draft has no author left to finish or clear it, so it would stay on everyone's screen.
   const drafts = Object.fromEntries(
     Object.entries(room.drafts).filter(([id]) => id in participants),

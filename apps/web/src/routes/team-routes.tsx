@@ -1,3 +1,4 @@
+import { ERROR_CODE } from '@sprintkit/shared'
 import { Check, Copy, Dices, UserX } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -82,7 +83,7 @@ export function TeamCreateRoute() {
       setLinks(result.value)
       return
     }
-    if (result.error === 'UNAUTHORIZED') setNeedsAccessCode(true)
+    if (result.error === ERROR_CODE.unauthorized) setNeedsAccessCode(true)
     setError(copy.team.createFailed)
   }
 

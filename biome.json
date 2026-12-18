@@ -25,6 +25,12 @@
     "parser": { "tailwindDirectives": true },
     "formatter": { "quoteStyle": "single" }
   },
+  "overrides": [
+    {
+      "includes": ["apps/*/src/**", "packages/*/src/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "plugins": ["./biome-plugins/no-string-domain-checks.grit"]
+    }
+  ],
   "linter": {
     "enabled": true,
     "rules": {
