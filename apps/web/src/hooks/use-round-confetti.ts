@@ -5,8 +5,6 @@ import { EASTER_EGG_DELAY_MS, UNANIMOUS_CARD_LANDING_MS } from '../lib/easter-eg
 const CONFETTI_TOKENS = ['--primary', '--olive', '--avatar-mint', '--avatar-peach']
 const CONSENSUS_DELAY_MS = 650
 const UNANIMOUS_DELAY_MS = EASTER_EGG_DELAY_MS + UNANIMOUS_CARD_LANDING_MS
-const UNANIMOUS_BURST_GAP_MS = 350
-const UNANIMOUS_BURST_COUNT = 4
 const CONFETTI_Z_INDEX = 60
 const CONFETTI_CLEANUP_MS = 6000
 
@@ -49,31 +47,13 @@ function fireConsensus(confetti: Confetti): void {
   })
 }
 
-function fireUnanimous(confetti: Confetti, timers: number[]): void {
-  const colors = readConfettiColors()
-  for (let burst = 0; burst < UNANIMOUS_BURST_COUNT; burst += 1) {
-    timers.push(
-      window.setTimeout(() => {
-        void confetti({
-          particleCount: 140,
-          spread: 360,
-          startVelocity: 48,
-          origin: { x: 0.5, y: 0.45 },
-          colors,
-        })
-        for (const side of [0, 1]) {
-          void confetti({
-            particleCount: 60,
-            angle: side === 0 ? 60 : 120,
-            spread: 60,
-            startVelocity: 60,
-            origin: { x: side, y: 0.8 },
-            colors,
-          })
-        }
-      }, burst * UNANIMOUS_BURST_GAP_MS),
-    )
-  }
+function fireUnanimous(confetti: Confetti): void {
+  void confetti({
+    particleCount: 70,
+    spread: 70,
+    origin: { x: 0.5, y: 0.5 },
+    colors: readConfettiColors(),
+  })
 }
 
 interface ConfettiPlan {
@@ -87,7 +67,10 @@ const CONSENSUS_PLAN: ConfettiPlan = {
 }
 
 const EASTER_EGG_CONFETTI_PLANS: Record<RoundEasterEgg, ConfettiPlan | null> = {
-  [ROUND_EASTER_EGG.unanimous]: { delayMs: UNANIMOUS_DELAY_MS, fire: fireUnanimous },
+  [ROUND_EASTER_EGG.unanimous]: {
+    delayMs: UNANIMOUS_DELAY_MS,
+    fire: (confetti) => fireUnanimous(confetti),
+  },
   [ROUND_EASTER_EGG.nobodyKnows]: null,
 }
 
