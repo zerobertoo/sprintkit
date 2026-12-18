@@ -178,8 +178,38 @@
     pointer-events: none;
   }
 
+  /* A slow patch of light wandering over the felt; only while the table is allowed ambient motion. */
+  .table-surface[data-ambient='true']::after {
+    content: '';
+    position: absolute;
+    inset: 14px;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(40% 60% at 50% 50%, var(--table-lit), transparent) 0% 50% / 200% 100%
+      no-repeat;
+    opacity: 0.35;
+    animation: felt-drift 32s ease-in-out infinite alternate;
+  }
+
+  .ambient-breathe {
+    animation: ambient-breathe 4s ease-in-out infinite;
+  }
+
   .note-in {
     animation: note-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes felt-drift {
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes ambient-breathe {
+  50% {
+    transform: scale(1.02);
   }
 }
 

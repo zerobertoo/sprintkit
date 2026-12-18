@@ -7,6 +7,8 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
 import { useReactionBubbles } from '../../hooks/use-reaction-bubbles.ts'
+import { useTabVisible } from '../../hooks/use-tab-visible.ts'
+import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
 import { MOTION } from '../../lib/motion/tokens.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
@@ -307,6 +309,13 @@ export function RoomTable({
   const extremesVisible = revealed && !consensus ? extremes : null
   const copy = useCopy()
   const arrivals = useArrivals(view.participants, view.viewerId)
+  const motionLevel = useMotionLevel().level
+  const tabVisible = useTabVisible()
+  const ambient = isAmbientActive({
+    level: motionLevel,
+    seatCount: viewerFirst.length,
+    tabVisible,
+  })
   const reactions = useReactionBubbles()
   const reactorName = view.participants.find(
     ({ id }) => id === reactions.latest?.participantId,
@@ -322,6 +331,8 @@ export function RoomTable({
       side={side}
       compact={compact}
       justArrived={arrivals.has(participant.id)}
+      ambient={ambient}
+      seatCount={viewerFirst.length}
       bubbles={reactions.live.filter(({ participantId }) => participantId === participant.id)}
       onBubbleDone={reactions.release}
       isViewer={participant.id === view.viewerId}
@@ -386,6 +397,7 @@ export function RoomTable({
       <div ref={measureRef} className="w-full">
         {reactionStatus}
         <div
+          data-ambient={ambient}
           className={`table-surface relative rounded-[2rem] px-3 ${narrow ? 'py-5' : 'py-4'} ${ringClasses}`}
         >
           <div className="relative z-20 flex justify-center pb-4">{center}</div>
@@ -431,6 +443,7 @@ export function RoomTable({
       {reactionStatus}
       <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] items-center justify-center gap-x-4 gap-y-3">
         <div
+          data-ambient={ambient}
           className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${
             sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
           }`}

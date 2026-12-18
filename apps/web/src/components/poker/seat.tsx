@@ -1,8 +1,10 @@
 import type { ParticipantView } from '@sprintkit/shared'
 import { Check, Crown, Shuffle, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
+import { breathingDelayFor } from '../../lib/ambient-life.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
 import { MOTION } from '../../lib/motion/tokens.ts'
 import type { Bubble } from '../../lib/reaction-bubbles.ts'
@@ -23,6 +25,9 @@ interface SeatProps {
   compact?: boolean
   // True for a moment after the person joined or came back, so the avatar waves once.
   justArrived?: boolean
+  // Breathing and the vote hop; the table decides, so every seat stops together.
+  ambient?: boolean
+  seatCount?: number
   bubbles?: readonly Bubble[]
   onBubbleDone?: (id: string) => void
   isViewer: boolean
@@ -39,6 +44,21 @@ interface SeatProps {
 }
 
 const FACE_HIDDEN = { backfaceVisibility: 'hidden' } as const
+
+// True for a moment after the vote lands; a seat that already voted on arrival does not hop.
+function useHopOnVote(hasVoted: boolean, enabled: boolean): boolean {
+  const previous = useRef(hasVoted)
+  const [hopped, setHopped] = useState(false)
+  useEffect(() => {
+    const justVoted = hasVoted && !previous.current
+    previous.current = hasVoted
+    if (!justVoted || !enabled) return
+    setHopped(true)
+    const timer = window.setTimeout(() => setHopped(false), 600)
+    return () => window.clearTimeout(timer)
+  }, [hasVoted, enabled])
+  return hopped
+}
 
 function statusOf(participant: ParticipantView, copy: Copy): string {
   if (!participant.connected) return copy.seat.disconnected
@@ -101,6 +121,8 @@ export function Seat({
   side = 'bottom',
   compact = false,
   justArrived = false,
+  ambient = false,
+  seatCount = 1,
   bubbles = [],
   onBubbleDone = () => {},
   isViewer,
@@ -138,18 +160,28 @@ export function Seat({
     </div>
   )
 
+  const hopped = useHopOnVote(participant.hasVoted, ambient)
+
   const avatar = (
     <motion.span
       className="block rounded-full"
-      animate={{ rotate: justArrived && !calm ? [0, -14, 12, -8, 0] : 0 }}
-      transition={{ duration: 0.9 }}
+      animate={{
+        rotate: justArrived && !calm ? [0, -14, 12, -8, 0] : 0,
+        y: hopped ? [0, -7, 0] : 0,
+      }}
+      transition={{ duration: hopped ? 0.45 : 0.9 }}
     >
-      <Avatar
-        seed={participant.avatarSeed}
-        size="medium"
-        dimmed={!participant.connected}
-        className={onRegenerateAvatar ? 'transition-transform group-hover:scale-105' : undefined}
-      />
+      <span
+        className={`block rounded-full ${ambient ? 'ambient-breathe' : ''}`}
+        style={ambient ? { animationDelay: `-${breathingDelayFor(index, seatCount)}s` } : undefined}
+      >
+        <Avatar
+          seed={participant.avatarSeed}
+          size="medium"
+          dimmed={!participant.connected}
+          className={onRegenerateAvatar ? 'transition-transform group-hover:scale-105' : undefined}
+        />
+      </span>
     </motion.span>
   )
 
