@@ -70,10 +70,12 @@ export function FeltDust({ mood, active }: FeltDustProps) {
     }
   }, [active, count])
 
+  if (!active) return null
+
   return (
     <canvas
       ref={canvasRef}
-      aria-hidden="true"
+      role="presentation"
       className="pointer-events-none absolute inset-[14px] z-0 size-[calc(100%-28px)]"
     />
   )

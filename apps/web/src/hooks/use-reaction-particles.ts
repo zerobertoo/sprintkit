@@ -21,10 +21,14 @@ const SAMPLE_WINDOW_MS = 1000
 const HEART_PATH =
   'M167 72c19,-38 37,-56 75,-56 42,0 76,33 76,75 0,76 -76,151 -151,227 -76,-76 -151,-151 -151,-227 0,-42 33,-75 75,-75 38,0 57,18 76,56z'
 
+type ConfettiModule = typeof import('canvas-confetti')
+
 interface Particles {
-  canvas: HTMLCanvasElement
-  confetti: Confetti
+  library: ConfettiModule
   shapes: Record<ParticleShape, unknown>
+  // Created with the first burst, so a room that never reacts never gets a full-screen canvas.
+  canvas?: HTMLCanvasElement
+  confetti?: Confetti
 }
 
 function anchorCenterOf(participantId: string): { x: number; y: number } | null {
@@ -54,10 +58,8 @@ export function useReactionParticles(active: boolean): (event: ReactionSentEvent
     let cancelled = false
     void import('canvas-confetti').then(({ default: confetti }) => {
       if (cancelled) return
-      const canvas = createConfettiCanvas()
       particles.current = {
-        canvas,
-        confetti: createConfettiInstance(confetti, canvas),
+        library: confetti,
         shapes: {
           [PARTICLE_SHAPE.heart]: confetti.shapeFromPath({ path: HEART_PATH }),
           [PARTICLE_SHAPE.star]: PARTICLE_SHAPE.star,
@@ -72,8 +74,8 @@ export function useReactionParticles(active: boolean): (event: ReactionSentEvent
       particles.current = null
       for (const timer of timers.current) clearTimeout(timer)
       timers.current = []
-      current?.confetti.reset()
-      current?.canvas.remove()
+      current?.confetti?.reset()
+      current?.canvas?.remove()
     }
   }, [active])
 
@@ -86,6 +88,10 @@ export function useReactionParticles(active: boolean): (event: ReactionSentEvent
       const spec = REACTION_PARTICLE_SPECS[event.kind]
       if (!limiter.tryStart(performance.now(), spec.count)) return false
 
+      if (!current.canvas || !current.confetti) {
+        current.canvas = createConfettiCanvas()
+        current.confetti = createConfettiInstance(current.library, current.canvas)
+      }
       void current.confetti({
         particleCount: spec.count,
         spread: spec.spread,
