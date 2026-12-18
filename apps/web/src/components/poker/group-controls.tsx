@@ -142,13 +142,6 @@ function NewCardButton({
       {copy.groups.newCard}
     </>
   )
-  if (!needsConfirmation) {
-    return (
-      <Button variant="outline" onClick={onConfirm}>
-        {label}
-      </Button>
-    )
-  }
   return (
     <GroupPopover
       triggerLabel={label}
@@ -156,6 +149,11 @@ function NewCardButton({
       panelLabel={copy.groups.newCard}
       panelClassName="w-64"
       initialFocusSelector="[data-confirm]"
+      onBeforeOpen={() => {
+        if (needsConfirmation) return true
+        onConfirm()
+        return false
+      }}
     >
       {(close) => (
         <div role="alert">

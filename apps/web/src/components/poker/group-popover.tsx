@@ -22,6 +22,8 @@ interface GroupPopoverProps {
   panelClassName?: string
   // Which control gets the focus on open; the first one by default.
   initialFocusSelector?: string
+  // Runs on a click that would open the panel; returning false keeps it closed (the action was handled directly).
+  onBeforeOpen?: () => boolean
   children: (close: () => void, setDirty: (dirty: boolean) => void) => ReactNode
 }
 
@@ -37,6 +39,7 @@ export function GroupPopover({
   panelLabel,
   panelClassName = 'w-72',
   initialFocusSelector,
+  onBeforeOpen,
   children,
 }: GroupPopoverProps) {
   const [open, setOpen] = useState(false)
@@ -129,7 +132,10 @@ export function GroupPopover({
         aria-haspopup="dialog"
         aria-controls={open ? panelId : undefined}
         aria-label={triggerAriaLabel}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => {
+          if (open) close()
+          else if (onBeforeOpen?.() !== false) setOpen(true)
+        }}
         className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-[0.8125rem] font-medium text-foreground hover:bg-accent ${triggerClassName}`}
       >
         {triggerLabel}
