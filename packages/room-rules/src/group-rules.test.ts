@@ -151,6 +151,7 @@ describe('setGroups', () => {
 
   it('on removal of another group, leaves the open turn alone', () => {
     let room = withGroups(buildTable())
+    room = expectOk(setParticipantGroup(room, 'p1', 'p2', 'g1'))
     room = expectOk(openGroupTurn(room, 'p1', 'g1'))
     room = expectOk(castVote(room, 'p2', '5'))
     const result = expectOk(setGroups(room, 'p1', [{ id: 'g1', name: 'Dev' }], idGenerator()))
@@ -216,7 +217,7 @@ describe('setParticipantGroup', () => {
     let room = withGroups(buildTable())
     room = expectOk(openGroupTurn(room, 'p1', 'g1'))
     room = expectOk(setParticipantGroup(room, 'p1', 'p2', 'g2'))
-    room = expectOk(castVote(room, 'p2', '5'))
+    room = { ...room, votes: { p2: '5' } }
     room = expectOk(setParticipantGroup(room, 'p2', 'p2', null))
     expect(room.votes).toEqual({ p2: '5' })
   })
@@ -231,7 +232,7 @@ describe('openGroupTurn', () => {
 
   it('starts a fresh round on every change, including closing the turn', () => {
     let room = withGroups(buildTable())
-    room = expectOk(castVote(room, 'p2', '5'))
+    room = { ...room, votes: { p2: '5' } }
     const roundBefore = room.round
     const opened = expectOk(openGroupTurn(room, 'p1', 'g1'))
     expect(opened.activeGroupId).toBe('g1')
@@ -259,7 +260,8 @@ describe('openGroupTurn', () => {
   })
 
   it('works after a reveal', () => {
-    let room = expectOk(openGroupTurn(withGroups(buildTable()), 'p1', 'g1'))
+    let room = expectOk(setParticipantGroup(withGroups(buildTable()), 'p1', 'p2', 'g1'))
+    room = expectOk(openGroupTurn(room, 'p1', 'g1'))
     room = expectOk(castVote(room, 'p2', '5'))
     room = expectOk(revealRound(room, 'p1', NO_REVEAL_HOLD))
     expect(expectOk(openGroupTurn(room, 'p1', 'g2')).phase).toBe(PHASE.voting)

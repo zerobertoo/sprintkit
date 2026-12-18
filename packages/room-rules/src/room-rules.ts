@@ -15,6 +15,7 @@ import {
   FACILITATOR_ABSENCE_LIMIT_MS,
 } from './constants.ts'
 import { startVotingRound } from './group-rules.ts'
+import { calculateResults, groupValueOf } from './results.ts'
 import {
   isPokerRoom,
   type Participant,
@@ -181,6 +182,9 @@ export function castVote<Kind extends Room>(
   if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
   if (!room.participants[participantId]) return { ok: false, error: ERROR_CODE.forbidden }
   if (room.phase !== PHASE.voting) return { ok: false, error: ERROR_CODE.invalidPhase }
+  if (groupsAreInUse(room) && !voterIsInTurn(room, participantId)) {
+    return { ok: false, error: ERROR_CODE.forbidden }
+  }
 
   if (card === null) {
     const { [participantId]: _removed, ...remainingVotes } = room.votes
@@ -199,7 +203,23 @@ export function revealRound<Kind extends Room>(
   if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
   if (room.phase !== PHASE.voting) return { ok: false, error: ERROR_CODE.invalidPhase }
   const revealsAt = hold.holdMs > 0 ? hold.now + hold.holdMs : null
-  return { ok: true, value: { ...room, phase: PHASE.revealed, revealsAt, timer: null } }
+  const revealed = { ...room, phase: PHASE.revealed, revealsAt, timer: null }
+  if (!groupsAreInUse(room)) return { ok: true, value: revealed }
+  if (room.activeGroupId === null) return { ok: false, error: ERROR_CODE.invalidPhase }
+
+  const results = calculateResults(room.cards, room.votes)
+  const groupResult = { results, value: groupValueOf(room.cards, results) }
+  const groupResults = { ...room.groupResults, [room.activeGroupId]: groupResult }
+  return { ok: true, value: { ...revealed, groupResults } }
+}
+
+function groupsAreInUse(room: PokerRoom): boolean {
+  return room.groups.length > 0
+}
+
+function voterIsInTurn(room: PokerRoom, participantId: string): boolean {
+  const groupId = room.participants[participantId]?.groupId ?? null
+  return room.activeGroupId !== null && groupId === room.activeGroupId
 }
 
 // A wake-up can fire a millisecond early; then nothing changes and the caller reschedules.

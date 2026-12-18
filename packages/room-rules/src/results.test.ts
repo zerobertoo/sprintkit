@@ -1,6 +1,39 @@
 import { DECK_CARDS } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
-import { calculateResults } from './results.ts'
+import { calculateResults, groupValueOf, sumGroupValues } from './results.ts'
+
+describe('groupValueOf', () => {
+  const valueFor = (cards: readonly string[], votes: string[]) =>
+    groupValueOf(
+      cards,
+      calculateResults(cards, Object.fromEntries(votes.map((vote, index) => [`p${index}`, vote]))),
+    )
+
+  it('rounds the median up to the nearest numeric card', () => {
+    expect(valueFor(DECK_CARDS.fibonacci, ['3', '5'])).toBe('5')
+    expect(valueFor(DECK_CARDS.fibonacci, ['5'])).toBe('5')
+    expect(valueFor(DECK_CARDS.fibonacci, ['2', '8', '3'])).toBe('3')
+  })
+
+  it('uses the largest numeric card when the median exceeds the deck', () => {
+    const cards = ['1', '2', '3', '?', '☕']
+    const results = { ...calculateResults(cards, { a: '3' }), median: 100 }
+    expect(groupValueOf(cards, results)).toBe('3')
+  })
+
+  it('has no value without a numeric median or a numeric deck', () => {
+    expect(valueFor(DECK_CARDS.tshirt, ['M', 'L'])).toBeNull()
+    expect(valueFor(DECK_CARDS.fibonacci, ['☕', '☕'])).toBeNull()
+  })
+})
+
+describe('sumGroupValues', () => {
+  it('adds the values and gives up on a missing one or an empty list', () => {
+    expect(sumGroupValues(['5', '3'])).toBe(8)
+    expect(sumGroupValues(['5', null])).toBeNull()
+    expect(sumGroupValues([])).toBeNull()
+  })
+})
 
 describe('calculateResults', () => {
   it('counts the distribution in deck order and skips unused cards', () => {
