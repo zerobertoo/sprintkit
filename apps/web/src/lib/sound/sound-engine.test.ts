@@ -34,7 +34,7 @@ function fakeAudio(initialState: AudioContextState = 'running') {
           exponentialRampToValueAtTime() {},
         },
         connect: (target: unknown) => {
-          if (target === destination) contexts[0].masterGain = gain.gain.value
+          if (target === destination && contexts[0]) contexts[0].masterGain = gain.gain.value
           return target
         },
       }
@@ -82,7 +82,9 @@ describe('createSoundEngine', () => {
       notes.map((note) => note.frequency),
     )
     for (const [index, oscillator] of audio.oscillators.entries()) {
-      expect(oscillator.stoppedAt).toBeGreaterThan(notes[index].offsetSeconds)
+      expect(oscillator.stoppedAt).toBeGreaterThan(
+        notes[index]?.offsetSeconds ?? Number.POSITIVE_INFINITY,
+      )
     }
   })
 
@@ -104,14 +106,14 @@ describe('createSoundEngine', () => {
     const audio = fakeAudio('suspended')
     const engine = createSoundEngine(audio.AudioContextClass)
     engine.unlock()
-    expect(audio.contexts[0].resumed).toBe(1)
+    expect(audio.contexts[0]?.resumed).toBe(1)
   })
 
   it('routes every cue through a quieter master gain', () => {
     const audio = fakeAudio()
     const engine = createSoundEngine(audio.AudioContextClass)
     engine.unlock()
-    expect(audio.contexts[0].masterGain).toBe(0.5)
+    expect(audio.contexts[0]?.masterGain).toBe(0.5)
   })
 
   it('does nothing, and does not throw, without audio support', () => {
