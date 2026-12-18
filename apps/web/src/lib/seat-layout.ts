@@ -14,7 +14,7 @@ const SEAT_CARD_WIDTH = 40 + 8
 const ROW_GAP = 12
 export const NARROW_TABLE_MIN_WIDTH = 26 * 16
 // Wide enough for the table's title and its controls to sit side by side.
-export const WIDE_TABLE_MIN_WIDTH = 36 * 16
+export const WIDE_TABLE_MIN_WIDTH = 44 * 16
 const TABLE_COLUMN_GAP = 16
 
 /**

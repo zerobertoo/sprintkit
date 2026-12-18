@@ -131,7 +131,7 @@ function TableCenter({
         </div>
       </div>
       <div
-        className={`flex flex-wrap items-center justify-center gap-2 ${horizontal ? 'min-h-24 max-w-[20rem] content-center' : ''}`}
+        className={`flex flex-wrap items-center justify-center gap-2 ${horizontal ? 'min-h-24 max-w-[24rem] content-center' : ''}`}
       >
         {isFacilitator && view.phase === 'voting' && (
           <TimerPicker running={view.timer !== null} onStart={onStartTimer} onStop={onStopTimer} />
@@ -270,9 +270,7 @@ export function RoomTable({
         <div
           className={`table-surface relative rounded-[2rem] px-4 ${narrow ? 'py-8' : 'py-4'} ${ringClasses}`}
         >
-          <div className={`relative z-20 flex justify-center ${narrow ? 'pb-8' : 'pb-5'}`}>
-            {center}
-          </div>
+          <div className={`relative z-20 flex justify-center pb-8`}>{center}</div>
           <ul
             className={`relative z-10 m-0 grid justify-items-center gap-x-2 p-0 ${
               narrow
@@ -311,7 +309,7 @@ export function RoomTable({
         {renderSide('top', 'col-start-2 items-end justify-evenly')}
         {renderSide('left', 'col-start-1 row-start-2 flex-col items-end justify-center')}
         <div
-          className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-6 ${wideTable ? 'min-h-[12rem] min-w-[36rem] py-5' : 'min-h-[17rem] min-w-[26rem] py-8'} ${ringClasses} ${
+          className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${
             sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
           }`}
         >
