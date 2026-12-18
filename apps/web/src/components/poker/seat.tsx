@@ -11,6 +11,7 @@ import type { Copy } from '../../lib/i18n/en.ts'
 import { MOTION } from '../../lib/motion/tokens.ts'
 import type { Bubble } from '../../lib/reaction-bubbles.ts'
 import type { SeatSide } from '../../lib/seat-layout.ts'
+import { voteWasChanged } from '../../lib/vote-change.ts'
 import { Avatar } from '../ui/avatar.tsx'
 import { PlayingCard } from './playing-card.tsx'
 import { ReactionBubbles } from './reaction-bubbles.tsx'
@@ -31,6 +32,8 @@ interface SeatProps {
   ambient?: boolean
   waiting?: boolean
   seatCount?: number
+  // The viewer's own pick, so swapping cards can be shown on the table even though the vote stays hidden.
+  ownVote?: string | null
   bubbles?: readonly Bubble[]
   onBubbleDone?: (id: string) => void
   isViewer: boolean
@@ -71,6 +74,17 @@ function useHopOnVote(hasVoted: boolean, enabled: boolean): boolean {
   return hopped
 }
 
+// Counts how many times the viewer swapped one card for another, so the table card can come in again.
+function useVoteSwapCount(ownVote: string | null): number {
+  const previous = useRef(ownVote)
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    if (voteWasChanged(previous.current, ownVote)) setCount((current) => current + 1)
+    previous.current = ownVote
+  }, [ownVote])
+  return count
+}
+
 function statusOf(participant: ParticipantView, copy: Copy): string {
   if (!participant.connected) return copy.seat.disconnected
   return participant.hasVoted ? copy.seat.voted : copy.seat.thinking
@@ -83,7 +97,10 @@ function SeatCard({
   extreme,
   isViewer,
   seatCount,
-}: Pick<SeatProps, 'vote' | 'revealed' | 'index' | 'extreme' | 'isViewer' | 'seatCount'>) {
+  swapCount,
+}: Pick<SeatProps, 'vote' | 'revealed' | 'index' | 'extreme' | 'isViewer' | 'seatCount'> & {
+  swapCount: number
+}) {
   const { calm } = useMotionLevel()
   const flipDelaySeconds = revealStaggerSeconds(index, seatCount ?? 1)
 
@@ -111,10 +128,16 @@ function SeatCard({
       }}
     >
       <motion.div
+        key={swapCount}
         className="relative size-full shadow-small-card"
         style={{ transformStyle: 'preserve-3d', borderRadius: 4 }}
-        initial={false}
-        animate={{ rotateY: revealed ? 180 : 0, scale: revealed && !calm ? [1, 1.08, 1] : 1 }}
+        initial={swapCount > 0 && !calm ? { y: 60, opacity: 0, scale: 0.8 } : false}
+        animate={{
+          y: 0,
+          opacity: 1,
+          rotateY: revealed ? 180 : 0,
+          scale: revealed && !calm ? [1, 1.08, 1] : 1,
+        }}
         transition={
           calm
             ? { duration: 0 }
@@ -144,6 +167,7 @@ export function Seat({
   ambient = false,
   waiting = false,
   seatCount = 1,
+  ownVote = null,
   bubbles = [],
   onBubbleDone = () => {},
   isViewer,
@@ -158,6 +182,7 @@ export function Seat({
   const copy = useCopy()
   const { calm } = useMotionLevel()
   const showCard = participant.hasVoted
+  const swapCount = useVoteSwapCount(ownVote)
 
   // Out of the flow, so a seat is as tall with or without a vote and nothing shifts when the cards land.
   const cardSlot = (
@@ -176,6 +201,7 @@ export function Seat({
             extreme={extreme}
             isViewer={isViewer}
             seatCount={seatCount}
+            swapCount={swapCount}
           />
         )}
       </AnimatePresence>
