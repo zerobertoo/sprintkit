@@ -31,31 +31,28 @@ function pseudoRandom(seed: number): number {
 interface EasterEggLook {
   cardTone: CardTone
   titleClassName: string
-  titleStartY: number
   cardEntryRotate: number
   cardEntryDelay: number
   cardSway: { animate: TargetAndTransition; duration: number; delay: number } | null
-  titleByLetter: boolean
+  titleByLetter: { startY: number } | null
 }
 
 const EASTER_EGG_LOOKS: Record<RoundEasterEgg, EasterEggLook> = {
   [ROUND_EASTER_EGG.unanimous]: {
     cardTone: 'primary',
     titleClassName: 'text-primary',
-    titleStartY: 70,
     cardEntryRotate: -18,
     cardEntryDelay: 0.3,
     cardSway: null,
-    titleByLetter: false,
+    titleByLetter: null,
   },
   [ROUND_EASTER_EGG.nobodyKnows]: {
     cardTone: 'accent',
     titleClassName: 'text-foreground',
-    titleStartY: -140,
     cardEntryRotate: 14,
     cardEntryDelay: 0.1,
     cardSway: { animate: { rotate: [-9, 9, -9], y: [0, -6, 0] }, duration: 2.2, delay: 0.9 },
-    titleByLetter: true,
+    titleByLetter: { startY: -140 },
   },
 }
 
@@ -96,7 +93,8 @@ function BigCard({ kind, card }: { kind: RoundEasterEgg; card: string }) {
 function Title({ text, tone, delay }: { text: string; tone: RoundEasterEgg; delay: number }) {
   const look = EASTER_EGG_LOOKS[tone]
   const className = `flex flex-wrap justify-center font-serif text-5xl leading-none min-[480px]:text-7xl ${look.titleClassName}`
-  if (!look.titleByLetter) {
+  const { titleByLetter } = look
+  if (!titleByLetter) {
     return (
       <motion.h2
         className={className}
@@ -115,7 +113,7 @@ function Title({ text, tone, delay }: { text: string; tone: RoundEasterEgg; dela
           key={index}
           className="inline-block whitespace-pre"
           initial={{
-            y: look.titleStartY,
+            y: titleByLetter.startY,
             opacity: 0,
             rotate: index % 2 ? 14 : -14,
           }}

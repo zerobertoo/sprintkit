@@ -291,8 +291,7 @@ export const en = {
     waitingForFacilitator: (name: string) => `Waiting for ${name} to reveal`,
     mood: {
       alone: 'Share the link and the table fills up',
-      gathering: 'Waiting for the others',
-      allVoted: 'Everyone voted',
+      gathering: 'Talk it through, then vote',
       waiting: (missing: number) => `${missing} missing`,
     },
     presence: {

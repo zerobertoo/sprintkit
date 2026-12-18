@@ -357,9 +357,7 @@ export function RoomTable({
     tabVisible,
   })
   const mood = tableMoodOf(view)
-  // When everyone voted the table title already says so, and the others keep "waiting for the facilitator".
-  const moodHint =
-    mood === TABLE_MOOD.allVoted ? null : moodHintOf(mood, missingVoterCount(view), copy)
+  const moodHint = moodHintOf(mood, missingVoterCount(view), copy)
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const reactions = useReactionBubbles()
   const reactorName = view.participants.find(

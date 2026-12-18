@@ -58,18 +58,18 @@ function fireUnanimous(confetti: Confetti): void {
 
 interface ConfettiPlan {
   delayMs: number
-  fire: (confetti: Confetti, timers: number[]) => void
+  fire: (confetti: Confetti) => void
 }
 
 const CONSENSUS_PLAN: ConfettiPlan = {
   delayMs: CONSENSUS_DELAY_MS,
-  fire: (confetti) => fireConsensus(confetti),
+  fire: fireConsensus,
 }
 
 const EASTER_EGG_CONFETTI_PLANS: Record<RoundEasterEgg, ConfettiPlan | null> = {
   [ROUND_EASTER_EGG.unanimous]: {
     delayMs: UNANIMOUS_DELAY_MS,
-    fire: (confetti) => fireUnanimous(confetti),
+    fire: fireUnanimous,
   },
   [ROUND_EASTER_EGG.nobodyKnows]: null,
 }
@@ -108,7 +108,7 @@ export function useRoundConfetti(
         })
         const timers: number[] = [window.setTimeout(() => canvas.remove(), CONFETTI_CLEANUP_MS)]
         running.current = { canvas, instance, timers }
-        plan.fire(instance, timers)
+        plan.fire(instance)
       })
     }, plan.delayMs)
 

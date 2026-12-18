@@ -296,8 +296,7 @@ export const ptBR: Copy = {
     waitingForFacilitator: (name: string) => `Aguardando ${name} revelar`,
     mood: {
       alone: 'Compartilhe o link e a mesa se enche',
-      gathering: 'Esperando o resto da turma',
-      allVoted: 'Todos votaram',
+      gathering: 'Conversem, depois votem',
       waiting: (missing: number) => (missing === 1 ? 'Falta 1' : `Faltam ${missing}`),
     },
     presence: {
