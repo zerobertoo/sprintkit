@@ -140,7 +140,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const presence = usePresenceAnnouncement(view.participants, view.viewerId, ARRIVAL_PRESENCE_KINDS)
 
-  const { countdown, revealed } = useRevealSequence(view.phase, view.round, calm)
+  const { countdown, revealed } = useRevealSequence(view.phase, view.round)
   const revealedView = hasPhase(view, PHASE.revealed) ? view : null
   const consensus = revealedView?.results.consensus ?? false
   const easterEgg = revealedView ? easterEggOfRevealedRound(revealedView) : null
