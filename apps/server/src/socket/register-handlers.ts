@@ -13,11 +13,13 @@ import {
   editRetroCard,
   expireTimerIfDue,
   extendTimer,
+  isPokerRoom,
   joinRoom,
   moveRetroColumn,
   type Room,
   type RuleResult,
   regenerateAvatar,
+  releaseRevealIfDue,
   removeParticipant,
   removeRetroColumn,
   renameRetroColumn,
@@ -112,7 +114,7 @@ function clientAddressOf(socket: PokerSocket): string {
 }
 
 export function registerSocketHandlers(dependencies: SocketDependencies): void {
-  const { io, store, mutex, timers, logger, now, limits } = dependencies
+  const { io, store, mutex, timers, logger, now, limits, revealHoldMs } = dependencies
   // The session is only set after async work, so a second create/join on the same socket must be refused meanwhile.
   const socketsEntering = new WeakSet<PokerSocket>()
 
@@ -125,10 +127,27 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           logger.error({ err: error }, 'Failed to expire the round timer')
         })
       })
+    } else if (isPokerRoom(room) && room.revealsAt !== null && room.revealsAt > now()) {
+      timers.schedule(room.id, room.revealsAt - now(), () => {
+        releaseHeldVotes(room.id).catch((error: unknown) => {
+          logger.error({ err: error }, 'Failed to release the votes after the reveal countdown')
+        })
+      })
     } else {
       timers.cancel(room.id)
     }
     await broadcastRoomState(io, room, now)
+  }
+
+  async function releaseHeldVotes(roomId: string): Promise<void> {
+    await mutex.run(roomId, async () => {
+      const room = await store.get(roomId)
+      if (!room) return
+      const released = releaseRevealIfDue(room, now())
+      if (released !== room) await store.save(released)
+      // Still held when the wake-up fired early: publishing schedules the next one.
+      await publish(released)
+    })
   }
 
   async function expireTimer(roomId: string): Promise<void> {
@@ -447,7 +466,11 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     socket.on('round:reveal', (ack) =>
       respond(
         ack,
-        throttled(() => applyRule(socket, revealRound)),
+        throttled(() =>
+          applyRule(socket, (room, participantId) =>
+            revealRound(room, participantId, { now: now(), holdMs: revealHoldMs }),
+          ),
+        ),
       ),
     )
     socket.on('round:reset', (ack) =>

@@ -3,6 +3,7 @@ import {
   isRoomExpired,
   promoteFacilitatorIfAbsent,
   pruneAbsentParticipants,
+  releaseRevealIfDue,
 } from '@sprintkit/room-rules'
 import { broadcastRoomState } from './broadcast.ts'
 import type { SocketDependencies } from './types.ts'
@@ -35,8 +36,11 @@ export async function runMaintenance(dependencies: SocketDependencies): Promise<
       }
 
       // A safety net for the per-room timeout, which is the normal way a timer ends.
-      const updated = expireTimerIfDue(
-        pruneAbsentParticipants(promoteFacilitatorIfAbsent(room, currentTime), currentTime),
+      const updated = releaseRevealIfDue(
+        expireTimerIfDue(
+          pruneAbsentParticipants(promoteFacilitatorIfAbsent(room, currentTime), currentTime),
+          currentTime,
+        ),
         currentTime,
       )
       if (updated === room) return

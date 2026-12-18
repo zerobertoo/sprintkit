@@ -3,6 +3,8 @@ import { setRetroStage } from './retro-rules.ts'
 import { createRoom, joinRoom } from './room-rules.ts'
 import type { PokerRoom, Room, RuleResult } from './types.ts'
 
+export const NO_REVEAL_HOLD = { now: 0, holdMs: 0 }
+
 export function expectOk<Value>(result: RuleResult<Value>): Value {
   if (!result.ok) throw new Error(`Expected ok result, got ${result.error}`)
   return result.value

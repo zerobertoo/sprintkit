@@ -88,7 +88,7 @@ const openClients: TestClient[] = []
 const openApps: Array<ReturnType<typeof buildApp>> = []
 
 async function startServer(options: AppOptions = {}) {
-  const server = buildApp({ maintenanceIntervalMs: 0, ...options })
+  const server = buildApp({ maintenanceIntervalMs: 0, revealHoldMs: 0, ...options })
   openApps.push(server)
   await server.app.listen({ port: 0, host: '127.0.0.1' })
   const address = server.app.server.address()
@@ -414,5 +414,74 @@ describe('time-driven rules', () => {
 
     const late = await server.connectClient()
     expect(await late.joinRoom(roomId, 'Late')).toEqual({ ok: false, error: 'ROOM_NOT_FOUND' })
+  })
+})
+
+describe('the reveal countdown', () => {
+  it('keeps every vote on the server until the countdown ends', async () => {
+    const { connectClient } = await startServer({ revealHoldMs: 400 })
+    const ana = await connectClient()
+    await ana.createRoom('Ana')
+    const bia = await connectClient()
+    await bia.joinRoom(ana.session?.roomId ?? '', 'Bia')
+    await ana.vote('13')
+    await bia.vote('5')
+
+    await ana.reveal()
+    await vi.waitFor(() => expect(bia.latest.phase).toBe(PHASE.revealing))
+    expect('votes' in bia.latest).toBe(false)
+    expect(JSON.stringify(bia.latest)).not.toContain('"p1":')
+
+    await vi.waitFor(() => expect(bia.latest.phase).toBe(PHASE.revealed), { timeout: 2000 })
+    if (!hasPhase(bia.latest, PHASE.revealed)) throw new Error('expected a revealed view')
+    expect(Object.values(bia.latest.votes).sort()).toEqual(['13', '5'])
+  })
+
+  it('refuses a vote while the countdown runs', async () => {
+    const { connectClient } = await startServer({ revealHoldMs: 400 })
+    const ana = await connectClient()
+    await ana.createRoom('Ana')
+    await ana.vote('13')
+    await ana.reveal()
+    expect(await ana.vote('5')).toEqual({ ok: false, error: 'INVALID_PHASE' })
+  })
+})
+
+describe('the reveal release', () => {
+  it('waits for the server clock instead of releasing early', async () => {
+    let time = 1_000_000
+    const { connectClient, runMaintenance } = await startServer({
+      revealHoldMs: 150,
+      now: () => time,
+    })
+    const ana = await connectClient()
+    await ana.createRoom('Ana')
+    await ana.vote('13')
+    await ana.reveal()
+    await vi.waitFor(() => expect(ana.latest.phase).toBe(PHASE.revealing))
+
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(ana.latest.phase).toBe(PHASE.revealing)
+
+    time += 150
+    await vi.waitFor(() => expect(ana.latest.phase).toBe(PHASE.revealed), { timeout: 2000 })
+    void runMaintenance
+  })
+
+  it('releases through maintenance when the wake-up was lost', async () => {
+    let time = 1_000_000
+    const { connectClient, runMaintenance } = await startServer({
+      revealHoldMs: 60_000,
+      now: () => time,
+    })
+    const ana = await connectClient()
+    await ana.createRoom('Ana')
+    await ana.vote('13')
+    await ana.reveal()
+    await vi.waitFor(() => expect(ana.latest.phase).toBe(PHASE.revealing))
+
+    time += 60_000
+    await runMaintenance()
+    await vi.waitFor(() => expect(ana.latest.phase).toBe(PHASE.revealed))
   })
 })

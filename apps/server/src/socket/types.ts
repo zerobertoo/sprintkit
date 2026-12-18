@@ -31,6 +31,7 @@ export interface SocketDependencies {
   timers: TimerScheduler
   logger: FastifyBaseLogger
   now: () => number
+  revealHoldMs: number
   newRoomId: () => string
   newParticipantId: () => string
   newToken: () => string

@@ -53,6 +53,7 @@ export interface PokerRoom extends RoomCore {
   // The cards in play, fixed at creation: a preset's list or the facilitator's own.
   cards: string[]
   phase: Phase
+  revealsAt: number | null
   round: number
   votes: Record<string, string>
   reactionsEnabled: boolean

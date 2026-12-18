@@ -53,7 +53,7 @@ const openClients: Client[] = []
 const openApps: Array<ReturnType<typeof buildApp>> = []
 
 async function twoPeople(kind: 'poker' | 'retro') {
-  const server = buildApp({ maintenanceIntervalMs: 0 })
+  const server = buildApp({ maintenanceIntervalMs: 0, revealHoldMs: 0 })
   openApps.push(server)
   await server.app.listen({ port: 0, host: '127.0.0.1' })
   const address = server.app.server.address()
@@ -92,7 +92,7 @@ describe.each(['poker', 'retro'] as const)('avatar in a %s room', (kind) => {
   })
 
   it('refuses a connection that has not entered a room', async () => {
-    const server = buildApp({ maintenanceIntervalMs: 0 })
+    const server = buildApp({ maintenanceIntervalMs: 0, revealHoldMs: 0 })
     openApps.push(server)
     await server.app.listen({ port: 0, host: '127.0.0.1' })
     const address = server.app.server.address()

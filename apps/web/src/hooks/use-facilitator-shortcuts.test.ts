@@ -16,6 +16,11 @@ describe('facilitatorShortcutFor', () => {
     expect(facilitatorShortcutFor('n', 'voting', true)).toBeUndefined()
   })
 
+  it('lets the facilitator discard the round during the reveal countdown', () => {
+    expect(facilitatorShortcutFor('n', 'revealing', true)).toBe('reset')
+    expect(facilitatorShortcutFor('r', 'revealing', true)).toBeUndefined()
+  })
+
   it('ignores R after the reveal and other keys', () => {
     expect(facilitatorShortcutFor('r', 'revealed', true)).toBeUndefined()
     expect(facilitatorShortcutFor('x', 'voting', true)).toBeUndefined()

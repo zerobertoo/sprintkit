@@ -1,52 +1,43 @@
-import { PHASE, type Phase } from '@sprintkit/shared'
-import { useEffect, useRef, useState } from 'react'
+import { hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
+import { useEffect, useState } from 'react'
+import { remainingRevealMs, revealCountdownStep } from '../lib/reveal-countdown.ts'
 
-const COUNTDOWN_STEP_MS = 800
-const COUNTDOWN_START = 3
+const TICK_MS = 100
+// Shown while the server has not yet sent the votes, so the table never falls back to the voting layout in between.
+const LAST_STEP = 1
 
-interface RevealPoint {
-  phase: Phase
-  round: number
-}
-
-export function revealStartsCountdown(before: RevealPoint, now: RevealPoint): boolean {
-  if (now.phase === PHASE.voting) return false
-  return !(before.phase === PHASE.revealed && before.round === now.round)
-}
-
-// The server flips to "revealed" at once; the 3-2-1 is only a visual build-up on the client.
-// Joining a room that is already revealed shows the cards immediately, with no countdown.
-// Calm mode keeps the countdown: it is the moment everyone waits for, and skipping it would show the votes early.
-export function useRevealSequence(phase: Phase, round: number) {
-  const [countdown, setCountdown] = useState<number | null>(null)
-  const [revealed, setRevealed] = useState(phase === PHASE.revealed)
-  const previous = useRef({ phase, round })
+/**
+ * The 3-2-1 follows the server: votes only arrive when it ends, so no setting can skip it.
+ * Joining a round that is already revealed shows the cards at once; joining during the countdown shows what is left of it.
+ */
+export function useRevealSequence(view: PokerRoomView): {
+  countdown: number | null
+  revealed: boolean
+} {
+  const reveal = hasPhase(view, PHASE.revealing) ? view.reveal : null
+  const endsAt = reveal?.endsAt
+  const [remainingStep, setRemainingStep] = useState<number | null>(null)
 
   useEffect(() => {
-    const before = previous.current
-    previous.current = { phase, round }
-
-    if (phase === PHASE.voting) {
-      setRevealed(false)
-      setCountdown(null)
+    if (!reveal) {
+      setRemainingStep(null)
       return
     }
-    if (!revealStartsCountdown(before, { phase, round })) return
-
-    let step = COUNTDOWN_START
-    setCountdown(step)
-    const timer = setInterval(() => {
-      step -= 1
-      if (step > 0) {
-        setCountdown(step)
-        return
-      }
-      clearInterval(timer)
-      setCountdown(null)
-      setRevealed(true)
-    }, COUNTDOWN_STEP_MS)
+    const arrivedAt = performance.now()
+    const update = () =>
+      setRemainingStep(
+        revealCountdownStep(remainingRevealMs(reveal, arrivedAt, performance.now())) ?? LAST_STEP,
+      )
+    update()
+    const timer = setInterval(update, TICK_MS)
     return () => clearInterval(timer)
-  }, [phase, round])
+    // Anchored on the end time alone: other broadcasts during the hold must not restart the clock.
+  }, [endsAt])
 
-  return { countdown, revealed }
+  return {
+    countdown: reveal
+      ? (remainingStep ?? revealCountdownStep(reveal.endsAt - reveal.serverNow))
+      : null,
+    revealed: hasPhase(view, PHASE.revealed),
+  }
 }

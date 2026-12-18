@@ -258,7 +258,7 @@ function TableCenter({
           }`}
         >
           {isFacilitator &&
-            (hasPhase(view, PHASE.revealed) ? (
+            (!hasPhase(view, PHASE.voting) ? (
               <Button
                 variant="primary"
                 onClick={onReset}
