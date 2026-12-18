@@ -34,9 +34,7 @@ interface EasterEggLook {
   titleStartY: number
   cardEntryRotate: number
   cardEntryDelay: number
-  // Null keeps the card still once it has landed.
   cardSway: { animate: TargetAndTransition; duration: number; delay: number } | null
-  // Letter by letter is for the loud scene; the calmer one fades its title in as one block.
   titleByLetter: boolean
 }
 

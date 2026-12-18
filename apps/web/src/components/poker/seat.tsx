@@ -27,7 +27,6 @@ interface SeatProps {
   justArrived?: boolean
   // Breathing and the vote hop; the table decides, so every seat stops together.
   ambient?: boolean
-  // A soft ring on a seat the table is still waiting for; the status line says the same in words.
   waiting?: boolean
   seatCount?: number
   bubbles?: readonly Bubble[]

@@ -92,7 +92,7 @@ function SeatSlot({
   )
 }
 
-// Two outlines on the felt where people will sit; the hint line says the same in words. Hidden on phones, where the felt has no spare room.
+// Hidden on phones, where the felt has no spare room; the hint line carries the meaning.
 function GhostSeats() {
   return (
     <>
