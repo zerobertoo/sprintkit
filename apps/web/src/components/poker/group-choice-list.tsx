@@ -12,7 +12,6 @@ interface GroupChoiceListProps {
   selectedLabel?: string
 }
 
-/** The groups plus "No group" as a list of buttons; the chosen one is marked with a check and aria-pressed. */
 export function GroupChoiceList({
   groups,
   selectedGroupId,

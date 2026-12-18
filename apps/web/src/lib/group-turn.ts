@@ -65,7 +65,6 @@ export const DECK_ACCESS_BY_TURN_STATE: Record<ViewerTurnState, DeckAccess> = {
   [VIEWER_TURN_STATE.observer]: { cardsVisible: false, cardsEnabled: false },
 }
 
-// Without groups everybody votes; with groups only the members of the group in turn do.
 export function isParticipantInTurn(
   view: Pick<GroupView, 'groups' | 'activeGroupId'>,
   participant: Pick<ParticipantView, 'groupId'>,

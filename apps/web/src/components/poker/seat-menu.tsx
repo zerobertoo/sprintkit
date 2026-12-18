@@ -24,10 +24,7 @@ interface SeatMenuProps {
 const VIEWPORT_MARGIN = 8
 const TRIGGER_GAP = 6
 
-/**
- * The facilitator's actions on someone else's seat. The avatar opens a small panel, and both actions
- * ask for a confirmation: a stray tap during a call must not remove a person or hand the room over.
- */
+// Removing a person and handing the room over ask for a confirmation: a stray tap during a call must not do either.
 export function SeatMenu({
   participantName,
   children,

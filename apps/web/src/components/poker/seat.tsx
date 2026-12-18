@@ -51,7 +51,6 @@ interface SeatProps {
   onMakeFacilitator?: () => void
   // Set only for the facilitator, on anyone else, connected or not.
   onRemove?: () => void
-  // Set only for the facilitator in a room with groups.
   moveToGroup?: {
     groups: RoomGroup[]
     groupId: string | null

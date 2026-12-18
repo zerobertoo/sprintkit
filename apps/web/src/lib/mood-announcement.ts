@@ -7,7 +7,7 @@ export interface MoodAnnouncement {
   turnKey?: string | null
 }
 
-// The count in "2 missing" changes with every vote; only a change of mood is worth reading out.
+// The count in "2 missing" changes with every vote; only a new mood or a new turn is worth reading out.
 export function nextMoodAnnouncement(
   previous: MoodAnnouncement,
   mood: TableMood,

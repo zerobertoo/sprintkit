@@ -20,18 +20,13 @@ interface GroupPopoverProps {
   triggerClassName?: string
   panelLabel: string
   panelClassName?: string
-  // Which control gets the focus on open; the first one by default.
   initialFocusSelector?: string
   // Runs on a click that would open the panel; returning false keeps it closed (the action was handled directly).
   onBeforeOpen?: () => boolean
   children: (close: () => void, setDirty: (dirty: boolean) => void) => ReactNode
 }
 
-/**
- * A trigger with a floating panel for the group controls. The panel is clamped inside the screen,
- * Escape closes it, an outside press closes it unless the content reported unsaved changes (dirty), focus goes to the first control on open and back to the trigger on close,
- * and the arrow keys walk through the controls.
- */
+// An outside press leaves the panel open while the content reports unsaved changes, so a stray tap never discards a draft.
 export function GroupPopover({
   triggerLabel,
   triggerAriaLabel,
