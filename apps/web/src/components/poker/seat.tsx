@@ -27,6 +27,8 @@ interface SeatProps {
   justArrived?: boolean
   // Breathing and the vote hop; the table decides, so every seat stops together.
   ambient?: boolean
+  // A soft ring on a seat the table is still waiting for; the status line says the same in words.
+  waiting?: boolean
   seatCount?: number
   bubbles?: readonly Bubble[]
   onBubbleDone?: (id: string) => void
@@ -130,6 +132,7 @@ export function Seat({
   compact = false,
   justArrived = false,
   ambient = false,
+  waiting = false,
   seatCount = 1,
   bubbles = [],
   onBubbleDone = () => {},
@@ -180,7 +183,7 @@ export function Seat({
       transition={{ duration: hopped ? 0.45 : 0.9 }}
     >
       <span
-        className={`block rounded-full ${ambient ? 'ambient-breathe' : ''}`}
+        className={`block rounded-full ${ambient ? 'ambient-breathe' : ''} ${waiting ? 'seat-waiting' : ''}`}
         style={ambient ? { animationDelay: `-${breathingDelayFor(index, seatCount)}s` } : undefined}
       >
         <Avatar

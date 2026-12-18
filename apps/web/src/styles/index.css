@@ -194,6 +194,22 @@
     animation: ambient-breathe 4s ease-in-out infinite;
   }
 
+  .seat-waiting {
+    animation:
+      ambient-breathe 4s ease-in-out infinite,
+      seat-waiting 2.4s ease-in-out infinite;
+  }
+
+  /* The light on the felt follows the mood; only opacity changes, so nothing moves. */
+  .table-surface[data-ambient='true'][data-mood='gathering']::after,
+  .table-surface[data-ambient='true'][data-mood='allVoted']::after {
+    opacity: 0.5;
+  }
+
+  .table-surface[data-ambient='true'][data-mood='alone']::after {
+    opacity: 0.2;
+  }
+
   .note-in {
     animation: note-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
@@ -211,6 +227,16 @@
 @keyframes ambient-breathe {
   50% {
     transform: scale(1.02);
+  }
+}
+
+@keyframes seat-waiting {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 35%, transparent);
   }
 }
 
