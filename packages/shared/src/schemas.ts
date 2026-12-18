@@ -150,11 +150,16 @@ export const cardNoteSchema = z.object({
   label: z.string().trim().max(MAX_CARD_NOTE_LABEL_LENGTH),
   url: z.string().trim().max(MAX_CARD_NOTE_URL_LENGTH).refine(isHttpUrl),
 })
+
+export const setCardNotePayloadSchema = z.object({ note: cardNoteSchema.nullable() })
+
+const groupIdSchema = z.string().min(1).max(64)
+
 export const setGroupsPayloadSchema = z.object({
   groups: z
     .array(
       z.object({
-        id: z.string().min(1).max(64).nullable(),
+        id: groupIdSchema.nullable(),
         name: z.string().trim().min(1).max(MAX_GROUP_NAME_LENGTH),
       }),
     )
@@ -166,14 +171,12 @@ export const setGroupsPayloadSchema = z.object({
 
 export const setParticipantGroupPayloadSchema = z.object({
   participantId: z.string().min(1).max(64).optional(),
-  groupId: z.string().min(1).max(64).nullable(),
+  groupId: groupIdSchema.nullable(),
 })
 
-export const setGroupTurnPayloadSchema = z.object({ groupId: z.string().min(1).max(64).nullable() })
+export const setGroupTurnPayloadSchema = z.object({ groupId: groupIdSchema.nullable() })
 
 export const setTotalEnabledPayloadSchema = z.object({ enabled: z.boolean() })
-
-export const setCardNotePayloadSchema = z.object({ note: cardNoteSchema.nullable() })
 
 // Text may be empty or blank (that clears the draft), so it is not trimmed or required here.
 export const updateRetroDraftPayloadSchema = z.object({
