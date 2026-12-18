@@ -115,6 +115,7 @@ export function CardListField({
           error ? 'border-danger' : 'border-border-strong'
         }`}
       >
+        {/* biome-ignore lint/a11y/noRedundantRoles: Safari drops the list semantics of an element with display: contents */}
         <ul role="list" className="m-0 contents list-none p-0">
           {cards.map((card) => (
             <li key={card} className="list-none">
