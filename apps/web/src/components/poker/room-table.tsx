@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { useArrivals } from '../../hooks/use-arrivals.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useMoodAnnouncement } from '../../hooks/use-mood-announcement.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
 import { useReactionBubbles } from '../../hooks/use-reaction-bubbles.ts'
@@ -234,9 +235,7 @@ function TableCenter({
             ) : view.timer ? (
               <TimerDisplay timer={view.timer} />
             ) : moodHint ? (
-              <p aria-live="polite" className="max-w-[20rem] truncate text-xs text-on-table-muted">
-                {moodHint}
-              </p>
+              <p className="max-w-[20rem] truncate text-xs text-on-table-muted">{moodHint}</p>
             ) : (
               !isFacilitator &&
               hasPhase(view, PHASE.voting) && (
@@ -358,6 +357,7 @@ export function RoomTable({
   })
   const mood = tableMoodOf(view)
   const moodHint = moodHintOf(mood, missingVoterCount(view), copy)
+  const moodAnnouncement = useMoodAnnouncement(mood, moodHint)
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const reactions = useReactionBubbles()
   const reactorName = view.participants.find(
@@ -416,11 +416,16 @@ export function RoomTable({
       requiredTableLayoutWidth(sides, compact, WIDE_TABLE_MIN_WIDTH) <= layoutWidth)
 
   const reactionStatus = (
-    <p key={reactions.latest?.id} role="status" aria-live="polite" className="sr-only">
-      {reactions.latest && reactorName
-        ? copy.reactions.reacted(reactorName, copy.reactions.names[reactions.latest.kind])
-        : ''}
-    </p>
+    <>
+      <p key={reactions.latest?.id} role="status" aria-live="polite" className="sr-only">
+        {reactions.latest && reactorName
+          ? copy.reactions.reacted(reactorName, copy.reactions.names[reactions.latest.kind])
+          : ''}
+      </p>
+      <p role="status" aria-live="polite" className="sr-only">
+        {moodAnnouncement}
+      </p>
+    </>
   )
 
   const center = (
