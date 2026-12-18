@@ -1,6 +1,63 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_NAME_LENGTH } from './limits.ts'
-import { castVotePayloadSchema, createRoomPayloadSchema, joinRoomPayloadSchema } from './schemas.ts'
+import { MAX_GROUP_NAME_LENGTH, MAX_GROUPS, MAX_NAME_LENGTH } from './limits.ts'
+import {
+  castVotePayloadSchema,
+  createRoomPayloadSchema,
+  joinRoomPayloadSchema,
+  setGroupsPayloadSchema,
+  setParticipantGroupPayloadSchema,
+} from './schemas.ts'
+
+describe('setGroupsPayloadSchema', () => {
+  it('trims the names', () => {
+    const parsed = setGroupsPayloadSchema.parse({
+      groups: [
+        { id: null, name: ' Dev ' },
+        { id: null, name: 'QA' },
+      ],
+    })
+    expect(parsed.groups.map((group) => group.name)).toEqual(['Dev', 'QA'])
+  })
+
+  it('rejects more groups than the limit', () => {
+    const groups = Array.from({ length: MAX_GROUPS + 1 }, (_, index) => ({
+      id: null,
+      name: `G${index}`,
+    }))
+    expect(setGroupsPayloadSchema.safeParse({ groups }).success).toBe(false)
+  })
+
+  it('rejects an empty or over-long name', () => {
+    expect(setGroupsPayloadSchema.safeParse({ groups: [{ id: null, name: ' ' }] }).success).toBe(
+      false,
+    )
+    const tooLong = 'a'.repeat(MAX_GROUP_NAME_LENGTH + 1)
+    expect(
+      setGroupsPayloadSchema.safeParse({ groups: [{ id: null, name: tooLong }] }).success,
+    ).toBe(false)
+  })
+
+  it('rejects names that repeat ignoring case', () => {
+    const groups = [
+      { id: null, name: 'Dev' },
+      { id: null, name: 'dev' },
+    ]
+    expect(setGroupsPayloadSchema.safeParse({ groups }).success).toBe(false)
+  })
+})
+
+describe('setParticipantGroupPayloadSchema', () => {
+  it('accepts a group or null, with an optional participant', () => {
+    expect(setParticipantGroupPayloadSchema.safeParse({ groupId: null }).success).toBe(true)
+    expect(
+      setParticipantGroupPayloadSchema.safeParse({ participantId: 'p2', groupId: 'g1' }).success,
+    ).toBe(true)
+  })
+
+  it('rejects a missing group id', () => {
+    expect(setParticipantGroupPayloadSchema.safeParse({ participantId: 'p2' }).success).toBe(false)
+  })
+})
 
 describe('createRoomPayloadSchema', () => {
   it('trims the name and accepts a known deck', () => {

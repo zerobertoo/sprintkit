@@ -10,6 +10,8 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CardNoteStrip } from '../components/poker/card-note-strip.tsx'
 import { DeckStrip } from '../components/poker/deck-strip.tsx'
+import { GroupControls } from '../components/poker/group-controls.tsx'
+import { GroupResults } from '../components/poker/group-results.tsx'
 import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
 import { PresenceLine } from '../components/poker/presence-line.tsx'
 import { ResultsPanel } from '../components/poker/results-panel.tsx'
@@ -20,15 +22,21 @@ import { RetroRoomScreen } from '../components/retro/retro-room-screen.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
 import { useCopy } from '../hooks/use-copy.ts'
-import { useFacilitatorShortcuts } from '../hooks/use-facilitator-shortcuts.ts'
+import {
+  facilitatorShortcutFor,
+  useFacilitatorShortcuts,
+} from '../hooks/use-facilitator-shortcuts.ts'
 import { useMotionLevel } from '../hooks/use-motion-level.ts'
 import { usePresenceAnnouncement } from '../hooks/use-presence-announcement.ts'
 import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
 import { useRoomSounds } from '../hooks/use-room-sounds.ts'
 import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
 import { useTimerEndChime } from '../hooks/use-timer-end-chime.ts'
+import { viewerTurnState } from '../lib/group-turn.ts'
+import { turnHintOf } from '../lib/mood-hint.ts'
 import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
 import { findExtremeCards } from '../lib/round.ts'
+import { nobodyVotedInTurn } from '../lib/table-mood.ts'
 import { type RoomStatus, useRoomStore } from '../stores/room-store.ts'
 
 type CopyState = 'idle' | 'copied' | 'failed'
@@ -137,6 +145,11 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const setSignal = useRoomStore((state) => state.setSignal)
   const setReactionsEnabled = useRoomStore((state) => state.setReactionsEnabled)
   const setCardNote = useRoomStore((state) => state.setCardNote)
+  const setGroups = useRoomStore((state) => state.setGroups)
+  const setParticipantGroup = useRoomStore((state) => state.setParticipantGroup)
+  const setGroupTurn = useRoomStore((state) => state.setGroupTurn)
+  const setTotalEnabled = useRoomStore((state) => state.setTotalEnabled)
+  const startNextCard = useRoomStore((state) => state.startNextCard)
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const presence = usePresenceAnnouncement(view.participants, view.viewerId, ARRIVAL_PRESENCE_KINDS)
 
@@ -166,7 +179,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
 
   const extremes = revealedView ? findExtremeCards(view.cards, revealedView.votes) : null
   const isFacilitator = view.viewerId === view.facilitatorId
-  const nobodyVoted = view.participants.every((participant) => !participant.hasVoted)
+  const nobodyVoted = nobodyVotedInTurn(view)
   useFacilitatorShortcuts(
     isFacilitator && countdown === null,
     view.phase,
@@ -202,6 +215,19 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             isFacilitator={isFacilitator}
             onSave={(note) => void setCardNote(note)}
           />
+          <GroupControls
+            view={view}
+            isFacilitator={isFacilitator}
+            resetShortcutActive={
+              countdown === null && facilitatorShortcutFor('n', view.phase, false) === 'reset'
+            }
+            onSetGroups={(groups) => void setGroups(groups)}
+            onPickOwnGroup={(groupId) => void setParticipantGroup(groupId)}
+            onOpenTurn={(groupId) => void setGroupTurn(groupId)}
+            onVoteAgain={() => void reset()}
+            onNewCard={() => void startNextCard()}
+            onSetTotalEnabled={(enabled) => void setTotalEnabled(enabled)}
+          />
           <RoomTable
             view={view}
             revealed={revealed}
@@ -216,13 +242,20 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             onRemoveParticipant={(participantId) => void removeParticipant(participantId)}
             onSetLocked={(locked) => void setLocked(locked)}
             onRegenerateAvatar={() => void regenerateAvatar()}
+            onSetGroups={(groups) => void setGroups(groups)}
+            onMoveParticipantToGroup={(participantId, groupId) =>
+              void setParticipantGroup(groupId, participantId)
+            }
           />
+          <GroupResults view={view} />
           <ResultsPanel view={revealedView} revealed={revealed} />
         </div>
         <DeckStrip
           deck={view.deck}
           cards={view.cards}
           phase={view.phase}
+          turnState={viewerTurnState(view)}
+          turnNotice={turnHintOf(view, copy)}
           selected={view.viewerVote}
           onVote={(card) => void vote(card)}
           reactionsEnabled={view.reactionsEnabled}

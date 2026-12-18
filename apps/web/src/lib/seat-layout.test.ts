@@ -110,6 +110,13 @@ describe('tableFitsViewportHeight', () => {
     expect(tableFitsViewportHeight(seatsBySide(7), 600)).toBe(false)
   })
 
+  it('asks for more height when groups add a badge row to every seat and a results block', () => {
+    const sides = seatsBySide(7)
+    expect(requiredTableLayoutHeight(sides, true)).toBeGreaterThan(requiredTableLayoutHeight(sides))
+    expect(tableFitsViewportHeight(sides, 768, true)).toBe(false)
+    expect(tableFitsViewportHeight(sides, 900, true)).toBe(true)
+  })
+
   it('asks for more height when the side columns grow with the crowd', () => {
     expect(requiredTableLayoutHeight(seatsBySide(18))).toBeGreaterThan(
       requiredTableLayoutHeight(seatsBySide(5)),

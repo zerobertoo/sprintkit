@@ -80,6 +80,7 @@ export function createRetroRoom(input: CreateRetroRoomInput): RetroRoom {
     avatarSeed: input.facilitatorId,
     disconnectedAt: null,
     signal: null,
+    groupId: null,
   }
   return {
     id: input.roomId,

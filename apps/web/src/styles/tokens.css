@@ -55,6 +55,14 @@
   --olive: #66723a;
   --olive-foreground: #fbfcf8;
   --danger: #b04838;
+  --group-0: #1f5fa8;
+  --group-1: #b4472a;
+  --group-2: #7a3fa0;
+  --group-3: #8a6200;
+  --group-4: #0e7a7a;
+  --group-5: #b0306a;
+  --group-6: #4f5d12;
+  --group-7: #6b5a48;
   --avatar-ink: #24352a;
   --avatar-mint: #a3d9c0;
   --avatar-peach: #f6c6ab;
@@ -102,6 +110,14 @@
   --olive: #969e66;
   --olive-foreground: #181a07;
   --danger: #e0796a;
+  --group-0: #7db3ee;
+  --group-1: #f09a7a;
+  --group-2: #c39be6;
+  --group-3: #e3c05a;
+  --group-4: #5fd0c8;
+  --group-5: #f08cb5;
+  --group-6: #b9cf6a;
+  --group-7: #bfae9a;
   --shadow-card: 0 18px 38px -12px rgb(0 0 0 / 0.5);
   --shadow-small-card: 0 4px 12px rgb(0 0 0 / 0.4);
   --shadow-table:

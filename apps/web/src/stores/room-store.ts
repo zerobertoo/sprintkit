@@ -11,6 +11,7 @@ import type {
   RetroThrowPayload,
   RoomView,
   Session,
+  SetGroupsPayload,
   SetRetroSongPayload,
   SignalKind,
   UpdateRetroActionItemPayload,
@@ -83,6 +84,11 @@ interface RoomStore {
   setReactionsEnabled: (enabled: boolean) => Promise<void>
   setCardNote: (note: CardNote | null) => Promise<void>
   setSignal: (signal: SignalKind | null) => Promise<void>
+  setGroups: (groups: SetGroupsPayload['groups']) => Promise<void>
+  setParticipantGroup: (groupId: string | null, participantId?: string) => Promise<void>
+  setGroupTurn: (groupId: string | null) => Promise<void>
+  setTotalEnabled: (enabled: boolean) => Promise<void>
+  startNextCard: () => Promise<void>
   updateRetroDraft: (column: string, text: string, anonymous: boolean) => Promise<void>
   clearRetroDraft: (column: string) => Promise<void>
   setRetroStage: (stage: RetroStage) => Promise<void>
@@ -263,6 +269,12 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     setReactionsEnabled: (enabled) => act(() => socket.emitWithAck('reactions:set', { enabled })),
     setCardNote: (note) => act(() => socket.emitWithAck('card-note:set', { note })),
     setSignal: (signal) => act(() => socket.emitWithAck('signal:set', { signal })),
+    setGroups: (groups) => act(() => socket.emitWithAck('groups:set', { groups })),
+    setParticipantGroup: (groupId, participantId) =>
+      act(() => socket.emitWithAck('participant:group:set', { groupId, participantId })),
+    setGroupTurn: (groupId) => act(() => socket.emitWithAck('group:turn:set', { groupId })),
+    setTotalEnabled: (enabled) => act(() => socket.emitWithAck('total:set', { enabled })),
+    startNextCard: () => act(() => socket.emitWithAck('card:next')),
     setRetroStage: (stage) => act(() => socket.emitWithAck('retro:stage:set', { stage })),
     addRetroColumn: (title, tone) =>
       act(() => socket.emitWithAck('retro:column:add', { title, tone })),

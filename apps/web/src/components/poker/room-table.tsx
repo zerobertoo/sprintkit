@@ -14,7 +14,9 @@ import { useTabVisible } from '../../hooks/use-tab-visible.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
 import { particlesActive } from '../../lib/effects/reaction-particles.ts'
-import { moodHintOf } from '../../lib/mood-hint.ts'
+import { groupBadgeOf } from '../../lib/group-palette.ts'
+import { isParticipantInTurn } from '../../lib/group-turn.ts'
+import { tableHintOf } from '../../lib/mood-hint.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
 import { seatExitMotion } from '../../lib/seat-exit.ts'
 import {
@@ -28,10 +30,12 @@ import {
 } from '../../lib/seat-layout.ts'
 import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts'
 import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
-import { missingVoterCount, TABLE_MOOD, tableMoodOf } from '../../lib/table-mood.ts'
+import { nobodyVotedInTurn, TABLE_MOOD, tableMoodOf, turnVoteCounts } from '../../lib/table-mood.ts'
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
 import { Button } from '../ui/button.tsx'
+import { ShortcutKey } from '../ui/shortcut-key.tsx'
 import { FeltDust } from './felt-dust.tsx'
+import { GroupsEditor } from './groups-editor.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 
@@ -72,6 +76,8 @@ interface RoomTableProps {
   onRemoveParticipant: (participantId: string) => void
   onSetLocked: (locked: boolean) => void
   onRegenerateAvatar: () => void
+  onMoveParticipantToGroup: (participantId: string, groupId: string | null) => void
+  onSetGroups: (groups: { id: string | null; name: string }[]) => void
 }
 
 // The direct child of AnimatePresence: a seat that leaves the list fades out instead of vanishing.
@@ -124,18 +130,6 @@ function extremeKindOf(vote: string | undefined, extremes: ExtremeCards | null):
   return null
 }
 
-// The key is shown only where there is a keyboard to press it.
-function ShortcutKey({ children }: { children: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="hidden rounded-sm border border-current px-1.5 font-mono text-xs font-normal opacity-80 [@media(pointer:fine)]:inline"
-    >
-      {children}
-    </span>
-  )
-}
-
 function CountdownOverlay({ countdown }: { countdown: number }) {
   const { calm } = useMotionLevel()
   return (
@@ -171,20 +165,23 @@ function TableCenter({
   onStartTimer,
   onStopTimer,
   onSetLocked,
+  onSetGroups,
   horizontal,
   moodHint,
 }: Omit<
   RoomTableProps,
-  'extremes' | 'onTransferFacilitator' | 'onRemoveParticipant' | 'onRegenerateAvatar'
+  | 'extremes'
+  | 'onTransferFacilitator'
+  | 'onRemoveParticipant'
+  | 'onRegenerateAvatar'
+  | 'onMoveParticipantToGroup'
 > & { horizontal: boolean; moodHint: string | null }) {
   const copy = useCopy()
   const isFacilitator = view.viewerId === view.facilitatorId
-  const connectedCount = view.participants.filter((participant) => participant.connected).length
-  const votedCount = view.participants.filter(
-    (participant) => participant.connected && participant.hasVoted,
-  ).length
-  const nobodyVoted = view.participants.every((participant) => !participant.hasVoted)
+  const { voted: votedCount, connected: connectedCount } = turnVoteCounts(view)
+  const nobodyVoted = nobodyVotedInTurn(view)
   const everyoneVoted = tableMoodOf(view) === TABLE_MOOD.allVoted
+  const hasGroups = view.groups.length > 0
   const counting = countdown !== null
   const signalSummary = signalSummaryText(summarizeSignals(view.participants), copy)
   const facilitatorName =
@@ -241,7 +238,12 @@ function TableCenter({
             ) : view.timer ? (
               <TimerDisplay timer={view.timer} />
             ) : moodHint ? (
-              <p className="max-w-[20rem] truncate text-xs text-on-table-muted">{moodHint}</p>
+              <p
+                title={moodHint}
+                className="line-clamp-2 max-w-[20rem] text-center text-xs text-balance text-on-table-muted"
+              >
+                {moodHint}
+              </p>
             ) : (
               !isFacilitator &&
               hasPhase(view, PHASE.voting) && (
@@ -259,16 +261,21 @@ function TableCenter({
         >
           {isFacilitator &&
             (!hasPhase(view, PHASE.voting) ? (
-              <Button
-                variant="primary"
-                onClick={onReset}
-                title={copy.room.newRoundShortcut}
-                aria-keyshortcuts="N"
-              >
-                <RotateCcw className="size-4" aria-hidden="true" />
-                {copy.room.newRound}
-                <ShortcutKey>N</ShortcutKey>
-              </Button>
+              hasGroups ? (
+                // "Vote again" in the controls row restarts the round; this slot keeps its height so nothing moves.
+                <div aria-hidden="true" className="h-11" />
+              ) : (
+                <Button
+                  variant="primary"
+                  onClick={onReset}
+                  title={copy.room.newRoundShortcut}
+                  aria-keyshortcuts="N"
+                >
+                  <RotateCcw className="size-4" aria-hidden="true" />
+                  {copy.room.newRound}
+                  <ShortcutKey>N</ShortcutKey>
+                </Button>
+              )
             ) : (
               <Button
                 variant="primary"
@@ -292,6 +299,9 @@ function TableCenter({
                   onStop={onStopTimer}
                 />
               </div>
+            )}
+            {isFacilitator && view.groups.length === 0 && (
+              <GroupsEditor view={view} onSave={onSetGroups} />
             )}
             {isFacilitator ? (
               <button
@@ -337,6 +347,8 @@ export function RoomTable({
   onRemoveParticipant,
   onSetLocked,
   onRegenerateAvatar,
+  onMoveParticipantToGroup,
+  onSetGroups,
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
   const viewportHeight = useViewportHeight()
@@ -366,8 +378,8 @@ export function RoomTable({
     tabVisible,
   })
   const mood = tableMoodOf(view)
-  const moodHint = moodHintOf(mood, missingVoterCount(view), copy)
-  const moodAnnouncement = useMoodAnnouncement(mood, moodHint)
+  const moodHint = tableHintOf(view, mood, copy)
+  const moodAnnouncement = useMoodAnnouncement(mood, moodHint, view.activeGroupId)
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const trippedEffects = useEffectsStore((state) => state.trippedEffects)
   const particlesOn = particlesActive({
@@ -394,8 +406,14 @@ export function RoomTable({
       justArrived={arrivals.has(participant.id)}
       ambient={ambient}
       waiting={
-        ambient && mood === TABLE_MOOD.waiting && participant.connected && !participant.hasVoted
+        ambient &&
+        mood === TABLE_MOOD.waiting &&
+        participant.connected &&
+        !participant.hasVoted &&
+        isParticipantInTurn(view, participant)
       }
+      groupBadge={groupBadgeOf(view.groups, participant.groupId, copy.groups.noGroup)}
+      inTurn={isParticipantInTurn(view, participant)}
       seatCount={viewerFirst.length}
       ownVote={participant.id === view.viewerId ? view.viewerVote : null}
       bubbles={reactions.live.filter(({ participantId }) => participantId === participant.id)}
@@ -413,6 +431,17 @@ export function RoomTable({
           ? () => onTransferFacilitator(participant.id)
           : undefined
       }
+      moveToGroup={
+        view.viewerId === view.facilitatorId &&
+        participant.id !== view.viewerId &&
+        view.groups.length > 0
+          ? {
+              groups: view.groups,
+              groupId: participant.groupId,
+              onMove: (groupId) => onMoveParticipantToGroup(participant.id, groupId),
+            }
+          : undefined
+      }
       onRemove={
         view.viewerId === view.facilitatorId && participant.id !== view.viewerId
           ? () => onRemoveParticipant(participant.id)
@@ -426,7 +455,7 @@ export function RoomTable({
   const sides = seatsBySide(viewerFirst.length)
   const fitsAroundTable =
     !narrow &&
-    tableFitsViewportHeight(sides, viewportHeight) &&
+    tableFitsViewportHeight(sides, viewportHeight, view.groups.length > 0) &&
     viewerFirst.length <= MAX_SEATS_AROUND_TABLE_ON_DESKTOP &&
     (layoutWidth === null || requiredTableLayoutWidth(sides, compact) <= layoutWidth)
   const wideTable =
@@ -458,6 +487,7 @@ export function RoomTable({
       onStartTimer={onStartTimer}
       onStopTimer={onStopTimer}
       onSetLocked={onSetLocked}
+      onSetGroups={onSetGroups}
       horizontal={wideTable}
       moodHint={moodHint}
     />

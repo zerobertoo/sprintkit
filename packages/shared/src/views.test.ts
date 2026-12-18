@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { hasPhase, PHASE, type PokerRoomView } from './views.ts'
 
 function poker(phase: PokerRoomView['phase']): PokerRoomView {
-  const base = { kind: 'poker', round: 1, participants: [], viewerVote: null }
+  const base = {
+    kind: 'poker',
+    round: 1,
+    participants: [],
+    viewerVote: null,
+    groups: [],
+    activeGroupId: null,
+    groupResults: [],
+    totalEnabled: true,
+    groupTotal: null,
+  }
   return (phase === PHASE.revealed
     ? { ...base, phase, votes: { a: '5' }, results: { consensus: true } }
     : { ...base, phase }) as unknown as PokerRoomView

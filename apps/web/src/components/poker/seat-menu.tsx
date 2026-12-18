@@ -1,10 +1,12 @@
-import { Crown, MoreHorizontal, UserX } from 'lucide-react'
+import type { RoomGroup } from '@sprintkit/shared'
+import { Crown, MoreHorizontal, Users, UserX } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { Button } from '../ui/button.tsx'
+import { GroupChoiceList } from './group-choice-list.tsx'
 
-type MenuStep = 'closed' | 'options' | 'confirm-facilitator' | 'confirm-remove'
+type MenuStep = 'closed' | 'options' | 'confirm-facilitator' | 'confirm-remove' | 'move'
 
 interface SeatMenuProps {
   participantName: string
@@ -12,20 +14,23 @@ interface SeatMenuProps {
   children: ReactNode
   onMakeFacilitator?: () => void
   onRemove?: () => void
+  moveToGroup?: {
+    groups: RoomGroup[]
+    groupId: string | null
+    onMove: (groupId: string | null) => void
+  }
 }
 
 const VIEWPORT_MARGIN = 8
 const TRIGGER_GAP = 6
 
-/**
- * The facilitator's actions on someone else's seat. The avatar opens a small panel, and both actions
- * ask for a confirmation: a stray tap during a call must not remove a person or hand the room over.
- */
+// Removing and handing the room over ask for a confirmation: a stray tap during a call must not do either.
 export function SeatMenu({
   participantName,
   children,
   onMakeFacilitator,
   onRemove,
+  moveToGroup,
 }: SeatMenuProps) {
   const copy = useCopy()
   const [step, setStep] = useState<MenuStep>('closed')
@@ -83,7 +88,8 @@ export function SeatMenu({
   useEffect(() => {
     if (step === 'confirm-facilitator' && !onMakeFacilitator) setStep('options')
     if (step === 'confirm-remove' && !onRemove) setStep('options')
-  }, [step, onMakeFacilitator, onRemove])
+    if (step === 'move' && !moveToGroup) setStep('options')
+  }, [step, onMakeFacilitator, onRemove, moveToGroup])
 
   useEffect(() => {
     if (open) panelRef.current?.querySelector<HTMLElement>('button')?.focus()
@@ -124,6 +130,12 @@ export function SeatMenu({
             <legend className="sr-only">{copy.seat.optionsFor(participantName)}</legend>
             {step === 'options' && (
               <>
+                {moveToGroup && (
+                  <button type="button" className={optionClasses} onClick={() => setStep('move')}>
+                    <Users className="size-4" aria-hidden="true" />
+                    {copy.groups.moveToGroup}
+                  </button>
+                )}
                 {onMakeFacilitator && (
                   <button
                     type="button"
@@ -145,6 +157,13 @@ export function SeatMenu({
                   </button>
                 )}
               </>
+            )}
+            {step === 'move' && moveToGroup && (
+              <GroupChoiceList
+                groups={moveToGroup.groups}
+                selectedGroupId={moveToGroup.groupId}
+                onChoose={(groupId) => confirm(() => moveToGroup.onMove(groupId))}
+              />
             )}
             {(step === 'confirm-facilitator' || step === 'confirm-remove') && (
               <div className="p-2">

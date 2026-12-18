@@ -24,6 +24,27 @@ export function calculateResults(
   }
 }
 
+// Rounds up so the group's value is always a card the deck offers.
+export function groupValueOf(cards: readonly string[], results: RoundResults): string | null {
+  if (results.median === null) return null
+  const numericCards = cards
+    .flatMap((card) => {
+      const value = cardNumericValue(card)
+      return value === null ? [] : [{ card, value }]
+    })
+    .sort((first, second) => first.value - second.value)
+  const medianValue = results.median
+  const match =
+    numericCards.find(({ value }) => value >= medianValue) ?? numericCards[numericCards.length - 1]
+  return match?.card ?? null
+}
+
+export function sumGroupValues(values: (string | null)[]): number | null {
+  if (values.length === 0) return null
+  const numbers = values.flatMap((value) => (value === null ? [] : (cardNumericValue(value) ?? [])))
+  return numbers.length === values.length ? sum(numbers) : null
+}
+
 function sum(values: number[]): number {
   return values.reduce((total, value) => total + value, 0)
 }

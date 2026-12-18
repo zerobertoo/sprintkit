@@ -1,5 +1,6 @@
 export * from './card-note.ts'
 export * from './decks.ts'
+export * from './groups.ts'
 export * from './interaction.ts'
 export * from './limits.ts'
 export * from './protocol.ts'

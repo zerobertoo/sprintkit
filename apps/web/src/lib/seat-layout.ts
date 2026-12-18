@@ -81,6 +81,9 @@ export function requiredTableLayoutWidth(
 
 // Seat column with its status lines, the table's own minimum height and the gap between rows, in pixels.
 const SEAT_HEIGHT = 100
+// With groups: the badge row under each name (16px line plus 2px margin), and the results block (48px) with the 24px gap above it.
+const GROUP_BADGE_ROW_HEIGHT = 18
+const GROUP_RESULTS_BLOCK_HEIGHT = 72
 const SEAT_COLUMN_GAP = 8
 const TABLE_ROW_GAP = 12
 const WIDE_TABLE_MIN_HEIGHT = 208
@@ -98,21 +101,27 @@ export function roomTopSpace(viewportHeight: number): number {
  * Height the seats-around-the-table layout takes: a row of seats above and below, and in the middle the
  * table or the tallest side column.
  */
-export function requiredTableLayoutHeight(sides: SeatsBySide): number {
+export function requiredTableLayoutHeight(sides: SeatsBySide, withGroups = false): number {
+  const seatHeight = withGroups ? SEAT_HEIGHT + GROUP_BADGE_ROW_HEIGHT : SEAT_HEIGHT
   const tallestSide = Math.max(sides.left.length, sides.right.length)
   const sideColumn =
-    tallestSide > 0 ? tallestSide * SEAT_HEIGHT + (tallestSide - 1) * SEAT_COLUMN_GAP : 0
-  const topRow = sides.top.length > 0 ? SEAT_HEIGHT + TABLE_ROW_GAP : 0
-  const bottomRow = sides.bottom.length > 0 ? SEAT_HEIGHT + TABLE_ROW_GAP : 0
-  return topRow + Math.max(WIDE_TABLE_MIN_HEIGHT, sideColumn) + bottomRow
+    tallestSide > 0 ? tallestSide * seatHeight + (tallestSide - 1) * SEAT_COLUMN_GAP : 0
+  const topRow = sides.top.length > 0 ? seatHeight + TABLE_ROW_GAP : 0
+  const bottomRow = sides.bottom.length > 0 ? seatHeight + TABLE_ROW_GAP : 0
+  const resultsBlock = withGroups ? GROUP_RESULTS_BLOCK_HEIGHT : 0
+  return topRow + Math.max(WIDE_TABLE_MIN_HEIGHT, sideColumn) + bottomRow + resultsBlock
 }
 
 /**
  * Whether the seats-around-the-table layout fits between the header and the pinned deck at this screen height.
  * Measured instead of a fixed breakpoint, so a 768px laptop keeps the real table when it has the room for it.
  */
-export function tableFitsViewportHeight(sides: SeatsBySide, viewportHeight: number): boolean {
+export function tableFitsViewportHeight(
+  sides: SeatsBySide,
+  viewportHeight: number,
+  withGroups = false,
+): boolean {
   const available =
     viewportHeight - HEADER_HEIGHT - roomTopSpace(viewportHeight) - DECK_HEIGHT - BOTTOM_GAP
-  return requiredTableLayoutHeight(sides) <= available
+  return requiredTableLayoutHeight(sides, withGroups) <= available
 }

@@ -1,12 +1,20 @@
-import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@sprintkit/shared'
+import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM, PHASE } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import {
   ABSENT_PARTICIPANT_TTL_MS,
   EMPTY_ROOM_TTL_MS,
   FACILITATOR_ABSENCE_LIMIT_MS,
 } from './constants.ts'
+import { openGroupTurn } from './group-rules.ts'
+import { calculateResults } from './results.ts'
 import { createRetroRoom, updateRetroDraft } from './retro-rules.ts'
-import { addParticipant, buildRoom, expectOk, NO_REVEAL_HOLD } from './room-fixtures.ts'
+import {
+  addParticipant,
+  buildGroupRoomWithIds,
+  buildRoom,
+  expectOk,
+  NO_REVEAL_HOLD,
+} from './room-fixtures.ts'
 import {
   castVote,
   disconnectParticipant,
@@ -17,6 +25,7 @@ import {
   promoteFacilitatorIfAbsent,
   pruneAbsentParticipants,
   releaseRevealIfDue,
+  removeParticipant,
   resetRound,
   revealRound,
   startTimer,
@@ -203,6 +212,69 @@ describe('castVote', () => {
 
   it('rejects a vote from someone who is not in the room', () => {
     expect(castVote(buildRoom(), 'ghost', '3')).toEqual({ ok: false, error: 'FORBIDDEN' })
+  })
+})
+
+describe('castVote with groups', () => {
+  it('refuses every vote while no turn is open', () => {
+    const room = buildGroupRoomWithIds()
+    expect(castVote(room, 'p2', '3')).toEqual({ ok: false, error: 'FORBIDDEN' })
+  })
+
+  it('refuses a voter with no group, the facilitator included', () => {
+    const room = expectOk(openGroupTurn(buildGroupRoomWithIds(), 'p1', 'g1'))
+    expect(castVote(room, 'p1', '3')).toEqual({ ok: false, error: 'FORBIDDEN' })
+  })
+
+  it('refuses a voter outside the group in turn and accepts one inside it', () => {
+    const room = expectOk(openGroupTurn(buildGroupRoomWithIds(), 'p1', 'g1'))
+    expect(castVote(room, 'p3', '3')).toEqual({ ok: false, error: 'FORBIDDEN' })
+    expect(expectOk(castVote(room, 'p2', '3')).votes).toEqual({ p2: '3' })
+  })
+
+  it('leaves the rooms without groups untouched', () => {
+    expect(expectOk(castVote(buildRoom(), 'p1', '3')).votes).toEqual({ p1: '3' })
+  })
+})
+
+describe('revealRound with groups', () => {
+  it('refuses to reveal while no turn is open', () => {
+    expect(revealRound(buildGroupRoomWithIds(), 'p1', NO_REVEAL_HOLD)).toEqual({
+      ok: false,
+      error: 'INVALID_PHASE',
+    })
+  })
+
+  it('stores the result of the group in turn and keeps the others', () => {
+    let room = expectOk(openGroupTurn(buildGroupRoomWithIds(), 'p1', 'g1'))
+    room = expectOk(castVote(room, 'p2', '5'))
+    room = expectOk(revealRound(room, 'p1', { now: 5000, holdMs: 2400 }))
+    expect(room).toMatchObject({ phase: PHASE.revealed, revealsAt: 7400 })
+    expect(room.groupResults).toEqual({
+      g1: { results: calculateResults(room.cards, { p2: '5' }), value: '5' },
+    })
+
+    room = expectOk(openGroupTurn(room, 'p1', 'g2'))
+    room = expectOk(castVote(room, 'p3', '8'))
+    room = expectOk(revealRound(room, 'p1', NO_REVEAL_HOLD))
+    expect(Object.keys(room.groupResults)).toEqual(['g1', 'g2'])
+    expect(room.groupResults.g1?.value).toBe('5')
+    expect(room.groupResults.g2?.value).toBe('8')
+  })
+})
+
+describe('removeParticipant with groups', () => {
+  it('drops the vote of the removed person and keeps the rest', () => {
+    let room = expectOk(openGroupTurn(buildGroupRoomWithIds(), 'p1', 'g1'))
+    room = expectOk(castVote(room, 'p2', '5'))
+    const removed = expectOk(removeParticipant(room, 'p1', 'p2'))
+    expect(removed.votes).toEqual({})
+    expect(removed).toMatchObject({
+      activeGroupId: 'g1',
+      groups: room.groups,
+      groupResults: room.groupResults,
+    })
+    expect(removed.participants.p3?.groupId).toBe('g2')
   })
 })
 
