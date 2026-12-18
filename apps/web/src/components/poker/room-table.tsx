@@ -8,6 +8,7 @@ import type { ExtremeCards } from '../../lib/round.ts'
 import {
   COMPACT_SEATS_FROM,
   MAX_SEATS_AROUND_TABLE_ON_DESKTOP,
+  RESULTS_COLUMN_WIDTH,
   requiredTableLayoutWidth,
   type SeatSide,
   seatsBySide,
@@ -209,11 +210,13 @@ export function RoomTable({
     participant: (typeof viewerFirst)[number],
     index: number,
     side: SeatSide = 'bottom',
+    cardBesideAvatar = false,
   ) => (
     <Seat
       participant={participant}
       index={index}
       side={side}
+      cardBesideAvatar={cardBesideAvatar}
       compact={compact}
       isViewer={participant.id === view.viewerId}
       isFacilitator={participant.id === view.facilitatorId}
@@ -296,27 +299,40 @@ export function RoomTable({
         if (!participant) return null
         return (
           <li key={participant.id} className="list-none">
-            {renderSeat(participant, index, side)}
+            {renderSeat(participant, index, side, side === 'top' || side === 'bottom')}
           </li>
         )
       })}
     </ul>
   )
 
+  const requiredWidth = requiredTableLayoutWidth(
+    sides,
+    compact,
+    wideTable ? WIDE_TABLE_MIN_WIDTH : undefined,
+  )
+  // Pushes the table right, as far as the spare width allows, so it sits at the page centre despite the results column.
+  const centeringOffset =
+    narrow || layoutWidth === null
+      ? 0
+      : Math.min(RESULTS_COLUMN_WIDTH, Math.max(0, layoutWidth - requiredWidth))
+
   return (
     <div ref={measureRef} className="w-full">
-      <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] items-center justify-center gap-x-4 gap-y-3">
-        {renderSide('top', 'col-start-2 items-end justify-evenly')}
-        {renderSide('left', 'col-start-1 row-start-2 flex-col items-end justify-center')}
-        <div
-          className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${
-            sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
-          }`}
-        >
-          {center}
+      <div style={{ paddingLeft: centeringOffset }}>
+        <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] items-center justify-center gap-x-4 gap-y-3">
+          {renderSide('top', 'col-start-2 items-end justify-evenly')}
+          {renderSide('left', 'col-start-1 row-start-2 flex-col items-end justify-center')}
+          <div
+            className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${
+              sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
+            }`}
+          >
+            {center}
+          </div>
+          {renderSide('right', 'col-start-3 row-start-2 flex-col items-start justify-center')}
+          {renderSide('bottom', 'col-start-2 row-start-3 items-start justify-evenly')}
         </div>
-        {renderSide('right', 'col-start-3 row-start-2 flex-col items-start justify-center')}
-        {renderSide('bottom', 'col-start-2 row-start-3 items-start justify-evenly')}
       </div>
     </div>
   )
