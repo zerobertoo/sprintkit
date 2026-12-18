@@ -144,7 +144,6 @@ export function RetroTimerControl({ timer, onStart, onExtend, onStop }: RetroTim
   )
 }
 
-/** What everyone else sees: the countdown. */
 export function RetroTimerGuest({ timer }: { timer: TimerView }) {
   return (
     <span className="inline-flex min-h-11 min-w-36 items-center justify-center rounded-md border border-border-strong bg-surface px-4">

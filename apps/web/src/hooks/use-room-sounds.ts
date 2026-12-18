@@ -20,7 +20,7 @@ export function useRoomSounds(
   const { play } = useSound()
   const playRef = useRef(play)
   playRef.current = play
-  // Ref porque a cena não pode ser cancelada se o resultado for recalculado depois da virada.
+  // Ref porque o efeito da virada só deve rodar quando `revealed` muda.
   const easterEggRef = useRef(easterEgg)
   easterEggRef.current = easterEgg
 
