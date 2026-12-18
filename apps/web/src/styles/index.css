@@ -225,6 +225,10 @@
     opacity: 0.2;
   }
 
+  .card-note-flash {
+    animation: card-note-flash 1200ms ease-out both;
+  }
+
   .note-in {
     animation: note-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
@@ -248,6 +252,13 @@
 @keyframes seat-waiting {
   50% {
     opacity: 1;
+  }
+}
+
+@keyframes card-note-flash {
+  from {
+    background-color: var(--accent);
+    border-color: var(--primary);
   }
 }
 

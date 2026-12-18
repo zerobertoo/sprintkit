@@ -8,6 +8,7 @@ import {
 } from '@sprintkit/shared'
 import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { CardNoteStrip } from '../components/poker/card-note-strip.tsx'
 import { DeckStrip } from '../components/poker/deck-strip.tsx'
 import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
 import { PresenceLine } from '../components/poker/presence-line.tsx'
@@ -135,6 +136,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const sendReaction = useRoomStore((state) => state.sendReaction)
   const setSignal = useRoomStore((state) => state.setSignal)
   const setReactionsEnabled = useRoomStore((state) => state.setReactionsEnabled)
+  const setCardNote = useRoomStore((state) => state.setCardNote)
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const presence = usePresenceAnnouncement(view.participants, view.viewerId, ARRIVAL_PRESENCE_KINDS)
 
@@ -195,6 +197,11 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
       <main className="page-width flex flex-1 flex-col">
         <h1 className="sr-only">{copy.room.title}</h1>
         <div className="flex flex-1 flex-col gap-6 pt-6 min-[800px]:pt-[clamp(1.5rem,7svh,5rem)] pb-8">
+          <CardNoteStrip
+            note={view.cardNote}
+            isFacilitator={isFacilitator}
+            onSave={(note) => void setCardNote(note)}
+          />
           <RoomTable
             view={view}
             revealed={revealed}
