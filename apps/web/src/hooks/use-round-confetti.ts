@@ -1,14 +1,16 @@
 import { ROUND_EASTER_EGG, type RoundEasterEgg } from '@sprintkit/shared'
 import { useEffect, useRef } from 'react'
 import { EASTER_EGG_DELAY_MS, UNANIMOUS_CARD_LANDING_MS } from '../lib/easter-egg-timing.ts'
+import {
+  type Confetti,
+  createConfettiCanvas,
+  createConfettiInstance,
+  readColorTokens,
+} from '../lib/effects/confetti-canvas.ts'
 
-const CONFETTI_TOKENS = ['--primary', '--olive', '--avatar-mint', '--avatar-peach']
 const CONSENSUS_DELAY_MS = 650
 const UNANIMOUS_DELAY_MS = EASTER_EGG_DELAY_MS + UNANIMOUS_CARD_LANDING_MS
-const CONFETTI_Z_INDEX = 60
 const CONFETTI_CLEANUP_MS = 6000
-
-type Confetti = ReturnType<typeof import('canvas-confetti')['create']>
 
 interface RunningConfetti {
   canvas: HTMLCanvasElement
@@ -16,34 +18,12 @@ interface RunningConfetti {
   timers: number[]
 }
 
-function readConfettiColors(): string[] {
-  const styles = getComputedStyle(document.documentElement)
-  return CONFETTI_TOKENS.map((token) => styles.getPropertyValue(token).trim())
-}
-
-// The server's CSP is `script-src 'self'`, which blocks the blob worker the library's default
-// instance starts, leaving an empty canvas. Our own instance draws on the main thread instead.
-function createConfettiCanvas(): HTMLCanvasElement {
-  const canvas = document.createElement('canvas')
-  canvas.setAttribute('aria-hidden', 'true')
-  Object.assign(canvas.style, {
-    position: 'fixed',
-    inset: '0',
-    width: '100%',
-    height: '100%',
-    pointerEvents: 'none',
-    zIndex: String(CONFETTI_Z_INDEX),
-  })
-  document.body.append(canvas)
-  return canvas
-}
-
 function fireConsensus(confetti: Confetti): void {
   void confetti({
     particleCount: 90,
     spread: 75,
     origin: { x: 0.43, y: 0.47 },
-    colors: readConfettiColors(),
+    colors: readColorTokens(),
   })
 }
 
@@ -52,7 +32,7 @@ function fireUnanimous(confetti: Confetti): void {
     particleCount: 70,
     spread: 70,
     origin: { x: 0.5, y: 0.5 },
-    colors: readConfettiColors(),
+    colors: readColorTokens(),
   })
 }
 
@@ -101,11 +81,7 @@ export function useRoundConfetti(
         if (cancelled) return
         lastFiredRound.current = round
         const canvas = createConfettiCanvas()
-        const instance = confetti.create(canvas, {
-          resize: true,
-          useWorker: false,
-          disableForReducedMotion: false,
-        })
+        const instance = createConfettiInstance(confetti, canvas)
         const timers: number[] = [window.setTimeout(() => canvas.remove(), CONFETTI_CLEANUP_MS)]
         running.current = { canvas, instance, timers }
         plan.fire(instance)

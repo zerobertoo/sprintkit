@@ -12,14 +12,17 @@ interface ReactionBubbles {
   release: (id: string) => void
 }
 
-export function useReactionBubbles(): ReactionBubbles {
+// `tryParticles` takes the reaction when it can draw it as a burst; otherwise the bubble is the fallback.
+export function useReactionBubbles(
+  tryParticles: (event: ReactionSentEvent) => boolean,
+): ReactionBubbles {
   const [live, setLive] = useState<Bubble[]>([])
   const [latest, setLatest] = useState<ReactionSentEvent | null>(null)
   const { play } = useSound()
 
   useEffect(() => {
     function onSent(event: ReactionSentEvent) {
-      setLive((current) => addBubble(current, event, Math.random))
+      if (!tryParticles(event)) setLive((current) => addBubble(current, event, Math.random))
       setLatest(event)
       play(REACTION_CUE[event.kind])
     }
@@ -27,7 +30,7 @@ export function useReactionBubbles(): ReactionBubbles {
     return () => {
       socket.off('reaction:sent', onSent)
     }
-  }, [play])
+  }, [play, tryParticles])
 
   const release = useCallback((id: string) => setLive((current) => removeBubble(current, id)), [])
 

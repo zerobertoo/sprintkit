@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
+import { REACTION_ANCHOR_ATTRIBUTE } from '../../hooks/use-reaction-particles.ts'
 import { breathingDelayFor } from '../../lib/ambient-life.ts'
 import { REVEAL_FLIP_SPRING, revealStaggerSeconds } from '../../lib/effects/reveal-flip.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
@@ -217,7 +218,7 @@ export function Seat({
     >
       <div className={`relative flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
         {cardSlot}
-        <div className="relative size-11">
+        <div className="relative size-11" {...{ [REACTION_ANCHOR_ATTRIBUTE]: participant.id }}>
           <ReactionBubbles bubbles={bubbles} onDone={onBubbleDone} />
           {onRegenerateAvatar ? (
             <button

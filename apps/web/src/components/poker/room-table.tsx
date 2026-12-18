@@ -8,10 +8,12 @@ import { useMoodAnnouncement } from '../../hooks/use-mood-announcement.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
 import { useReactionBubbles } from '../../hooks/use-reaction-bubbles.ts'
+import { useReactionParticles } from '../../hooks/use-reaction-particles.ts'
 import { useSound } from '../../hooks/use-sound.ts'
 import { useTabVisible } from '../../hooks/use-tab-visible.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
+import { particlesActive } from '../../lib/effects/reaction-particles.ts'
 import { moodHintOf } from '../../lib/mood-hint.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
 import { seatExitMotion } from '../../lib/seat-exit.ts'
@@ -27,6 +29,7 @@ import {
 import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts'
 import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
 import { missingVoterCount, TABLE_MOOD, tableMoodOf } from '../../lib/table-mood.ts'
+import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
 import { Button } from '../ui/button.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
@@ -365,7 +368,14 @@ export function RoomTable({
   const moodHint = moodHintOf(mood, missingVoterCount(view), copy)
   const moodAnnouncement = useMoodAnnouncement(mood, moodHint)
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
-  const reactions = useReactionBubbles()
+  const trippedEffects = useEffectsStore((state) => state.trippedEffects)
+  const particlesOn = particlesActive({
+    calm,
+    seatCount: viewerFirst.length,
+    tabVisible,
+    tripped: trippedEffects[EFFECT_KIND.particles],
+  })
+  const reactions = useReactionBubbles(useReactionParticles(particlesOn))
   const reactorName = view.participants.find(
     ({ id }) => id === reactions.latest?.participantId,
   )?.name
