@@ -2,16 +2,12 @@ import type { RetroColumnDef } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import { resolveReaction, setParticipantSignal, setReactionsEnabled } from './interaction-rules.ts'
 import { createRetroRoom } from './retro-rules.ts'
-import { addParticipant, buildRoom, expectOk } from './room-fixtures.ts'
+import { addParticipant, buildTable, expectOk } from './room-fixtures.ts'
 import { castVote, disconnectParticipant, removeParticipant, resetRound } from './room-rules.ts'
 import { toRoomView } from './room-view.ts'
 import type { PokerRoom, Room } from './types.ts'
 
 const COLUMNS: RetroColumnDef[] = [{ id: 'good', title: 'Went well', tone: 'positive' }]
-
-function buildTable(): PokerRoom {
-  return addParticipant(addParticipant(buildRoom(), 'Bia', 'p2', 1100), 'Caio', 'p3', 1200)
-}
 
 function buildRetro(): Room {
   const room = createRetroRoom({

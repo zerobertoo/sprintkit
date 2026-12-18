@@ -1,4 +1,4 @@
-import { PHASE } from '@sprintkit/shared'
+import { MAX_GROUP_NAME_LENGTH, PHASE } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import {
   openGroupTurn,
@@ -9,32 +9,14 @@ import {
 } from './group-rules.ts'
 import { setParticipantSignal } from './interaction-rules.ts'
 import { createRetroRoom } from './retro-rules.ts'
-import { addParticipant, buildRoom, expectOk, NO_REVEAL_HOLD } from './room-fixtures.ts'
+import {
+  buildTable,
+  expectOk,
+  groupIdGenerator,
+  NO_REVEAL_HOLD,
+  withGroups,
+} from './room-fixtures.ts'
 import { castVote, revealRound, startTimer } from './room-rules.ts'
-import type { PokerRoom } from './types.ts'
-
-function idGenerator(): () => string {
-  let counter = 0
-  return () => `g${++counter}`
-}
-
-function buildTable(): PokerRoom {
-  return addParticipant(addParticipant(buildRoom(), 'Bia', 'p2', 1100), 'Caio', 'p3', 1200)
-}
-
-function withGroups(room: PokerRoom): PokerRoom {
-  return expectOk(
-    setGroups(
-      room,
-      'p1',
-      [
-        { id: null, name: 'Dev' },
-        { id: null, name: 'QA' },
-      ],
-      idGenerator(),
-    ),
-  )
-}
 
 describe('room defaults', () => {
   it('starts without groups, a turn or results, and with the total on', () => {
@@ -76,7 +58,7 @@ describe('setGroups', () => {
     let room = buildTable()
     room = { ...room, votes: { p2: '5' } }
     room = expectOk(revealRound(room, 'p1', NO_REVEAL_HOLD))
-    const created = expectOk(setGroups(room, 'p1', [{ id: null, name: 'Dev' }], idGenerator()))
+    const created = expectOk(setGroups(room, 'p1', [{ id: null, name: 'Dev' }], groupIdGenerator()))
     expect(created.phase).toBe(PHASE.voting)
     expect(created.votes).toEqual({})
     expect(created.round).toBe(room.round + 1)
@@ -93,7 +75,7 @@ describe('setGroups', () => {
           { id: 'g2', name: 'QA' },
           { id: null, name: 'Ops' },
         ],
-        idGenerator(),
+        groupIdGenerator(),
       ),
     )
     expect(result.votes).toEqual({ p2: '5' })
@@ -102,13 +84,13 @@ describe('setGroups', () => {
 
   it('trims names', () => {
     const room = expectOk(
-      setGroups(buildTable(), 'p1', [{ id: null, name: '  Dev ' }], idGenerator()),
+      setGroups(buildTable(), 'p1', [{ id: null, name: '  Dev ' }], groupIdGenerator()),
     )
     expect(room.groups[0]?.name).toBe('Dev')
   })
 
   it('refuses a non-facilitator', () => {
-    expect(setGroups(buildTable(), 'p2', [{ id: null, name: 'Dev' }], idGenerator())).toEqual({
+    expect(setGroups(buildTable(), 'p2', [{ id: null, name: 'Dev' }], groupIdGenerator())).toEqual({
       ok: false,
       error: 'FORBIDDEN',
     })
@@ -122,7 +104,7 @@ describe('setGroups', () => {
         { id: null, name: 'Dev' },
         { id: null, name: ' dEV ' },
       ],
-      idGenerator(),
+      groupIdGenerator(),
     )
     expect(result).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
   })
@@ -136,25 +118,66 @@ describe('setGroups', () => {
         { id: 'g1', name: 'Dev' },
         { id: 'g1', name: 'Ops' },
       ],
-      idGenerator(),
+      groupIdGenerator(),
     )
     expect(result).toEqual({ ok: false, error: 'INVALID_PAYLOAD' })
   })
 
   it('refuses a ninth group', () => {
     const entries = Array.from({ length: 9 }, (_, index) => ({ id: null, name: `G${index}` }))
-    expect(setGroups(buildTable(), 'p1', entries, idGenerator())).toEqual({
+    expect(setGroups(buildTable(), 'p1', entries, groupIdGenerator())).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+  })
+
+  it('never gives a new group the id of an existing or another new group', () => {
+    const room = withGroups(buildTable())
+    const ids = ['g1', 'g2', 'g3', 'g3', 'g4']
+    const result = expectOk(
+      setGroups(
+        room,
+        'p1',
+        [
+          { id: 'g1', name: 'Dev' },
+          { id: 'g2', name: 'QA' },
+          { id: null, name: 'Ops' },
+          { id: null, name: 'Design' },
+        ],
+        () => ids.shift() ?? 'unreachable',
+      ),
+    )
+    expect(result.groups.map(({ id }) => id)).toEqual(['g1', 'g2', 'g3', 'g4'])
+  })
+
+  it('refuses when the id generator keeps returning ids already in use', () => {
+    const room = withGroups(buildTable())
+    const entries = [
+      { id: 'g1', name: 'Dev' },
+      { id: null, name: 'Ops' },
+    ]
+    expect(setGroups(room, 'p1', entries, () => 'g1')).toEqual({
+      ok: false,
+      error: 'INVALID_PAYLOAD',
+    })
+  })
+
+  it('refuses a name longer than the limit', () => {
+    const name = 'x'.repeat(MAX_GROUP_NAME_LENGTH + 1)
+    expect(setGroups(buildTable(), 'p1', [{ id: null, name }], groupIdGenerator())).toEqual({
       ok: false,
       error: 'INVALID_PAYLOAD',
     })
   })
 
   it('refuses an empty name and an id that is not an existing group', () => {
-    expect(setGroups(buildTable(), 'p1', [{ id: null, name: '   ' }], idGenerator())).toEqual({
+    expect(setGroups(buildTable(), 'p1', [{ id: null, name: '   ' }], groupIdGenerator())).toEqual({
       ok: false,
       error: 'INVALID_PAYLOAD',
     })
-    expect(setGroups(buildTable(), 'p1', [{ id: 'made-up', name: 'Dev' }], idGenerator())).toEqual({
+    expect(
+      setGroups(buildTable(), 'p1', [{ id: 'made-up', name: 'Dev' }], groupIdGenerator()),
+    ).toEqual({
       ok: false,
       error: 'INVALID_PAYLOAD',
     })
@@ -168,7 +191,7 @@ describe('setGroups', () => {
     room = { ...room, groupResults: { g1: { results: expectedResults(), value: '5' } } }
     const roundBefore = room.round
 
-    const result = expectOk(setGroups(room, 'p1', [{ id: 'g2', name: 'QA' }], idGenerator()))
+    const result = expectOk(setGroups(room, 'p1', [{ id: 'g2', name: 'QA' }], groupIdGenerator()))
 
     expect(result.participants.p2?.groupId).toBeNull()
     expect(result.groupResults).toEqual({})
@@ -183,7 +206,7 @@ describe('setGroups', () => {
     room = expectOk(setParticipantGroup(room, 'p1', 'p2', 'g1'))
     room = expectOk(openGroupTurn(room, 'p1', 'g1'))
     room = expectOk(castVote(room, 'p2', '5'))
-    const result = expectOk(setGroups(room, 'p1', [{ id: 'g1', name: 'Dev' }], idGenerator()))
+    const result = expectOk(setGroups(room, 'p1', [{ id: 'g1', name: 'Dev' }], groupIdGenerator()))
     expect(result.activeGroupId).toBe('g1')
     expect(result.votes).toEqual({ p2: '5' })
     expect(result.round).toBe(room.round)
@@ -242,13 +265,14 @@ describe('setParticipantGroup', () => {
     expect(room.votes).toEqual({ p3: '8' })
   })
 
-  it('keeps the vote when the person moves while another group is in turn', () => {
+  it('keeps the votes when someone outside the group in turn moves', () => {
     let room = withGroups(buildTable())
+    room = expectOk(setParticipantGroup(room, 'p1', 'p3', 'g1'))
     room = expectOk(openGroupTurn(room, 'p1', 'g1'))
-    room = expectOk(setParticipantGroup(room, 'p1', 'p2', 'g2'))
-    room = { ...room, votes: { p2: '5' } }
+    room = expectOk(castVote(room, 'p3', '8'))
+    room = expectOk(setParticipantGroup(room, 'p2', 'p2', 'g2'))
     room = expectOk(setParticipantGroup(room, 'p2', 'p2', null))
-    expect(room.votes).toEqual({ p2: '5' })
+    expect(room.votes).toEqual({ p3: '8' })
   })
 })
 
@@ -263,7 +287,7 @@ describe('openGroupTurn', () => {
     let room = withGroups(buildTable())
     room = expectOk(startTimer(room, 'p1', 90, 10_000))
     expect(room.timer).not.toBeNull()
-    room = { ...room, votes: { p2: '5' } }
+    room = { ...room, votes: { p2: '5' }, revealsAt: 20_000 }
     const roundBefore = room.round
     const opened = expectOk(openGroupTurn(room, 'p1', 'g1'))
     expect(opened.activeGroupId).toBe('g1')
@@ -352,7 +376,7 @@ describe('retro rooms', () => {
       now: 1000,
     })
     const wrongMode = { ok: false, error: 'WRONG_MODE' }
-    expect(setGroups(retro, 'p1', [], idGenerator())).toEqual(wrongMode)
+    expect(setGroups(retro, 'p1', [], groupIdGenerator())).toEqual(wrongMode)
     expect(setParticipantGroup(retro, 'p1', 'p1', null)).toEqual(wrongMode)
     expect(openGroupTurn(retro, 'p1', null)).toEqual(wrongMode)
     expect(setTotalEnabled(retro, 'p1', false)).toEqual(wrongMode)

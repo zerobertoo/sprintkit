@@ -3,16 +3,12 @@ import { PHASE } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import { setCardNote } from './interaction-rules.ts'
 import { createRetroRoom } from './retro-rules.ts'
-import { addParticipant, buildRoom, expectOk, NO_REVEAL_HOLD } from './room-fixtures.ts'
+import { buildTable, expectOk, NO_REVEAL_HOLD } from './room-fixtures.ts'
 import { castVote, resetRound, revealRound, transferFacilitator } from './room-rules.ts'
 import { toRoomView } from './room-view.ts'
 import type { PokerRoom } from './types.ts'
 
 const NOTE: CardNote = { label: 'PROJ-12', url: 'https://example.com/PROJ-12' }
-
-function buildTable(): PokerRoom {
-  return addParticipant(addParticipant(buildRoom(), 'Bia', 'p2', 1100), 'Caio', 'p3', 1200)
-}
 
 function pokerView(room: PokerRoom, viewerId: string) {
   const view = toRoomView(room, viewerId, 5000)

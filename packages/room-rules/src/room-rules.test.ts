@@ -1,14 +1,20 @@
-import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@sprintkit/shared'
+import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM, PHASE } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import {
   ABSENT_PARTICIPANT_TTL_MS,
   EMPTY_ROOM_TTL_MS,
   FACILITATOR_ABSENCE_LIMIT_MS,
 } from './constants.ts'
-import { openGroupTurn, setGroups, setParticipantGroup } from './group-rules.ts'
+import { openGroupTurn } from './group-rules.ts'
 import { calculateResults } from './results.ts'
 import { createRetroRoom, updateRetroDraft } from './retro-rules.ts'
-import { addParticipant, buildRoom, expectOk, NO_REVEAL_HOLD } from './room-fixtures.ts'
+import {
+  addParticipant,
+  buildGroupRoomWithIds,
+  buildRoom,
+  expectOk,
+  NO_REVEAL_HOLD,
+} from './room-fixtures.ts'
 import {
   castVote,
   disconnectParticipant,
@@ -209,25 +215,6 @@ describe('castVote', () => {
   })
 })
 
-function buildGroupRoomWithIds() {
-  let counter = 0
-  let room = addParticipant(addParticipant(buildRoom(), 'Bia', 'p2', 2000), 'Caio', 'p3', 3000)
-  room = expectOk(
-    setGroups(
-      room,
-      'p1',
-      [
-        { id: null, name: 'Dev' },
-        { id: null, name: 'QA' },
-      ],
-      () => `g${++counter}`,
-    ),
-  )
-  room = expectOk(setParticipantGroup(room, 'p1', 'p2', 'g1'))
-  room = expectOk(setParticipantGroup(room, 'p1', 'p3', 'g2'))
-  return room
-}
-
 describe('castVote with groups', () => {
   it('refuses every vote while no turn is open', () => {
     const room = buildGroupRoomWithIds()
@@ -262,7 +249,7 @@ describe('revealRound with groups', () => {
     let room = expectOk(openGroupTurn(buildGroupRoomWithIds(), 'p1', 'g1'))
     room = expectOk(castVote(room, 'p2', '5'))
     room = expectOk(revealRound(room, 'p1', { now: 5000, holdMs: 2400 }))
-    expect(room).toMatchObject({ phase: 'revealed', revealsAt: 7400 })
+    expect(room).toMatchObject({ phase: PHASE.revealed, revealsAt: 7400 })
     expect(room.groupResults).toEqual({
       g1: { results: calculateResults(room.cards, { p2: '5' }), value: '5' },
     })
@@ -282,7 +269,12 @@ describe('removeParticipant with groups', () => {
     room = expectOk(castVote(room, 'p2', '5'))
     const removed = expectOk(removeParticipant(room, 'p1', 'p2'))
     expect(removed.votes).toEqual({})
-    expect(removed).toMatchObject({ activeGroupId: 'g1', groups: room.groups })
+    expect(removed).toMatchObject({
+      activeGroupId: 'g1',
+      groups: room.groups,
+      groupResults: room.groupResults,
+    })
+    expect(removed.participants.p3?.groupId).toBe('g2')
   })
 })
 
