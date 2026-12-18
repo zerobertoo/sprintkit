@@ -47,6 +47,7 @@ export function missingVotersOf(
 
 export interface HistoryLine {
   title: string
+  url: string | null
   parts: string[]
   total: string | null
 }
@@ -62,7 +63,8 @@ export function historyLineOf(
     return value !== null && !confirmed ? `${shown} (${unconfirmedText})` : shown
   })
   return {
-    title: closed.cardNote?.label || noNoteTitle,
+    title: closed.cardNote?.label || closed.cardNote?.url || noNoteTitle,
+    url: closed.cardNote?.url ?? null,
     parts,
     total: closed.total === null ? null : String(closed.total),
   }

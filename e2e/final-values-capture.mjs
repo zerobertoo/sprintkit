@@ -36,6 +36,15 @@ const COPY = {
     finalDialog: 'Final value for Dev',
     proposal: 'Proposal',
     final: 'Final',
+    addLink: 'Add the card link',
+    linkLabel: 'Link',
+    nameLabel: 'Name (optional)',
+    save: 'Save',
+    newCard: 'New card',
+    startNewCard: 'Start new card',
+    historyTrigger: /^History/,
+    historyDialog: 'History',
+    historyLine: 'Dev 8',
   },
   'pt-BR': {
     name: 'Seu nome',
@@ -55,6 +64,15 @@ const COPY = {
     finalDialog: 'Valor final de Dev',
     proposal: 'Proposta',
     final: 'Final',
+    addLink: 'Adicionar o link do card',
+    linkLabel: 'Link',
+    nameLabel: 'Nome (opcional)',
+    save: 'Salvar',
+    newCard: 'Novo card',
+    startNewCard: 'Começar novo card',
+    historyTrigger: /^Histórico/,
+    historyDialog: 'Histórico',
+    historyLine: 'Dev 8',
   },
 }
 
@@ -105,6 +123,12 @@ async function runOne({ locale, scheme }, browser) {
   for (const page of [host, dev, qa]) {
     await page.waitForFunction(() => document.querySelectorAll('.seat').length === 3)
   }
+
+  await host.getByRole('button', { name: copy.addLink }).click()
+  await host.getByLabel(copy.linkLabel, { exact: true }).fill('https://example.com/PROJ-1')
+  await host.getByLabel(copy.nameLabel).fill('PROJ-1')
+  await host.getByRole('button', { name: copy.save, exact: true }).click()
+  await host.getByText('PROJ-1').first().waitFor()
 
   await host.getByRole('button', { name: copy.addGroups }).click()
   await host.getByRole('textbox', { name: copy.groupName }).fill('Dev')
@@ -200,6 +224,67 @@ async function runOne({ locale, scheme }, browser) {
       fullPage: true,
     })
   }
+
+  const historyTrigger = (page) => page.getByRole('button', { name: copy.historyTrigger })
+  check(
+    `${prefix} the history starts empty for everyone`,
+    (await historyTrigger(host).textContent())?.includes('0') === true &&
+      (await historyTrigger(dev).textContent())?.includes('0') === true,
+  )
+  const controlsRowHeight = () =>
+    host.evaluate(
+      () =>
+        document.querySelector('#vote-again-button')?.closest('section')?.getBoundingClientRect()
+          .height,
+    )
+  const rowBefore = {}
+  for (const viewport of WIDTHS) {
+    await host.setViewportSize({ width: viewport.width, height: viewport.height })
+    await host.waitForTimeout(300)
+    rowBefore[viewport.name] = await controlsRowHeight()
+  }
+  await host.setViewportSize({ width: 1440, height: 900 })
+
+  await host.getByRole('button', { name: copy.newCard }).click()
+  await host.getByRole('button', { name: copy.startNewCard }).click()
+  await host.getByText(copy.addLink).first().waitFor()
+  check(
+    `${prefix} a new card clears the card link strip`,
+    (await host.getByText('PROJ-1').count()) === 0,
+  )
+
+  for (const [label, page] of [
+    ['host', host],
+    ['dev', dev],
+    ['qa', qa],
+  ]) {
+    await historyTrigger(page).filter({ hasText: '1' }).waitFor({ timeout: 5000 })
+    check(`${prefix} ${label} sees the history count at 1`, true)
+    await historyTrigger(page).click()
+    const panel = page.getByRole('dialog', { name: copy.historyDialog })
+    check(
+      `${prefix} ${label} sees the closed card with its link name and final`,
+      (await panel.getByText('PROJ-1').count()) > 0 &&
+        (await panel.getByText(copy.historyLine, { exact: false }).count()) > 0,
+    )
+    check(
+      `${prefix} ${label} sees the unconfirmed state in text`,
+      (await panel.getByText('QA').count()) > 0,
+    )
+    await page.screenshot({ path: `${outputDir}/${prefix}-history-${label}.png`, fullPage: true })
+    await page.keyboard.press('Escape')
+  }
+
+  for (const viewport of WIDTHS) {
+    await host.setViewportSize({ width: viewport.width, height: viewport.height })
+    await host.waitForTimeout(300)
+    const rowAfter = await controlsRowHeight()
+    check(
+      `${prefix} host@${viewport.name} controls row keeps its height once the history has an entry (${rowBefore[viewport.name]} -> ${rowAfter})`,
+      rowAfter === rowBefore[viewport.name],
+    )
+  }
+  await host.setViewportSize({ width: 1440, height: 900 })
 }
 
 const browser = await chromium.launch()
