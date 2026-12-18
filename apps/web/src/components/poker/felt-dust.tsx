@@ -73,10 +73,8 @@ export function FeltDust({ mood, active }: FeltDustProps) {
   if (!active) return null
 
   return (
-    <canvas
-      ref={canvasRef}
-      role="presentation"
-      className="pointer-events-none absolute inset-[14px] z-0 size-[calc(100%-28px)]"
-    />
+    <div aria-hidden="true" className="pointer-events-none absolute inset-[14px] z-0">
+      <canvas ref={canvasRef} className="size-full" />
+    </div>
   )
 }
