@@ -164,7 +164,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             {phaseLabel}
           </span>
         </div>
-        <div className="my-auto grid items-center gap-6 py-4 min-[800px]:grid-cols-[minmax(0,1fr)_15rem]">
+        <div className="my-auto grid items-center gap-6 py-2 min-[800px]:grid-cols-[minmax(0,1fr)_15rem]">
           <RoomTable
             view={view}
             revealed={revealed}

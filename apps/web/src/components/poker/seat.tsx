@@ -24,6 +24,8 @@ interface SeatProps {
   index: number
   side?: SeatSide
   compact?: boolean
+  // Puts the vote card next to the avatar instead of reserving a row for it above or below.
+  cardBesideAvatar?: boolean
   isViewer: boolean
   isFacilitator: boolean
   vote: string | undefined
@@ -99,6 +101,7 @@ export function Seat({
   index,
   side = 'bottom',
   compact = false,
+  cardBesideAvatar = false,
   isViewer,
   isFacilitator,
   vote,
@@ -113,29 +116,39 @@ export function Seat({
   const tag = extreme ? copy.seat[extreme] : isFacilitator ? copy.seat.facilitator : null
   const showCard = participant.hasVoted
 
+  const cardSlot = (
+    <div
+      className={
+        cardBesideAvatar
+          ? 'absolute top-[-0.75rem] right-[calc(50%+1.75rem)] flex h-14 w-10 items-end'
+          : 'flex h-14 w-10 shrink-0 items-end'
+      }
+    >
+      <AnimatePresence initial={false}>
+        {showCard && (
+          <SeatCard
+            key="vote"
+            vote={vote}
+            revealed={revealed}
+            index={index}
+            extreme={extreme}
+            isViewer={isViewer}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  )
+
   return (
     <motion.div
-      data-side={side}
       className={`seat flex items-center gap-2 text-center ${SIDE_LAYOUT[side]}`}
       initial={{ opacity: 0, y: reduced ? 0 : 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: reduced ? 0 : index * 0.08 }}
     >
-      <div className="flex h-14 w-10 shrink-0 items-end">
-        <AnimatePresence initial={false}>
-          {showCard && (
-            <SeatCard
-              key="vote"
-              vote={vote}
-              revealed={revealed}
-              index={index}
-              extreme={extreme}
-              isViewer={isViewer}
-            />
-          )}
-        </AnimatePresence>
-      </div>
+      {!cardBesideAvatar && cardSlot}
       <div className={`relative flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
+        {cardBesideAvatar && cardSlot}
         <div className="relative size-11">
           {onRegenerateAvatar ? (
             <button
