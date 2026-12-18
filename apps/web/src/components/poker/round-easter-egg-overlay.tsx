@@ -248,6 +248,18 @@ export function RoundEasterEggOverlay({
     return () => clearTimeout(timer)
   }, [playing])
 
+  // A key or a tap ends the scene early: the facilitator is waiting to move on.
+  useEffect(() => {
+    if (!playing) return
+    const dismiss = () => setPlaying(null)
+    window.addEventListener('keydown', dismiss)
+    window.addEventListener('pointerdown', dismiss)
+    return () => {
+      window.removeEventListener('keydown', dismiss)
+      window.removeEventListener('pointerdown', dismiss)
+    }
+  }, [playing])
+
   // A new round (or leaving the reveal) ends the moment at once.
   useEffect(() => {
     if (!active) setPlaying(null)

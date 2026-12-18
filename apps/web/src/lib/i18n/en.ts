@@ -240,7 +240,7 @@ export const en = {
     phase: { voting: 'Voting', revealed: 'Cards on the table' },
     tableTitleVoting: 'Pick a card',
     tableTitleVoted: 'Your vote is on the table',
-    tableTitleAllVoted: 'Everyone voted, reveal the cards',
+    tableTitleAllVoted: 'Everyone voted',
     consensus: 'Consensus',
     divergence: 'Let’s talk it through',
     votedCount: (voted: number, total: number) => `${voted}/${total} voted`,
@@ -249,7 +249,7 @@ export const en = {
     newRound: 'New round',
     newRoundShortcut: 'New round (N)',
     waitingForVotes: 'Waiting for votes',
-    waitingForFacilitator: 'Waiting for the facilitator',
+    waitingForFacilitator: (name: string) => `Waiting for ${name} to reveal`,
   },
   seat: {
     you: 'you',
@@ -338,6 +338,7 @@ export const en = {
     label: 'Round timer',
     start: 'Timer',
     stop: 'Stop the timer',
+    stopShort: 'Stop',
     close: 'Close timer options',
     addMinute: '+1 min',
     mute: 'Mute the timer sound',
@@ -356,9 +357,12 @@ export const en = {
     vote: (card: string) => `Vote ${card === '☕' ? 'coffee break' : card}`,
     removeVote: (card: string) => `Remove vote ${card === '☕' ? 'coffee break' : card}`,
     closed: 'Voting is closed until the next round',
+    changeVote: 'Change vote',
   },
   results: {
     consensusDetail: 'Everyone landed on the same card.',
+    consensusWithCoffee: (card: string, coffee: number) =>
+      `Everyone who estimated chose ${card}; ${coffee} asked for a coffee break.`,
     divergenceDetail: 'Different estimates are a good reason to talk.',
     unanimousDetail: 'Unanimous! Same card, zero arguments. Enjoy it, it is rare.',
     nobodyKnowsTitle: 'Nobody knows',

@@ -1,5 +1,5 @@
 import type { ParticipantView } from '@sprintkit/shared'
-import { Check, Shuffle, WifiOff } from 'lucide-react'
+import { Check, Crown, Shuffle, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import type { Copy } from '../../lib/i18n/en.ts'
@@ -10,20 +10,12 @@ import { SeatMenu } from './seat-menu.tsx'
 
 export type ExtremeKind = 'lowest' | 'highest' | null
 
-const SIDE_LAYOUT: Record<SeatSide, string> = {
-  bottom: 'flex-col',
-  top: 'flex-col-reverse',
-  left: 'flex-row-reverse',
-  right: 'flex-row',
-}
-
 interface SeatProps {
   participant: ParticipantView
   index: number
+  // Seats on the left of the table hold the card on the right of the avatar, toward the table; all others on the left.
   side?: SeatSide
   compact?: boolean
-  // Puts the vote card next to the avatar instead of reserving a row for it above or below.
-  cardBesideAvatar?: boolean
   isViewer: boolean
   isFacilitator: boolean
   vote: string | undefined
@@ -99,7 +91,6 @@ export function Seat({
   index,
   side = 'bottom',
   compact = false,
-  cardBesideAvatar = false,
   isViewer,
   isFacilitator,
   vote,
@@ -111,16 +102,14 @@ export function Seat({
 }: SeatProps) {
   const copy = useCopy()
   const reduced = useReducedMotion()
-  const tag = extreme ? copy.seat[extreme] : isFacilitator ? copy.seat.facilitator : null
   const showCard = participant.hasVoted
 
+  // Out of the flow, so a seat is as tall with or without a vote and nothing shifts when the cards land.
   const cardSlot = (
     <div
-      className={
-        cardBesideAvatar
-          ? 'absolute top-[-0.75rem] right-[calc(50%+1.75rem)] flex h-14 w-10 items-end'
-          : 'flex h-14 w-10 shrink-0 items-end'
-      }
+      className={`absolute top-[-0.75rem] flex h-14 w-10 items-end ${
+        side === 'left' ? 'left-[calc(50%+1.75rem)]' : 'right-[calc(50%+1.75rem)]'
+      }`}
     >
       <AnimatePresence initial={false}>
         {showCard && (
@@ -148,14 +137,13 @@ export function Seat({
 
   return (
     <motion.div
-      className={`seat flex items-center gap-2 text-center ${SIDE_LAYOUT[side]}`}
+      className="seat flex items-center text-center"
       initial={{ opacity: 0, y: reduced ? 0 : 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: reduced ? 0 : index * 0.08 }}
     >
-      {!cardBesideAvatar && cardSlot}
       <div className={`relative flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
-        {cardBesideAvatar && cardSlot}
+        {cardSlot}
         <div className="relative size-11">
           {onRegenerateAvatar ? (
             <button
@@ -181,31 +169,46 @@ export function Seat({
           ) : (
             avatar
           )}
+          {isFacilitator && (
+            <span
+              className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-background bg-olive text-olive-foreground"
+              title={copy.seat.facilitator}
+            >
+              <Crown className="size-2.5" aria-hidden="true" />
+              <span className="sr-only">{copy.seat.facilitator}</span>
+            </span>
+          )}
           {participant.hasVoted && (
             <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground">
               <Check className="size-3" strokeWidth={3} aria-hidden="true" />
             </span>
           )}
         </div>
-        <span className="mt-1 flex max-w-full items-baseline justify-center gap-1 text-[0.8125rem] font-medium">
-          <span className="truncate" title={participant.name}>
-            {participant.name}
+        <span
+          className="mt-1 line-clamp-2 max-w-full break-words text-[0.8125rem] leading-tight font-medium"
+          title={participant.name}
+        >
+          {participant.name}
+          {isViewer && <span className="font-normal text-on-table-muted"> ({copy.seat.you})</span>}
+        </span>
+        <span className="mt-0.5 flex max-w-full items-center justify-center gap-1 text-xs">
+          <span
+            className={`flex items-center gap-1 ${
+              participant.connected && participant.hasVoted
+                ? 'text-on-table-primary'
+                : 'text-on-table-muted'
+            }`}
+          >
+            {!participant.connected && <WifiOff className="size-3" aria-hidden="true" />}
+            {statusOf(participant, copy)}
           </span>
-          {isViewer && (
-            <span className="shrink-0 font-normal text-on-table-muted">({copy.seat.you})</span>
+          {extreme && (
+            <span className="font-medium text-on-table-olive">
+              <span aria-hidden="true">· </span>
+              {copy.seat[extreme]}
+            </span>
           )}
         </span>
-        <span
-          className={`flex items-center gap-1 text-xs ${
-            participant.connected && participant.hasVoted
-              ? 'text-on-table-primary'
-              : 'text-on-table-muted'
-          }`}
-        >
-          {!participant.connected && <WifiOff className="size-3" aria-hidden="true" />}
-          {statusOf(participant, copy)}
-        </span>
-        {tag && <span className="text-xs font-medium text-on-table-olive">{tag}</span>}
         {revealed && vote && <span className="sr-only">{`${participant.name}: ${vote}`}</span>}
       </div>
     </motion.div>

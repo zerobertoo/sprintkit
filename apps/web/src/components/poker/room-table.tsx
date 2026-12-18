@@ -3,7 +3,8 @@ import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
-import { useNarrowScreen, useShortScreen } from '../../hooks/use-narrow-screen.ts'
+import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
+import { describeVerdict } from '../../lib/describe-verdict.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
 import {
   COMPACT_SEATS_FROM,
@@ -11,6 +12,7 @@ import {
   requiredTableLayoutWidth,
   type SeatSide,
   seatsBySide,
+  tableFitsViewportHeight,
   WIDE_TABLE_MIN_WIDTH,
 } from '../../lib/seat-layout.ts'
 import { Button } from '../ui/button.tsx'
@@ -63,6 +65,18 @@ function extremeKindOf(vote: string | undefined, extremes: ExtremeCards | null):
   return null
 }
 
+// The key is shown only where there is a keyboard to press it.
+function ShortcutKey({ children }: { children: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="hidden rounded-sm border border-current px-1.5 font-mono text-xs font-normal opacity-80 [@media(pointer:fine)]:inline"
+    >
+      {children}
+    </span>
+  )
+}
+
 function CountdownOverlay({ countdown }: { countdown: number }) {
   const reduced = useReducedMotion()
   return (
@@ -112,6 +126,8 @@ function TableCenter({
   const nobodyVoted = view.participants.every((participant) => !participant.hasVoted)
   const everyoneVoted = connectedCount > 0 && votedCount === connectedCount
   const counting = countdown !== null
+  const facilitatorName =
+    view.participants.find((participant) => participant.id === view.facilitatorId)?.name ?? ''
 
   const title = revealed
     ? consensus
@@ -129,7 +145,7 @@ function TableCenter({
         className={`flex items-center ${horizontal ? 'gap-10' : 'flex-col gap-2'} ${counting ? 'invisible' : ''}`}
         aria-hidden={counting}
       >
-        <div className="flex flex-col items-center text-center">
+        <div className={`flex flex-col items-center text-center ${horizontal ? 'w-[20rem]' : ''}`}>
           <h2
             className={`font-serif text-2xl leading-tight ${revealed && consensus ? 'text-on-table-primary' : ''}`}
           >
@@ -149,15 +165,30 @@ function TableCenter({
               {copy.room.votedCount(votedCount, connectedCount)}
             </span>
           </p>
-          <div className="mt-2 flex h-[1.875rem] items-center">
-            {view.timer && <TimerDisplay timer={view.timer} />}
+          <div className="mt-2 flex h-10 items-center">
+            {revealed && view.phase === 'revealed' ? (
+              <p className="max-w-[20rem] text-xs text-balance text-on-table-muted">
+                {describeVerdict(view, copy).detail}
+              </p>
+            ) : view.timer ? (
+              <TimerDisplay timer={view.timer} />
+            ) : (
+              !isFacilitator &&
+              view.phase === 'voting' && (
+                <p className="text-xs text-on-table-muted">
+                  {copy.room.waitingForFacilitator(facilitatorName)}
+                </p>
+              )
+            )}
           </div>
         </div>
         <div
-          className={`flex flex-col items-center justify-center gap-2 ${horizontal ? 'min-h-24 min-w-[15rem]' : 'min-h-24'}`}
+          className={`flex flex-col items-center justify-center gap-2 ${
+            isFacilitator ? (horizontal ? 'min-h-24 min-w-[15rem]' : 'min-h-24') : ''
+          }`}
         >
-          {isFacilitator ? (
-            view.phase === 'revealed' ? (
+          {isFacilitator &&
+            (view.phase === 'revealed' ? (
               <Button
                 variant="primary"
                 onClick={onReset}
@@ -166,31 +197,31 @@ function TableCenter({
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
                 {copy.room.newRound}
+                <ShortcutKey>N</ShortcutKey>
               </Button>
             ) : (
               <Button
                 variant="primary"
                 onClick={onReveal}
                 disabled={nobodyVoted}
-                title={copy.room.revealShortcut}
+                title={nobodyVoted ? copy.room.waitingForVotes : copy.room.revealShortcut}
                 aria-keyshortcuts="R"
               >
                 <Eye className="size-4" aria-hidden="true" />
-                {nobodyVoted ? copy.room.waitingForVotes : copy.room.reveal}
+                {copy.room.reveal}
+                <ShortcutKey>R</ShortcutKey>
               </Button>
-            )
-          ) : (
-            <p className="text-[0.8125rem] text-on-table-muted">
-              {copy.room.waitingForFacilitator}
-            </p>
-          )}
+            ))}
           <div className="flex flex-wrap items-center justify-center gap-1">
-            {isFacilitator && view.phase === 'voting' && (
-              <TimerPicker
-                running={view.timer !== null}
-                onStart={onStartTimer}
-                onStop={onStopTimer}
-              />
+            {isFacilitator && (
+              // Kept in place after the reveal (hidden) so the lock button does not slide sideways.
+              <div className={view.phase === 'voting' ? '' : 'invisible'}>
+                <TimerPicker
+                  running={view.timer !== null}
+                  onStart={onStartTimer}
+                  onStop={onStopTimer}
+                />
+              </div>
             )}
             {isFacilitator ? (
               <button
@@ -238,7 +269,7 @@ export function RoomTable({
   onRegenerateAvatar,
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
-  const short = useShortScreen()
+  const viewportHeight = useViewportHeight()
   const [measureRef, layoutWidth] = useMeasuredWidth()
   const votes = view.phase === 'revealed' ? view.votes : {}
   const viewerFirst = [
@@ -251,13 +282,11 @@ export function RoomTable({
     participant: (typeof viewerFirst)[number],
     index: number,
     side: SeatSide = 'bottom',
-    cardBesideAvatar = false,
   ) => (
     <Seat
       participant={participant}
       index={index}
       side={side}
-      cardBesideAvatar={cardBesideAvatar}
       compact={compact}
       isViewer={participant.id === view.viewerId}
       isFacilitator={participant.id === view.facilitatorId}
@@ -285,7 +314,7 @@ export function RoomTable({
   const sides = seatsBySide(viewerFirst.length)
   const fitsAroundTable =
     !narrow &&
-    !short &&
+    tableFitsViewportHeight(sides, viewportHeight) &&
     viewerFirst.length <= MAX_SEATS_AROUND_TABLE_ON_DESKTOP &&
     (layoutWidth === null || requiredTableLayoutWidth(sides, compact) <= layoutWidth)
   const wideTable =
@@ -315,18 +344,21 @@ export function RoomTable({
           className={`table-surface relative rounded-[2rem] px-3 ${narrow ? 'py-5' : 'py-4'} ${ringClasses}`}
         >
           <div className="relative z-20 flex justify-center pb-4">{center}</div>
-          <ul
-            className={`relative z-10 m-0 grid justify-items-center gap-x-2 p-0 ${
-              narrow
-                ? 'grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-y-3'
-                : 'grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-y-3'
-            }`}
-          >
-            {viewerFirst.map((participant, index) => (
-              <li key={participant.id} className="list-none">
-                {renderSeat(participant, index, 'bottom', true)}
-              </li>
-            ))}
+          <ul className="relative z-10 m-0 flex flex-wrap justify-center gap-y-3 p-0">
+            {/* The viewer goes last, so the closing row is centred under everybody else. */}
+            {[
+              ...viewerFirst
+                .slice(1)
+                .map((participant, offset) => [participant, offset + 1] as const),
+              [viewerFirst[0], 0] as const,
+            ].map(
+              ([participant, index]) =>
+                participant && (
+                  <li key={participant.id} className="list-none px-3">
+                    {renderSeat(participant, index, 'bottom')}
+                  </li>
+                ),
+            )}
           </ul>
         </div>
       </div>
@@ -340,7 +372,7 @@ export function RoomTable({
         if (!participant) return null
         return (
           <li key={participant.id} className="list-none">
-            {renderSeat(participant, index, side, side === 'top' || side === 'bottom')}
+            {renderSeat(participant, index, side)}
           </li>
         )
       })}
