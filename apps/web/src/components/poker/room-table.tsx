@@ -1,13 +1,14 @@
 import { hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
 import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useArrivals } from '../../hooks/use-arrivals.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useMoodAnnouncement } from '../../hooks/use-mood-announcement.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
 import { useReactionBubbles } from '../../hooks/use-reaction-bubbles.ts'
+import { useSound } from '../../hooks/use-sound.ts'
 import { useTabVisible } from '../../hooks/use-tab-visible.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
@@ -24,6 +25,7 @@ import {
   WIDE_TABLE_MIN_WIDTH,
 } from '../../lib/seat-layout.ts'
 import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts'
+import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
 import { missingVoterCount, TABLE_MOOD, tableMoodOf } from '../../lib/table-mood.ts'
 import { Button } from '../ui/button.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
@@ -344,6 +346,12 @@ export function RoomTable({
   const extremesVisible = revealed && !consensus ? extremes : null
   const copy = useCopy()
   const arrivals = useArrivals(view.participants, view.viewerId)
+  const { play } = useSound()
+  const playRef = useRef(play)
+  playRef.current = play
+  useEffect(() => {
+    if (arrivals.size > 0) playRef.current(SOUND_CUE.arrival)
+  }, [arrivals])
   const seatedIds = useMemo(
     () => new Set(view.participants.map((participant) => participant.id)),
     [view.participants],
