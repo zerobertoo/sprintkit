@@ -38,6 +38,7 @@ export interface Participant {
 // Kept when a group's turn is revealed, so the table can show every group's result side by side.
 export interface StoredGroupResult {
   results: RoundResults
+  // Null when the votes had no numeric median (only coffee or non-numeric cards); it makes the total unavailable.
   value: string | null
 }
 

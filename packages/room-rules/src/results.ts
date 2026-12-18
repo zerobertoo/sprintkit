@@ -41,8 +41,8 @@ export function groupValueOf(cards: readonly string[], results: RoundResults): s
 
 export function sumGroupValues(values: (string | null)[]): number | null {
   if (values.length === 0) return null
-  const numbers = values.map((value) => (value === null ? null : cardNumericValue(value)))
-  return numbers.some((value) => value === null) ? null : sum(numbers as number[])
+  const numbers = values.flatMap((value) => (value === null ? [] : (cardNumericValue(value) ?? [])))
+  return numbers.length === values.length ? sum(numbers) : null
 }
 
 function sum(values: number[]): number {

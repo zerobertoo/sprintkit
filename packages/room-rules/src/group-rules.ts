@@ -1,4 +1,10 @@
-import { ERROR_CODE, MAX_GROUPS, PHASE, type RoomGroup } from '@sprintkit/shared'
+import {
+  ERROR_CODE,
+  MAX_GROUP_NAME_LENGTH,
+  MAX_GROUPS,
+  PHASE,
+  type RoomGroup,
+} from '@sprintkit/shared'
 import { isPokerRoom, type PokerRoom, type Room, type RuleResult } from './types.ts'
 
 export interface GroupEntry {
@@ -7,7 +13,7 @@ export interface GroupEntry {
 }
 
 // Lives here, not in room-rules.ts, which imports it: the other direction would be an import cycle.
-export function startVotingRound<Room extends PokerRoom>(room: Room): Room {
+export function startVotingRound<Kind extends PokerRoom>(room: Kind): Kind {
   const participants = Object.fromEntries(
     Object.entries(room.participants).map(([id, participant]) => [
       id,
@@ -23,6 +29,21 @@ export function startVotingRound<Room extends PokerRoom>(room: Room): Room {
     timer: null,
     round: room.round + 1,
   }
+}
+
+const MAX_ID_ATTEMPTS = 8
+
+// A generated id must not reuse one the room already has or one handed out earlier in this call.
+function freshGroupId(
+  newGroupId: () => string,
+  existingIds: ReadonlySet<string>,
+  seenIds: ReadonlySet<string>,
+): string | null {
+  for (let attempt = 0; attempt < MAX_ID_ATTEMPTS; attempt++) {
+    const id = newGroupId()
+    if (!existingIds.has(id) && !seenIds.has(id)) return id
+  }
+  return null
 }
 
 export function setGroups<Kind extends Room>(
@@ -42,14 +63,16 @@ export function setGroups<Kind extends Room>(
   for (const entry of entries) {
     const name = entry.name.trim()
     const nameKey = name.toLowerCase()
-    if (name === '' || seenNames.has(nameKey))
+    if (name === '' || name.length > MAX_GROUP_NAME_LENGTH || seenNames.has(nameKey))
       return { ok: false, error: ERROR_CODE.invalidPayload }
     if (entry.id !== null && (!existingIds.has(entry.id) || seenIds.has(entry.id))) {
       return { ok: false, error: ERROR_CODE.invalidPayload }
     }
     seenNames.add(nameKey)
-    if (entry.id !== null) seenIds.add(entry.id)
-    groups.push({ id: entry.id ?? newGroupId(), name })
+    const id = entry.id ?? freshGroupId(newGroupId, existingIds, seenIds)
+    if (id === null) return { ok: false, error: ERROR_CODE.invalidPayload }
+    seenIds.add(id)
+    groups.push({ id, name })
   }
 
   const keptIds = new Set(groups.map(({ id }) => id))
