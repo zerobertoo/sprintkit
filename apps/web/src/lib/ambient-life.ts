@@ -9,7 +9,6 @@ interface AmbientInput {
   tabVisible: boolean
 }
 
-/** Ambient motion runs only in full mode, on a small table and in a visible tab. */
 export function isAmbientActive({ level, seatCount, tabVisible }: AmbientInput): boolean {
   return level === 'full' && seatCount <= MAX_AMBIENT_SEATS && tabVisible
 }

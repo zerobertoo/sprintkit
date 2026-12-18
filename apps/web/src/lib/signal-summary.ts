@@ -13,7 +13,6 @@ export function summarizeSignals(
   return counts
 }
 
-/** Linha única para o centro da mesa; null quando ninguém sinalizou. */
 export function signalSummaryText(counts: SignalCounts, copy: Copy): string | null {
   const parts = SIGNAL_KINDS.filter((kind) => counts[kind] > 0).map((kind) =>
     copy.signals.summary[kind](counts[kind]),

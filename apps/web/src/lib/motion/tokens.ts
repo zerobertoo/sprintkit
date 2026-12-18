@@ -3,9 +3,7 @@ export const MOTION = {
   duration: {
     fade: 0.2,
     pop: 0.3,
-    // A reaction bubble rising from a seat.
     rise: 1.6,
-    // One breath of the ambient life.
     drift: 4,
   },
   spring: {

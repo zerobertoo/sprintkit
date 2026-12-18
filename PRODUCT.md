@@ -59,4 +59,4 @@ Voice: direct and light. Personality only at key moments (consensus, divergence)
 
 ## Accessibility & Inclusion
 
-Must work well with the keyboard and on phones (PRD). Respect `prefers-reduced-motion`. Vote and connection state cannot rely on color alone.
+Must work well with the keyboard and on phones (PRD). The table is lively on purpose (reactions, signals such as "I want to talk", arrivals), because a remote team has little contact; the facilitator can turn reactions off. Motion has two levels, full and calm; calm starts when the system asks for reduced motion and anyone can switch. Vote and connection state cannot rely on color alone.
