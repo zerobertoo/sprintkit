@@ -8,8 +8,7 @@ export interface SongRotation {
 export type RotationError = 'EMPTY_ROSTER' | 'UNKNOWN_NAME' | 'DUPLICATE_NAME' | 'INVALID_NAME'
 
 export type RotationResult =
-  | { ok: true; rotation: SongRotation; chooser: string }
-  | { ok: false; error: RotationError }
+  { ok: true; rotation: SongRotation; chooser: string } | { ok: false; error: RotationError }
 
 export const MAX_ROSTER_SIZE = 50
 export const MAX_ROSTER_NAME_LENGTH = 40

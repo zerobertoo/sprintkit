@@ -54,8 +54,7 @@ function joinRefusalOf(error: ErrorCode): JoinRefusal | undefined {
 }
 
 export type CreateRoomResult =
-  | { ok: true; roomId: string }
-  | { ok: false; error: ErrorCode | 'NETWORK' }
+  { ok: true; roomId: string } | { ok: false; error: ErrorCode | 'NETWORK' }
 
 interface RoomStore {
   status: RoomStatus
