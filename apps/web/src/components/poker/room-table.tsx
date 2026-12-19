@@ -445,9 +445,12 @@ export function RoomTable({
   const ringClasses = consensus && revealed ? 'outline-2 outline-offset-4 outline-primary' : ''
 
   const sides = seatsBySide(viewerFirst.length)
+  // Alone, the top row is already reserved (holding a ghost seat): the table must not drop when the second person sits there.
+  const reservesTopRow = viewerFirst.length === 1
+  const sidesForFit = reservesTopRow ? seatsBySide(2) : sides
   const fitsAroundTable =
     !narrow &&
-    tableFitsViewportHeight(sides, viewportHeight, view.groups.length > 0) &&
+    tableFitsViewportHeight(sidesForFit, viewportHeight, view.groups.length > 0) &&
     viewerFirst.length <= MAX_SEATS_AROUND_TABLE_ON_DESKTOP &&
     (layoutWidth === null || requiredTableLayoutWidth(sides, compact) <= layoutWidth)
   const wideTable =
@@ -550,10 +553,20 @@ export function RoomTable({
           }`}
         >
           <FeltDust mood={mood} active={dustOn} />
-          {showGhostSeats && <GhostSeats />}
           {center}
         </div>
-        {renderSide('top', 'col-start-2 row-start-1 items-end justify-evenly')}
+        {reservesTopRow ? (
+          <div
+            aria-hidden="true"
+            className={`col-start-2 row-start-1 grid place-items-center ${view.groups.length > 0 ? 'h-[6.25rem]' : 'h-[5.125rem]'}`}
+          >
+            {showGhostSeats && (
+              <span className="ambient-breathe size-8 rounded-full border-2 border-dashed border-current text-muted-foreground opacity-40" />
+            )}
+          </div>
+        ) : (
+          renderSide('top', 'col-start-2 row-start-1 items-end justify-evenly')
+        )}
         {renderSide('left', 'col-start-1 row-start-2 flex-col items-end justify-center')}
         {renderSide('right', 'col-start-3 row-start-2 flex-col items-start justify-center')}
         {renderSide('bottom', 'col-start-2 row-start-3 items-start justify-evenly')}
