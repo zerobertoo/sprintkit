@@ -7,6 +7,7 @@ import {
   createConfettiInstance,
   readColorTokens,
 } from '../lib/effects/confetti-canvas.ts'
+import { confettiParticleCount, isSoftwareRendering } from '../lib/effects/render-capability.ts'
 
 const CONSENSUS_DELAY_MS = 650
 const CONFETTI_CLEANUP_MS = 6000
@@ -19,7 +20,7 @@ interface RunningConfetti {
 
 function fireConsensus(confetti: Confetti): void {
   void confetti({
-    particleCount: 90,
+    particleCount: confettiParticleCount(90, isSoftwareRendering()),
     spread: 75,
     origin: { x: 0.43, y: 0.47 },
     colors: readColorTokens(),
@@ -28,7 +29,7 @@ function fireConsensus(confetti: Confetti): void {
 
 function fireUnanimous(confetti: Confetti): void {
   void confetti({
-    particleCount: 70,
+    particleCount: confettiParticleCount(70, isSoftwareRendering()),
     spread: 70,
     origin: { x: 0.5, y: 0.5 },
     colors: readColorTokens(),

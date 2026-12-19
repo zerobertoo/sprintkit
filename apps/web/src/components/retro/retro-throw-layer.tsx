@@ -2,6 +2,7 @@ import type { RetroThrowKind, RetroThrownEvent } from '@sprintkit/shared'
 import { motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { confettiParticleCount, isSoftwareRendering } from '../../lib/effects/render-capability.ts'
 import {
   showsThrows,
   THROW_PLAYBACK,
@@ -30,7 +31,7 @@ function burst(kind: RetroThrowKind, x: number, y: number): void {
   if (!shape) return
   void import('canvas-confetti').then(({ default: confetti }) => {
     void confetti({
-      particleCount: shape.particleCount,
+      particleCount: confettiParticleCount(shape.particleCount, isSoftwareRendering()),
       spread: shape.spread,
       startVelocity: shape.startVelocity,
       scalar: shape.scalar,

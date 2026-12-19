@@ -12,6 +12,7 @@ import { useSound } from '../../hooks/use-sound.ts'
 import { useTabVisible } from '../../hooks/use-tab-visible.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
+import { isSoftwareRendering } from '../../lib/effects/render-capability.ts'
 import { groupBadgeOf } from '../../lib/group-palette.ts'
 import { isParticipantInTurn } from '../../lib/group-turn.ts'
 import { tableHintOf } from '../../lib/mood-hint.ts'
@@ -380,7 +381,8 @@ export function RoomTable({
   const moodAnnouncement = useMoodAnnouncement(mood, moodHint, view.activeGroupId)
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const trippedEffects = useEffectsStore((state) => state.trippedEffects)
-  const dustOn = ambient && !trippedEffects[EFFECT_KIND.dust]
+  const [softwareRendering] = useState(isSoftwareRendering)
+  const dustOn = ambient && !trippedEffects[EFFECT_KIND.dust] && !softwareRendering
   const reactions = useReactionBubbles()
   const reactorName = view.participants.find(
     ({ id }) => id === reactions.latest?.participantId,
