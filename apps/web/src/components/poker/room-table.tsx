@@ -381,7 +381,8 @@ export function RoomTable({
   const moodAnnouncement = useMoodAnnouncement(mood, moodHint, view.activeGroupId)
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const trippedEffects = useEffectsStore((state) => state.trippedEffects)
-  const dustOn = ambient && !trippedEffects[EFFECT_KIND.dust] && !isSoftwareRendering()
+  const [softwareRendering] = useState(isSoftwareRendering)
+  const dustOn = ambient && !trippedEffects[EFFECT_KIND.dust] && !softwareRendering
   const reactions = useReactionBubbles()
   const reactorName = view.participants.find(
     ({ id }) => id === reactions.latest?.participantId,

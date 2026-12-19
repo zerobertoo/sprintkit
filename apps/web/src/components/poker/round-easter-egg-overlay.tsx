@@ -3,6 +3,7 @@ import { AnimatePresence, motion, type TargetAndTransition } from 'motion/react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { EASTER_EGG_VISIBLE_MS, easterEggDelayMs } from '../../lib/easter-egg-timing.ts'
+import { isSoftwareRendering } from '../../lib/effects/render-capability.ts'
 import { type CardTone, PlayingCard } from './playing-card.tsx'
 
 const RAINING_CARDS = 18
@@ -222,6 +223,7 @@ export function RoundEasterEggOverlay({
   reducedMotion,
 }: RoundEasterEggOverlayProps) {
   const [playing, setPlaying] = useState<PlayingEasterEgg | null>(null)
+  const [softwareRendering] = useState(isSoftwareRendering)
   const [playedRound, setPlayedRound] = useState<number | null>(null)
 
   useEffect(() => {
@@ -262,7 +264,7 @@ export function RoundEasterEggOverlay({
         <motion.div
           key={`${round}-${playing.kind}`}
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden"
+          className={`pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden ${softwareRendering ? '' : 'backdrop-blur-[2px]'}`}
           style={{ background: 'color-mix(in srgb, var(--background) 78%, transparent)' }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

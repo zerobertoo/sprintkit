@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   CONFETTI_PARTICLE_SHARE_IN_SOFTWARE,
   confettiParticleCount,
+  isSoftwareReading,
   isSoftwareRenderer,
+  RENDERER_READING,
 } from './render-capability.ts'
 
 describe('isSoftwareRenderer', () => {
@@ -39,5 +41,22 @@ describe('confettiParticleCount', () => {
       Math.round(70 * CONFETTI_PARTICLE_SHARE_IN_SOFTWARE),
     )
     expect(confettiParticleCount(70, true)).toBeLessThan(70)
+  })
+})
+
+describe('isSoftwareReading', () => {
+  it('counts a browser with no WebGL at all as software rendering', () => {
+    expect(isSoftwareReading({ kind: RENDERER_READING.noWebgl })).toBe(true)
+  })
+
+  it('judges a read renderer by its name', () => {
+    expect(
+      isSoftwareReading({
+        kind: RENDERER_READING.renderer,
+        name: 'llvmpipe (LLVM 15.0.7, 256 bits)',
+      }),
+    ).toBe(true)
+    expect(isSoftwareReading({ kind: RENDERER_READING.renderer, name: 'Apple M2' })).toBe(false)
+    expect(isSoftwareReading({ kind: RENDERER_READING.renderer, name: null })).toBe(false)
   })
 })

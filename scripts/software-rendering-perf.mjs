@@ -1,5 +1,5 @@
 // Measures frame pacing while a unanimous round is revealed (flip stagger, scene overlay, confetti).
-// Usage: node e2e/software-rendering-perf.mjs <baseUrl> [gpu|software] [guestCount]
+// Usage: node scripts/software-rendering-perf.mjs <baseUrl> [gpu|software] [guestCount]
 import { chromium } from 'playwright'
 
 const baseUrl = process.argv[2] ?? 'http://127.0.0.1:3000'
@@ -7,9 +7,11 @@ const mode = process.argv[3] ?? 'software'
 const guestCount = Number(process.argv[4] ?? 4)
 const args = mode === 'software' ? ['--disable-gpu', '--disable-gpu-compositing'] : []
 
-const browser = await chromium.launch({ args })
-const guestBrowser = await chromium.launch()
+let browser
+let guestBrowser
 try {
+  browser = await chromium.launch({ args })
+  guestBrowser = await chromium.launch()
   const host = await (
     await browser.newContext({
       locale: 'en-US',
@@ -130,6 +132,6 @@ try {
   })
   console.log(JSON.stringify({ mode, guestCount, renderer, ...report }))
 } finally {
-  await browser.close()
-  await guestBrowser.close()
+  await browser?.close()
+  await guestBrowser?.close()
 }
