@@ -1,10 +1,14 @@
 import {
+  type ClosedCardView,
+  COFFEE_CARD,
   ERROR_CODE,
   MAX_GROUP_NAME_LENGTH,
   MAX_GROUPS,
+  MAX_HISTORY_ENTRIES,
   PHASE,
   type RoomGroup,
 } from '@sprintkit/shared'
+import { effectiveGroupValue, sumGroupValues } from './results.ts'
 import { isPokerRoom, type PokerRoom, type Room, type RuleResult } from './types.ts'
 
 export interface GroupEntry {
@@ -151,9 +155,60 @@ export function setTotalEnabled<Kind extends Room>(
   return { ok: true, value: { ...room, totalEnabled: enabled } as Kind }
 }
 
-export function startNewCard<Kind extends Room>(room: Kind, actorId: string): RuleResult<Kind> {
+export function setGroupFinal<Kind extends Room>(
+  room: Kind,
+  actorId: string,
+  groupId: string,
+  card: string,
+): RuleResult<Kind> {
   if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
   if (actorId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
-  const value = startVotingRound({ ...room, groupResults: {}, activeGroupId: null })
+  const stored = room.groupResults[groupId]
+  if (!stored || !room.cards.includes(card) || card === COFFEE_CARD) {
+    return { ok: false, error: ERROR_CODE.invalidPayload }
+  }
+  if (groupId === room.activeGroupId && room.phase !== PHASE.revealed) {
+    return { ok: false, error: ERROR_CODE.invalidPhase }
+  }
+  const groupResults = { ...room.groupResults, [groupId]: { ...stored, final: card } }
+  return { ok: true, value: { ...room, groupResults } as Kind }
+}
+
+// The view hides the result of the group in turn until it is revealed, so the history must not record it either.
+function shownResultOf(room: PokerRoom, groupId: string) {
+  const hidden = groupId === room.activeGroupId && room.phase !== PHASE.revealed
+  return hidden ? undefined : room.groupResults[groupId]
+}
+
+function closedCardOf(room: PokerRoom, id: string): ClosedCardView | null {
+  if (room.groups.every(({ id: groupId }) => !shownResultOf(room, groupId))) return null
+  const entries = room.groups.map(({ id: groupId, name }) => {
+    const stored = shownResultOf(room, groupId)
+    return {
+      groupName: name,
+      value: stored ? effectiveGroupValue(stored) : null,
+      confirmed: stored?.final != null,
+    }
+  })
+  const total = room.totalEnabled ? sumGroupValues(entries.map(({ value }) => value)) : null
+  return { id, cardNote: room.cardNote, entries, total }
+}
+
+export function startNewCard<Kind extends Room>(
+  room: Kind,
+  actorId: string,
+  newCardId: () => string,
+): RuleResult<Kind> {
+  if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
+  if (actorId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
+  const closed = closedCardOf(room, newCardId())
+  const history = closed ? [...room.history, closed].slice(-MAX_HISTORY_ENTRIES) : room.history
+  const value = startVotingRound({
+    ...room,
+    groupResults: {},
+    activeGroupId: null,
+    cardNote: null,
+    history,
+  })
   return { ok: true, value: value as Kind }
 }

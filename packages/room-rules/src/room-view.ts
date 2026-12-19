@@ -11,7 +11,7 @@ import {
   type RoomView,
   type TimerView,
 } from '@sprintkit/shared'
-import { calculateResults, sumGroupValues } from './results.ts'
+import { calculateResults, effectiveGroupValue, sumGroupValues } from './results.ts'
 import {
   isPokerRoom,
   type PokerRoom,
@@ -47,7 +47,15 @@ function shownGroupResultsOf(room: PokerRoom, revealed: boolean): GroupResultVie
   return room.groups.flatMap(({ id }) => {
     const stored = room.groupResults[id]
     if (!stored || (id === room.activeGroupId && !revealed)) return []
-    return [{ groupId: id, results: stored.results, value: stored.value }]
+    return [
+      {
+        groupId: id,
+        results: stored.results,
+        proposal: stored.value,
+        final: stored.final,
+        value: effectiveGroupValue(stored),
+      },
+    ]
   })
 }
 
@@ -89,6 +97,7 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
     groupResults,
     totalEnabled: room.totalEnabled,
     groupTotal: groupTotalOf(room, groupResults),
+    history: room.history,
   }
 
   if (room.phase === PHASE.voting) return { ...base, phase: PHASE.voting }

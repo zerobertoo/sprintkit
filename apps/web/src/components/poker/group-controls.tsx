@@ -8,6 +8,7 @@ import { ShortcutKey } from '../ui/shortcut-key.tsx'
 import { GroupChoiceList } from './group-choice-list.tsx'
 import { GroupPopover } from './group-popover.tsx'
 import { GROUPS_EDITOR_TRIGGER_ID, GroupsEditor } from './groups-editor.tsx'
+import { HistoryPanel } from './history-panel.tsx'
 
 const VOTE_AGAIN_BUTTON_ID = 'vote-again-button'
 
@@ -230,6 +231,7 @@ export function GroupControls({
       className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1"
     >
       <GroupPicker view={view} onPick={onPickOwnGroup} />
+      <HistoryPanel history={view.history} />
       {isFacilitator && (
         <>
           <GroupsEditor view={view} onSave={onSetGroups} />
@@ -247,7 +249,10 @@ export function GroupControls({
               <ShortcutKey>N</ShortcutKey>
             </span>
           </Button>
-          <NewCardButton needsConfirmation={hasKeptResults(view)} onConfirm={onNewCard} />
+          <NewCardButton
+            needsConfirmation={hasKeptResults(view) || view.cardNote !== null}
+            onConfirm={onNewCard}
+          />
           {deckIsNumeric(view.cards) && (
             <TotalSwitch enabled={view.totalEnabled} onChange={onSetTotalEnabled} />
           )}

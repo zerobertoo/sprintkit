@@ -1,5 +1,6 @@
 export const SOUND_CUE = {
   signalRaised: 'signalRaised',
+  gavelThud: 'gavelThud',
   arrival: 'arrival',
   vote: 'vote',
   reveal: 'reveal',
@@ -39,6 +40,11 @@ export const SOUND_CUE_DEFINITIONS: Record<SoundCue, CueDefinition> = {
     notes: [note(880, 0, 0.1, 0.09, 'triangle'), note(1046.5, 0.09, 0.16, 0.09, 'triangle')],
     silencedByCalm: true,
     minGapMs: 400,
+  },
+  gavelThud: {
+    notes: [note(110, 0, 0.14, 0.11), note(72, 0.03, 0.22, 0.11)],
+    silencedByCalm: true,
+    minGapMs: 300,
   },
   arrival: {
     notes: [note(392, 0, 0.16, 0.08), note(523.25, 0.12, 0.22, 0.08)],

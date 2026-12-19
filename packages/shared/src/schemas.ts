@@ -178,6 +178,11 @@ export const setGroupTurnPayloadSchema = z.object({ groupId: groupIdSchema.nulla
 
 export const setTotalEnabledPayloadSchema = z.object({ enabled: z.boolean() })
 
+export const setGroupFinalPayloadSchema = z.object({
+  groupId: groupIdSchema,
+  card: z.string().min(1).max(MAX_CARD_LENGTH),
+})
+
 // Text may be empty or blank (that clears the draft), so it is not trimmed or required here.
 export const updateRetroDraftPayloadSchema = z.object({
   column: retroCardIdSchema,
@@ -274,6 +279,7 @@ export type SetGroupsPayload = z.infer<typeof setGroupsPayloadSchema>
 export type SetParticipantGroupPayload = z.infer<typeof setParticipantGroupPayloadSchema>
 export type SetGroupTurnPayload = z.infer<typeof setGroupTurnPayloadSchema>
 export type SetTotalEnabledPayload = z.infer<typeof setTotalEnabledPayloadSchema>
+export type SetGroupFinalPayload = z.infer<typeof setGroupFinalPayloadSchema>
 export type SetCardNotePayload = z.infer<typeof setCardNotePayloadSchema>
 export type SetReactionsEnabledPayload = z.infer<typeof setReactionsEnabledPayloadSchema>
 export type SetRetroCardVisibilityPayload = z.infer<typeof setRetroCardVisibilityPayloadSchema>

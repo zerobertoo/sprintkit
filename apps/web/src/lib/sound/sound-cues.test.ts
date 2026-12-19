@@ -40,6 +40,7 @@ describe('sound cue registry', () => {
     expect(Object.keys(SOUND_CUE_DEFINITIONS).sort()).toEqual(
       [
         SOUND_CUE.signalRaised,
+        SOUND_CUE.gavelThud,
         SOUND_CUE.arrival,
         SOUND_CUE.vote,
         SOUND_CUE.reveal,
@@ -48,6 +49,14 @@ describe('sound cue registry', () => {
         SOUND_CUE.timerEnd,
       ].sort(),
     )
+  })
+})
+
+describe('gavel thud', () => {
+  it('is decoration: calm silences it and mute too', () => {
+    expect(isCueAudible(SOUND_CUE.gavelThud, { muted: false, calm: true })).toBe(false)
+    expect(isCueAudible(SOUND_CUE.gavelThud, { muted: true, calm: false })).toBe(false)
+    expect(isCueAudible(SOUND_CUE.gavelThud, { muted: false, calm: false })).toBe(true)
   })
 })
 

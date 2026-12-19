@@ -1,6 +1,6 @@
 import { hasPhase, PHASE } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
-import { openGroupTurn, setTotalEnabled } from './group-rules.ts'
+import { openGroupTurn, setGroupFinal, setTotalEnabled, startNewCard } from './group-rules.ts'
 import {
   addParticipant,
   buildGroupRoomWithIds,
@@ -8,7 +8,7 @@ import {
   expectOk,
   NO_REVEAL_HOLD,
 } from './room-fixtures.ts'
-import { castVote, revealRound, startTimer } from './room-rules.ts'
+import { castVote, resetRound, revealRound, startTimer } from './room-rules.ts'
 import { toRoomView } from './room-view.ts'
 import type { PokerRoom } from './types.ts'
 
@@ -115,6 +115,54 @@ function revealGroup(room: PokerRoom, groupId: string, voterId: string, card: st
 function bothGroupsRevealed(): PokerRoom {
   return revealGroup(revealGroup(buildGroupRoomWithIds(), 'g1', 'p2', '5'), 'g2', 'p3', '3')
 }
+
+describe('toRoomView with finals and history', () => {
+  it('shows proposal, final and the effective value of a kept group', () => {
+    const room = expectOk(setGroupFinal(bothGroupsRevealed(), 'p1', 'g1', '8'))
+    const view = toRoomView(room, 'p1', 5000)
+    expect(
+      view.groupResults.map(({ groupId, proposal, final, value }) => ({
+        groupId,
+        proposal,
+        final,
+        value,
+      })),
+    ).toEqual([
+      { groupId: 'g1', proposal: '5', final: '8', value: '8' },
+      { groupId: 'g2', proposal: '3', final: null, value: '3' },
+    ])
+    expect(view.groupTotal).toBe(11)
+  })
+
+  it('hides the group in turn result and its final outside the revealed phase', () => {
+    let room = expectOk(
+      setGroupFinal(revealGroup(buildGroupRoomWithIds(), 'g1', 'p2', '5'), 'p1', 'g1', '8'),
+    )
+    room = expectOk(resetRound(room, 'p1'))
+    const voting = toRoomView(room, 'p1', 5000)
+    expect(voting.groupResults).toEqual([])
+    expect(JSON.stringify(voting)).not.toContain('"final":"8"')
+    const held = toRoomView({ ...room, phase: PHASE.revealed, revealsAt: 9000 }, 'p1', 5000)
+    expect(held.groupResults).toEqual([])
+  })
+
+  it('puts the history in every viewer view, oldest first', () => {
+    let room = expectOk(setGroupFinal(bothGroupsRevealed(), 'p1', 'g1', '8'))
+    room = expectOk(startNewCard(room, 'p1', () => 'card-1'))
+    for (const viewerId of ['p1', 'p2', 'p3']) {
+      const view = toRoomView(room, viewerId, 5000)
+      expect(view.history.map(({ id }) => id)).toEqual(['card-1'])
+      expect(view.history[0]?.entries).toEqual([
+        { groupName: 'Dev', value: '8', confirmed: true },
+        { groupName: 'QA', value: '3', confirmed: false },
+      ])
+    }
+  })
+
+  it('has an empty history in a plain room', () => {
+    expect(toRoomView(buildRoom(), 'p1', 5000).history).toEqual([])
+  })
+})
 
 describe('toRoomView with groups', () => {
   it('lists the kept results in group order, the one in turn included once revealed', () => {

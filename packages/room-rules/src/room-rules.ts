@@ -72,6 +72,7 @@ export function createRoom(input: CreateRoomInput): PokerRoom {
     groups: [],
     activeGroupId: null,
     groupResults: {},
+    history: [],
     totalEnabled: true,
     locked: false,
     bannedTokens: [],
@@ -208,7 +209,7 @@ export function revealRound<Kind extends Room>(
   if (room.activeGroupId === null) return { ok: false, error: ERROR_CODE.invalidPhase }
 
   const results = calculateResults(room.cards, room.votes)
-  const groupResult = { results, value: groupValueOf(room.cards, results) }
+  const groupResult = { results, value: groupValueOf(room.cards, results), final: null }
   const groupResults = { ...room.groupResults, [room.activeGroupId]: groupResult }
   return { ok: true, value: { ...revealed, groupResults } }
 }

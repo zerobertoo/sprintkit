@@ -17,6 +17,7 @@ export const MAX_CARD_NOTE_URL_LENGTH = 2048
 export const MAX_CARD_NOTE_LABEL_LENGTH = 60
 export const MAX_GROUPS = 8
 export const MAX_GROUP_NAME_LENGTH = 20
+export const MAX_HISTORY_ENTRIES = 50
 export const MIN_TIMER_SECONDS = 10
 export const MAX_TIMER_SECONDS = 30 * 60
 // Offered as one-tap choices; any value between the limits is accepted.

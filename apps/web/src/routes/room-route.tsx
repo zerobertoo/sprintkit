@@ -149,6 +149,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const setParticipantGroup = useRoomStore((state) => state.setParticipantGroup)
   const setGroupTurn = useRoomStore((state) => state.setGroupTurn)
   const setTotalEnabled = useRoomStore((state) => state.setTotalEnabled)
+  const setGroupFinal = useRoomStore((state) => state.setGroupFinal)
   const startNextCard = useRoomStore((state) => state.startNextCard)
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const presence = usePresenceAnnouncement(view.participants, view.viewerId, ARRIVAL_PRESENCE_KINDS)
@@ -247,7 +248,11 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
               void setParticipantGroup(groupId, participantId)
             }
           />
-          <GroupResults view={view} />
+          <GroupResults
+            view={view}
+            isFacilitator={isFacilitator}
+            onSetFinal={(groupId, card) => void setGroupFinal(groupId, card)}
+          />
           <ResultsPanel view={revealedView} revealed={revealed} />
         </div>
         <DeckStrip

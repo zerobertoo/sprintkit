@@ -1,4 +1,5 @@
 import { COFFEE_CARD, cardNumericValue, type RoundResults } from '@sprintkit/shared'
+import type { StoredGroupResult } from './types.ts'
 
 export function calculateResults(
   cards: readonly string[],
@@ -37,6 +38,10 @@ export function groupValueOf(cards: readonly string[], results: RoundResults): s
   const match =
     numericCards.find(({ value }) => value >= medianValue) ?? numericCards[numericCards.length - 1]
   return match?.card ?? null
+}
+
+export function effectiveGroupValue(stored: StoredGroupResult): string | null {
+  return stored.final ?? stored.value
 }
 
 export function sumGroupValues(values: (string | null)[]): number | null {

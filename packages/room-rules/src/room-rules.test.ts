@@ -251,7 +251,7 @@ describe('revealRound with groups', () => {
     room = expectOk(revealRound(room, 'p1', { now: 5000, holdMs: 2400 }))
     expect(room).toMatchObject({ phase: PHASE.revealed, revealsAt: 7400 })
     expect(room.groupResults).toEqual({
-      g1: { results: calculateResults(room.cards, { p2: '5' }), value: '5' },
+      g1: { results: calculateResults(room.cards, { p2: '5' }), value: '5', final: null },
     })
 
     room = expectOk(openGroupTurn(room, 'p1', 'g2'))

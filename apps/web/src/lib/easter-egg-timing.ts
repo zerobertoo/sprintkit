@@ -10,7 +10,7 @@ export function easterEggDelayMs(seatCount: number): number {
 }
 
 export const EASTER_EGG_VISIBLE_MS: Record<RoundEasterEgg, number> = {
-  [ROUND_EASTER_EGG.unanimous]: 1800,
+  [ROUND_EASTER_EGG.unanimous]: 3400,
   [ROUND_EASTER_EGG.nobodyKnows]: 3400,
 }
 

@@ -77,7 +77,26 @@ export interface GroupResultView {
   groupId: string
   results: RoundResults
   // The group's median rounded up to a card of the deck; null when the deck is not numeric or no numeric vote was cast.
+  proposal: string | null
+  // The card the facilitator confirmed for the group; null until then.
+  final: string | null
+  // What the total sums: the final when confirmed, else the proposal.
   value: string | null
+}
+
+export interface ClosedCardEntry {
+  groupName: string
+  // The final when confirmed, else the proposal; null when the group had no result or no numeric median.
+  value: string | null
+  confirmed: boolean
+}
+
+// A snapshot taken by "New card": later renames or removals of groups never change it.
+export interface ClosedCardView {
+  id: string
+  cardNote: CardNote | null
+  entries: ClosedCardEntry[]
+  total: number | null
 }
 
 // The client counts down to endsAt, correcting its own clock with the difference to serverNow.
@@ -112,6 +131,8 @@ interface PokerRoomViewBase extends RoomViewCommon {
   totalEnabled: boolean
   // Non-null only when the total is on, the deck is numeric and every group (at least one) has a numeric value.
   groupTotal: number | null
+  // Closed cards of this room, oldest first.
+  history: ClosedCardView[]
 }
 
 export interface VotingRoomView extends PokerRoomViewBase {
