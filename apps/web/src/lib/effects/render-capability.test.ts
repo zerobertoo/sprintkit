@@ -45,8 +45,8 @@ describe('confettiParticleCount', () => {
 })
 
 describe('isSoftwareReading', () => {
-  it('counts a browser with no WebGL at all as software rendering', () => {
-    expect(isSoftwareReading({ kind: RENDERER_READING.noWebgl })).toBe(true)
+  it('does not take a missing WebGL context for software rendering', () => {
+    expect(isSoftwareReading({ kind: RENDERER_READING.noWebgl })).toBe(false)
   })
 
   it('judges a read renderer by its name', () => {

@@ -12,9 +12,10 @@ export function isSoftwareRenderer(renderer: string | null): boolean {
   return renderer !== null && SOFTWARE_RENDERER_PATTERN.test(renderer)
 }
 
-// No WebGL at all (the usual case with acceleration off) also means CPU-only compositing.
+// A missing context says nothing about the GPU (privacy settings, blocklists and context limits all cause it),
+// so only a renderer name can flag software rendering; felt dust still has its own frame budget as a safety net.
 export function isSoftwareReading(reading: RendererReading): boolean {
-  return reading.kind === RENDERER_READING.noWebgl || isSoftwareRenderer(reading.name)
+  return reading.kind === RENDERER_READING.renderer && isSoftwareRenderer(reading.name)
 }
 
 export function confettiParticleCount(particleCount: number, software: boolean): number {
