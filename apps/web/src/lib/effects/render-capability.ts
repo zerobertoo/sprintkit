@@ -12,10 +12,8 @@ export function confettiParticleCount(particleCount: number, software: boolean):
 
 let cachedSoftwareRendering: boolean | null = null
 
-/**
- * With browser hardware acceleration off, canvas, blur and large shadows are rasterized on the CPU. The renderer
- * string is the only signal available before the first slow frame, and it is read once per page load.
- */
+// With hardware acceleration off, canvas, blur and large shadows run on the CPU; the renderer string is the only
+// signal available before the first slow frame.
 export function isSoftwareRendering(): boolean {
   if (cachedSoftwareRendering !== null) return cachedSoftwareRendering
   cachedSoftwareRendering = isSoftwareRenderer(readRendererName())
