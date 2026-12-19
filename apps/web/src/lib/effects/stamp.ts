@@ -3,8 +3,7 @@ import { cardNumericValue, deckIsNumeric, type PokerRoomView } from '@sprintkit/
 export const STAMP_TARGET = { group: 'group', total: 'total' } as const
 
 export type StampTarget =
-  | { kind: typeof STAMP_TARGET.group; groupId: string }
-  | { kind: typeof STAMP_TARGET.total }
+  { kind: typeof STAMP_TARGET.group; groupId: string } | { kind: typeof STAMP_TARGET.total }
 
 export interface StampSnapshot {
   finals: ReadonlyMap<string, string | null>
