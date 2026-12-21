@@ -5,35 +5,85 @@ import {
   type ReactionKind,
   SIGNAL_KINDS,
   type SignalKind,
+  THROW_KINDS,
+  type ThrowKind,
 } from '@sprintkit/shared'
 import { Hand, MessageCircleQuestion, SmilePlus, Timer } from 'lucide-react'
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
+import { useThrowPlayback } from '../../hooks/use-throw-playback.ts'
+import { isPickedKind } from '../../lib/throws/aiming.ts'
+import { useAimingStore } from '../../stores/aiming-store.ts'
 import { StickerIcon } from '../retro/sticker-icons.tsx'
+import { ThrowIcon } from '../throws/throw-icons.tsx'
 
 const SIGNAL_ICONS = { hand: Hand, context: MessageCircleQuestion, time: Timer } as const
 const NOTICE_MS = 2500
 
 interface ReactionPopoverProps {
   reactionsEnabled: boolean
+  throwsEnabled: boolean
   signal: SignalKind | null
   isFacilitator: boolean
   onReact: (kind: ReactionKind) => Promise<ErrorCode | 'NETWORK' | null>
   onSignal: (signal: SignalKind | null) => void
   onToggleReactions: (enabled: boolean) => void
+  onToggleThrows: (enabled: boolean) => void
+}
+
+function SwitchRow({
+  label,
+  checked,
+  onToggle,
+  className = '',
+}: {
+  label: string
+  checked: boolean
+  onToggle: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={onToggle}
+      className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-[0.8125rem] hover:bg-accent ${className}`}
+    >
+      {label}
+      <span
+        aria-hidden="true"
+        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
+          checked ? 'bg-primary' : 'bg-border'
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 size-4 rounded-full bg-background transition-[left] ${
+            checked ? 'left-[1.125rem]' : 'left-0.5'
+          }`}
+        />
+      </span>
+    </button>
+  )
 }
 
 export function ReactionPopover({
   reactionsEnabled,
+  throwsEnabled,
   signal,
   isFacilitator,
   onReact,
   onSignal,
   onToggleReactions,
+  onToggleThrows,
 }: ReactionPopoverProps) {
   const copy = useCopy()
+  const aiming = useAimingStore((state) => state.aiming)
+  const namedPreference = useAimingStore((state) => state.namedPreference)
+  const dispatch = useAimingStore((state) => state.dispatch)
+  const { muted: throwsMuted, toggleMuted: toggleThrowsMuted } = useThrowPlayback()
   const [open, setOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -106,6 +156,18 @@ export function ReactionPopover({
     else if (error) setNotice(copy.reactions.failed)
   }
 
+  function pickThrow(kind: ThrowKind) {
+    dispatch({ type: 'pick', kind })
+    setOpen(false)
+    // The overlays only exist after the next render; focus the first one so the keyboard can carry on.
+    // preventScroll: a pointer user aiming on a tall page must not see it jump.
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>('[data-aim-target]:not(:disabled)')
+        ?.focus({ preventScroll: true }),
+    )
+  }
+
   const optionClass =
     'flex min-h-11 min-w-11 cursor-pointer items-center rounded-md hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50'
 
@@ -116,6 +178,7 @@ export function ReactionPopover({
         type="button"
         aria-expanded={open}
         aria-haspopup="dialog"
+        data-throw-return-focus=""
         aria-label={copy.reactions.open}
         title={copy.reactions.open}
         onClick={toggle}
@@ -181,28 +244,54 @@ export function ReactionPopover({
                 )
               })}
             </div>
-            {isFacilitator && (
-              <button
-                type="button"
-                role="switch"
-                aria-checked={reactionsEnabled}
-                onClick={() => onToggleReactions(!reactionsEnabled)}
-                className={`${optionClass} mt-2 w-full justify-between gap-2 border-t border-border px-2 text-[0.8125rem]`}
-              >
-                {copy.reactions.switchLabel}
-                <span
-                  aria-hidden="true"
-                  className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
-                    reactionsEnabled ? 'bg-primary' : 'bg-border'
-                  }`}
+            <p className="mt-2 mb-1 text-xs font-medium text-muted-foreground">
+              {copy.throws.title}
+            </p>
+            <div className="flex justify-between">
+              {THROW_KINDS.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  disabled={!throwsEnabled}
+                  aria-pressed={isPickedKind(aiming, kind)}
+                  aria-label={copy.throws.names[kind]}
+                  title={throwsEnabled ? copy.throws.names[kind] : copy.throws.switchedOffReason}
+                  onClick={() => pickThrow(kind)}
+                  className={`${optionClass} justify-center`}
                 >
-                  <span
-                    className={`absolute top-0.5 size-4 rounded-full bg-background transition-[left] ${
-                      reactionsEnabled ? 'left-[1.125rem]' : 'left-0.5'
-                    }`}
-                  />
-                </span>
-              </button>
+                  <ThrowIcon kind={kind} className="size-6" />
+                </button>
+              ))}
+            </div>
+            {!throwsEnabled && (
+              <p className="mt-1 text-xs text-muted-foreground">{copy.throws.switchedOffReason}</p>
+            )}
+            <SwitchRow
+              label={copy.throws.showName}
+              checked={namedPreference}
+              onToggle={() => dispatch({ type: 'toggleNamed' })}
+              className="mt-1"
+            />
+            {throwsEnabled && (
+              <SwitchRow
+                label={copy.throws.showIncoming}
+                checked={!throwsMuted}
+                onToggle={toggleThrowsMuted}
+              />
+            )}
+            {isFacilitator && (
+              <div className="mt-2 border-t border-border">
+                <SwitchRow
+                  label={copy.reactions.switchLabel}
+                  checked={reactionsEnabled}
+                  onToggle={() => onToggleReactions(!reactionsEnabled)}
+                />
+                <SwitchRow
+                  label={copy.throws.switchLabel}
+                  checked={throwsEnabled}
+                  onToggle={() => onToggleThrows(!throwsEnabled)}
+                />
+              </div>
             )}
             <p role="status" className="mt-1 min-h-4 text-xs text-muted-foreground">
               {notice}

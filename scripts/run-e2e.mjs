@@ -35,9 +35,12 @@ const server = spawn(process.execPath, ['apps/server/src/index.ts'], {
 let exitCode = 1
 try {
   await waitForHealth(baseUrl)
-  const test = spawn(process.execPath, ['e2e/two-browsers.mjs', baseUrl], { stdio: 'inherit' })
-  const [code] = await once(test, 'exit')
-  exitCode = code ?? 1
+  exitCode = 0
+  for (const script of ['e2e/two-browsers.mjs', 'e2e/poker-throws.mjs']) {
+    const test = spawn(process.execPath, [script, baseUrl], { stdio: 'inherit' })
+    const [code] = await once(test, 'exit')
+    if (code !== 0) exitCode = code ?? 1
+  }
 } catch (error) {
   console.error(error.message)
 } finally {

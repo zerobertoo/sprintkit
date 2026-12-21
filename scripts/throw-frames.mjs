@@ -16,10 +16,12 @@ const KINDS = [
 ]
 const COMPOSITOR_FRAME_EVENTS = new Set(['DrawFrame', 'DisplayScheduler::DrawAndSwap'])
 
-if (room !== 'retro') {
-  console.error('Only the retro room can be measured until the poker throws exist.')
+if (room !== 'retro' && room !== 'poker') {
+  console.error('The room must be "retro" or "poker".')
   process.exit(2)
 }
+// The server refuses a second throw within this long, so the poker run waits between items.
+const POKER_THROW_COOLDOWN_MS = 2200
 
 function gapsFrom(stamps) {
   const gaps = []
@@ -96,12 +98,19 @@ try {
   })
   guest = await guestContext.newPage()
 
-  // The retro is "coming soon" on the home; ?preview=retro unlocks its button.
-  await host.goto(`${baseUrl}/?preview=retro`)
-  await host.getByLabel('Your name').fill('Ana')
-  await host.getByRole('button', { name: 'Retrospective' }).click()
-  await host.getByRole('button', { name: 'Create a retrospective' }).click()
-  await host.waitForURL(/\/r\//)
+  if (room === 'poker') {
+    await host.goto(baseUrl)
+    await host.getByLabel('Your name').fill('Ana')
+    await host.getByRole('button', { name: 'Create a room' }).click()
+    await host.waitForURL(/\/r\//)
+  } else {
+    // The retro is "coming soon" on the home; ?preview=retro unlocks its button.
+    await host.goto(`${baseUrl}/?preview=retro`)
+    await host.getByLabel('Your name').fill('Ana')
+    await host.getByRole('button', { name: 'Retrospective' }).click()
+    await host.getByRole('button', { name: 'Create a retrospective' }).click()
+    await host.waitForURL(/\/r\//)
+  }
   await guest.goto(host.url())
   await guest.getByLabel('Your name').fill('Bia')
   await guest.getByRole('button', { name: /join/i }).click()
@@ -147,9 +156,16 @@ try {
     })
 
     const { events } = await collectTrace(session, async () => {
-      await host.getByRole('button', { name: /throw/i }).first().click()
-      await host.getByRole('button', { name: itemName }).click()
-      await host.mouse.click(900, 500)
+      if (room === 'poker') {
+        await host.waitForTimeout(POKER_THROW_COOLDOWN_MS)
+        await host.getByRole('button', { name: 'Reactions and signals' }).click()
+        await host.getByRole('button', { name: itemName }).click()
+        await host.getByRole('button', { name: 'Throw at the table' }).first().click()
+      } else {
+        await host.getByRole('button', { name: /throw/i }).first().click()
+        await host.getByRole('button', { name: itemName }).click()
+        await host.mouse.click(900, 500)
+      }
       await guest.waitForTimeout(FLIGHT_WINDOW_MS)
     })
 

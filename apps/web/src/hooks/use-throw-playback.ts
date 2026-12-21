@@ -1,10 +1,6 @@
-import { useCallback, useState } from 'react'
-import {
-  decideThrowPlayback,
-  readThrowMute,
-  type ThrowPlayback,
-  writeThrowMute,
-} from '../lib/throws/motion-preference.ts'
+import { useSyncExternalStore } from 'react'
+import { decideThrowPlayback, type ThrowPlayback } from '../lib/throws/motion-preference.ts'
+import { createThrowMuteStore } from '../lib/throws/mute-store.ts'
 
 function safeStorage(): Storage | null {
   try {
@@ -14,8 +10,14 @@ function safeStorage(): Storage | null {
   }
 }
 
-function systemPrefersReducedMotion(): boolean {
-  return matchMedia('(prefers-reduced-motion: reduce)').matches
+let muteStore: ReturnType<typeof createThrowMuteStore> | null = null
+
+function throwMuteStore() {
+  muteStore ??= createThrowMuteStore({
+    storage: safeStorage(),
+    prefersReducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  })
+  return muteStore
 }
 
 export function useThrowPlayback(options: { calm?: boolean } = {}): {
@@ -23,18 +25,8 @@ export function useThrowPlayback(options: { calm?: boolean } = {}): {
   playback: ThrowPlayback
   toggleMuted: () => void
 } {
-  const [state, setState] = useState(() => {
-    const reduced = systemPrefersReducedMotion()
-    return { reduced, ...readThrowMute(safeStorage(), reduced) }
-  })
-
-  const toggleMuted = useCallback(() => {
-    setState((current) => {
-      const muted = !current.muted
-      writeThrowMute(safeStorage(), muted)
-      return { ...current, muted, unmutedUnderReducedMotion: !muted && current.reduced }
-    })
-  }, [])
+  const store = throwMuteStore()
+  const state = useSyncExternalStore(store.subscribe, store.getSnapshot)
 
   return {
     muted: state.muted,
@@ -44,6 +36,6 @@ export function useThrowPlayback(options: { calm?: boolean } = {}): {
       unmutedUnderReducedMotion: state.unmutedUnderReducedMotion,
       calm: options.calm,
     }),
-    toggleMuted,
+    toggleMuted: store.toggle,
   }
 }

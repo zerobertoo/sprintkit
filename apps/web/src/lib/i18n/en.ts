@@ -236,6 +236,28 @@ export const en = {
     tooFast: 'Slow down a little',
     failed: 'Could not send that. Try again.',
   },
+  throws: {
+    title: 'Throw',
+    names: {
+      'paper-plane': 'Paper plane',
+      'paper-ball': 'Paper ball',
+      tomato: 'Tomato',
+      confetti: 'Confetti',
+    },
+    showName: 'Show my name',
+    showIncoming: 'Show throws from others',
+    switchLabel: 'Allow throws',
+    switchedOffReason: 'The facilitator turned throws off',
+    aimHint: 'Tap the table or a seat. Esc cancels.',
+    aimHintTomato: 'Tomatoes only fly at the table. Tap it. Esc cancels.',
+    cancel: 'Cancel',
+    atTable: 'Throw at the table',
+    atSeat: (name: string) => `Throw at ${name}`,
+    noTomatoAtSeat: (name: string) => `${name}: tomatoes only fly at the table`,
+    toYou: (objectName: string) => `Someone threw this at you: ${objectName}`,
+    tooFast: 'Easy there, wait a moment.',
+    failed: 'The throw did not go through. Try again.',
+  },
   signals: {
     names: {
       hand: 'I want to talk',

@@ -1,7 +1,8 @@
-import { hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
+import { hasPhase, PHASE, type PokerRoomView, THROW_AIM } from '@sprintkit/shared'
 import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAimThrow } from '../../hooks/use-aim-throw.ts'
 import { useArrivals } from '../../hooks/use-arrivals.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useMoodAnnouncement } from '../../hooks/use-mood-announcement.ts'
@@ -30,11 +31,15 @@ import {
 import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts'
 import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
 import { nobodyVotedInTurn, TABLE_MOOD, tableMoodOf, turnVoteCounts } from '../../lib/table-mood.ts'
+import { canLandAt, isAiming } from '../../lib/throws/aiming.ts'
+import { useAimingStore } from '../../stores/aiming-store.ts'
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
 import { Button } from '../ui/button.tsx'
 import { ShortcutKey } from '../ui/shortcut-key.tsx'
+import { AimTargetOverlay } from './aim-target-overlay.tsx'
 import { FeltDust } from './felt-dust.tsx'
 import { GroupsEditor } from './groups-editor.tsx'
+import { PokerThrowLayer } from './poker-throw-layer.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 
@@ -384,6 +389,29 @@ export function RoomTable({
   const [softwareRendering] = useState(isSoftwareRendering)
   const dustOn = ambient && !trippedEffects[EFFECT_KIND.dust] && !softwareRendering
   const reactions = useReactionBubbles()
+  const aiming = useAimingStore((state) => state.aiming)
+  const throwAt = useAimThrow()
+  const cancelAiming = useAimingStore((state) => state.dispatch)
+  useEffect(() => {
+    if (!view.throwsEnabled) cancelAiming({ type: 'cancel' })
+  }, [view.throwsEnabled, cancelAiming])
+  // The store outlives the room: leaving while aiming must not leave targets over the next table.
+  useEffect(() => () => cancelAiming({ type: 'cancel' }), [cancelAiming])
+  const tableAim = isAiming(aiming)
+    ? { label: copy.throws.atTable, onAim: () => void throwAt({ type: THROW_AIM.table }) }
+    : null
+  const seatAimOf = (participant: (typeof viewerFirst)[number]) => {
+    if (!isAiming(aiming) || participant.id === view.viewerId) return undefined
+    const target = { type: THROW_AIM.seat, participantId: participant.id } as const
+    const allowed = canLandAt(aiming, target)
+    return {
+      label: allowed
+        ? copy.throws.atSeat(participant.name)
+        : copy.throws.noTomatoAtSeat(participant.name),
+      disabled: !allowed,
+      onAim: () => void throwAt(target),
+    }
+  }
   const reactorName = view.participants.find(
     ({ id }) => id === reactions.latest?.participantId,
   )?.name
@@ -412,6 +440,7 @@ export function RoomTable({
       ownVote={participant.id === view.viewerId ? view.viewerVote : null}
       bubbles={reactions.live.filter(({ participantId }) => participantId === participant.id)}
       onBubbleDone={reactions.release}
+      aim={seatAimOf(participant)}
       isViewer={participant.id === view.viewerId}
       isFacilitator={participant.id === view.facilitatorId}
       vote={votes[participant.id]}
@@ -462,6 +491,7 @@ export function RoomTable({
 
   const reactionStatus = (
     <>
+      <PokerThrowLayer viewerId={view.viewerId} />
       <p key={reactions.latest?.id} role="status" aria-live="polite" className="sr-only">
         {reactions.latest && reactorName
           ? copy.reactions.reacted(reactorName, copy.reactions.names[reactions.latest.kind])
@@ -495,14 +525,21 @@ export function RoomTable({
       <div ref={measureRef} className="w-full">
         {reactionStatus}
         <div
+          data-throw-table
           data-ambient={ambient}
           data-mood={mood}
           className={`table-surface relative rounded-[2rem] px-3 ${narrow ? 'py-5' : 'py-4'} ${ringClasses}`}
         >
+          {tableAim && <AimTargetOverlay {...tableAim} />}
           <FeltDust mood={mood} active={dustOn} />
           {showGhostSeats && <GhostSeats />}
           <div className="relative z-20 flex justify-center pb-4">{center}</div>
-          <ul className="relative z-10 m-0 flex flex-wrap justify-center gap-y-3 p-0">
+          <ul
+            className={`relative m-0 flex flex-wrap justify-center gap-y-3 p-0 ${
+              // Above the table's own target, or a tap on a seat would land on the table.
+              isAiming(aiming) ? 'pointer-events-none z-40' : 'z-10'
+            }`}
+          >
             <AnimatePresence custom={seatedIds}>
               {/* The viewer goes last, so the closing row is centred under everybody else. */}
               {[
@@ -548,12 +585,14 @@ export function RoomTable({
       {reactionStatus}
       <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] items-center justify-center gap-x-4 gap-y-3">
         <div
+          data-throw-table
           data-ambient={ambient}
           data-mood={mood}
-          className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${
+          className={`table-surface relative col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${
             sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
           }`}
         >
+          {tableAim && <AimTargetOverlay {...tableAim} />}
           <FeltDust mood={mood} active={dustOn} />
           {center}
         </div>

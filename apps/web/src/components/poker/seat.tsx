@@ -12,6 +12,7 @@ import type { Bubble } from '../../lib/reaction-bubbles.ts'
 import type { SeatSide } from '../../lib/seat-layout.ts'
 import { voteWasChanged } from '../../lib/vote-change.ts'
 import { Avatar } from '../ui/avatar.tsx'
+import { AimTargetOverlay } from './aim-target-overlay.tsx'
 import { PlayingCard } from './playing-card.tsx'
 import { ReactionBubbles } from './reaction-bubbles.tsx'
 import { SeatMenu } from './seat-menu.tsx'
@@ -39,6 +40,8 @@ interface SeatProps {
   ownVote?: string | null
   bubbles?: readonly Bubble[]
   onBubbleDone?: (id: string) => void
+  // Set only on someone else's seat while the viewer is aiming a throw.
+  aim?: { label: string; disabled: boolean; onAim: () => void }
   isViewer: boolean
   isFacilitator: boolean
   vote: string | undefined
@@ -181,6 +184,7 @@ export function Seat({
   ownVote = null,
   bubbles = [],
   onBubbleDone = () => {},
+  aim,
   isViewer,
   isFacilitator,
   vote,
@@ -256,7 +260,8 @@ export function Seat({
     >
       <div className={`relative flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
         {cardSlot}
-        <div className="relative size-11">
+        {aim && <AimTargetOverlay {...aim} />}
+        <div className="relative size-11" data-participant-id={participant.id}>
           <ReactionBubbles bubbles={bubbles} onDone={onBubbleDone} />
           {onRegenerateAvatar ? (
             <button

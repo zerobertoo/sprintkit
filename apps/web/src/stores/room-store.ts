@@ -10,6 +10,7 @@ import type {
   RetroStickerKind,
   RetroThrowPayload,
   RoomView,
+  SendThrowPayload,
   Session,
   SetGroupsPayload,
   SetRetroSongPayload,
@@ -81,6 +82,8 @@ interface RoomStore {
   throwRetroObject: (input: RetroThrowPayload) => Promise<ErrorCode | 'NETWORK' | null>
   sendReaction: (kind: ReactionKind) => Promise<ErrorCode | 'NETWORK' | null>
   setReactionsEnabled: (enabled: boolean) => Promise<void>
+  sendPokerThrow: (input: SendThrowPayload) => Promise<ErrorCode | 'NETWORK' | null>
+  setThrowsEnabled: (enabled: boolean) => Promise<void>
   setCardNote: (note: CardNote | null) => Promise<void>
   setSignal: (signal: SignalKind | null) => Promise<void>
   setGroups: (groups: SetGroupsPayload['groups']) => Promise<void>
@@ -267,6 +270,15 @@ export const useRoomStore = create<RoomStore>((set, get) => {
       }
     },
     setReactionsEnabled: (enabled) => act(() => socket.emitWithAck('reactions:set', { enabled })),
+    async sendPokerThrow(input) {
+      try {
+        const result = await socket.emitWithAck('throw:send', input)
+        return result.ok ? null : result.error
+      } catch {
+        return 'NETWORK'
+      }
+    },
+    setThrowsEnabled: (enabled) => act(() => socket.emitWithAck('throws:set', { enabled })),
     setCardNote: (note) => act(() => socket.emitWithAck('card-note:set', { note })),
     setSignal: (signal) => act(() => socket.emitWithAck('signal:set', { signal })),
     setGroups: (groups) => act(() => socket.emitWithAck('groups:set', { groups })),
