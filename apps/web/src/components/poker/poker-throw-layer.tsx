@@ -4,12 +4,14 @@ import {
   type ThrowAim,
   type ThrowThrownEvent,
 } from '@sprintkit/shared'
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { usePokerThrows } from '../../hooks/use-poker-throws.ts'
 import { useThrowPlayback } from '../../hooks/use-throw-playback.ts'
 import type { PixelPoint } from '../../lib/throws/flight.ts'
 import { THROW_PLAYBACK } from '../../lib/throws/motion-preference.ts'
+import { describeThrowAnnouncement, THROW_ANNOUNCEMENT } from '../../lib/throws/poker-throws.ts'
 import { type LandingLookup, resolveLanding } from '../../lib/throws/resolve-landing.ts'
 import { ThrowLayer } from '../throws/throw-layer.tsx'
 
@@ -73,11 +75,24 @@ function toFlight(thrown: ThrowThrownEvent): Flight {
   }
 }
 
-export function PokerThrowLayer() {
+export function PokerThrowLayer({ viewerId }: { viewerId: string }) {
+  const copy = useCopy()
+  const [toYou, setToYou] = useState('')
   const { calm } = useMotionLevel()
   const { playback } = useThrowPlayback({ calm })
   const { live, release } = usePokerThrows()
   const flights = useRef(new Map<string, Flight>())
+  const announced = useRef(new Set<string>())
+
+  useEffect(() => {
+    for (const thrown of live) {
+      if (announced.current.has(thrown.id)) continue
+      announced.current.add(thrown.id)
+      if (describeThrowAnnouncement(thrown, viewerId).kind === THROW_ANNOUNCEMENT.toYou) {
+        setToYou(copy.throws.toYou(copy.throws.names[thrown.kind]))
+      }
+    }
+  }, [live, viewerId, copy])
 
   // Resolved once per throw, the first time it is seen: a re-render must not move where it lands.
   const events = useMemo(
@@ -112,6 +127,11 @@ export function PokerThrowLayer() {
   )
 
   return (
-    <ThrowLayer events={events} playback={playback} onDone={handleDone} onLanded={handleLanded} />
+    <>
+      <ThrowLayer events={events} playback={playback} onDone={handleDone} onLanded={handleLanded} />
+      <p className="sr-only" role="status" aria-live="polite">
+        {toYou}
+      </p>
+    </>
   )
 }

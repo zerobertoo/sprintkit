@@ -19,6 +19,7 @@ import {
 } from '../../lib/group-turn.ts'
 import { PlayingCard } from './playing-card.tsx'
 import { ReactionPopover } from './reaction-popover.tsx'
+import { ThrowAimBar } from './throw-aim-bar.tsx'
 
 interface DeckStripProps {
   deck: Deck
@@ -30,11 +31,13 @@ interface DeckStripProps {
   selected: string | null
   onVote: (card: string | null) => void
   reactionsEnabled: boolean
+  throwsEnabled: boolean
   signal: SignalKind | null
   isFacilitator: boolean
   onReact: (kind: ReactionKind) => Promise<ErrorCode | 'NETWORK' | null>
   onSignal: (signal: SignalKind | null) => void
   onToggleReactions: (enabled: boolean) => void
+  onToggleThrows: (enabled: boolean) => void
 }
 
 // Lets the page's scroll padding match the pinned deck, so a focused control is never left underneath it.
@@ -63,11 +66,13 @@ export function DeckStrip({
   selected,
   onVote,
   reactionsEnabled,
+  throwsEnabled,
   signal,
   isFacilitator,
   onReact,
   onSignal,
   onToggleReactions,
+  onToggleThrows,
 }: DeckStripProps) {
   const copy = useCopy()
   const { calm } = useMotionLevel()
@@ -110,11 +115,13 @@ export function DeckStrip({
       <div className="absolute -top-5 right-0 min-[480px]:top-1/2 min-[480px]:-translate-y-1/2">
         <ReactionPopover
           reactionsEnabled={reactionsEnabled}
+          throwsEnabled={throwsEnabled}
           signal={signal}
           isFacilitator={isFacilitator}
           onReact={onReact}
           onSignal={onSignal}
           onToggleReactions={onToggleReactions}
+          onToggleThrows={onToggleThrows}
         />
       </div>
       <h2 id="deck-title" className="text-[0.9375rem] font-semibold">
@@ -151,6 +158,7 @@ export function DeckStrip({
       className="sticky bottom-0 z-30 order-last mt-auto max-h-[45svh] overflow-y-auto border-t border-border bg-background pt-5 min-[480px]:pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
       aria-labelledby="deck-title"
     >
+      <ThrowAimBar />
       {heading}
       {open && !folded && cardsVisible && (
         <ul className="m-0 mx-auto mt-3 flex max-w-[22rem] flex-wrap items-end justify-center gap-x-1.5 gap-y-2 p-0 min-[800px]:max-w-none min-[800px]:gap-2.5">

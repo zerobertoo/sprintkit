@@ -240,6 +240,27 @@ export const ptBR: Copy = {
     tooFast: 'Calma, mais devagar',
     failed: 'Não foi possível enviar. Tente de novo.',
   },
+  throws: {
+    title: 'Jogar',
+    names: {
+      'paper-plane': 'Avião de papel',
+      'paper-ball': 'Bolinha de papel',
+      tomato: 'Tomate',
+      confetti: 'Confete',
+    },
+    showName: 'Mostrar meu nome',
+    switchLabel: 'Permitir arremessos',
+    switchedOffReason: 'A facilitação desligou os arremessos',
+    aimHint: 'Toque na mesa ou em um assento. Esc cancela.',
+    aimHintTomato: 'Tomate só voa na mesa. Toque nela. Esc cancela.',
+    cancel: 'Cancelar',
+    atTable: 'Jogar na mesa',
+    atSeat: (name: string) => `Jogar em ${name}`,
+    noTomatoAtSeat: (name: string) => `${name}: tomate só voa na mesa`,
+    toYou: (objectName: string) => `Jogaram isto em você: ${objectName}`,
+    tooFast: 'Calma, espere um instante.',
+    failed: 'O arremesso não foi. Tente de novo.',
+  },
   signals: {
     names: {
       hand: 'Quero falar',
