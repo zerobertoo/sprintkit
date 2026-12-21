@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { Vector3 } from 'three'
 import type { PovSeat } from '../../../../lib/table-pov/seating.ts'
-import { layoutTags, type TagAnchor } from '../../../../lib/table-pov/tag-layout.ts'
+import { layoutTags, type PlacedTag, type TagAnchor } from '../../../../lib/table-pov/tag-layout.ts'
 import { TAG_SIZE } from '../hud/seat-tags.tsx'
 
 // Just above the top of a head.
@@ -23,6 +23,7 @@ export function TagProjector({
 }) {
   const invalidate = useThree((state) => state.invalidate)
   const point = useRef(new Vector3())
+  const previous = useRef<Map<string, PlacedTag>>(new Map())
   useEffect(() => invalidate(), [seats, invalidate])
 
   useFrame(({ camera, size }) => {
@@ -40,7 +41,8 @@ export function TagProjector({
         y: ((1 - screen.y) / 2) * size.height,
       }
     })
-    for (const [id, { x, y, edge }] of layoutTags(anchors, size, TAG_SIZE)) {
+    previous.current = layoutTags(anchors, size, TAG_SIZE, previous.current)
+    for (const [id, { x, y, edge }] of previous.current) {
       const element = elements.get(id)
       if (!element) continue
       element.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`

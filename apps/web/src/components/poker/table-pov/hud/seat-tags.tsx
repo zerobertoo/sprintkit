@@ -47,12 +47,18 @@ export function SeatTags({ view, colleagues, votes, actions, register }: SeatTag
           <Avatar seed={participant.avatarSeed} size="medium" dimmed={!participant.connected} />
         )
 
+        const signalText = participant.signal ? copy.signals.badge[participant.signal] : null
+        const details = [badge?.name, signalText].filter(Boolean).join(' · ')
+        const hasMenu = Boolean(onMakeFacilitator || onRemove || moveToGroup)
+
         return (
           <li
             key={participant.id}
             ref={(element) => register(participant.id, element)}
             data-seat-tag
-            className="group/tag pointer-events-auto absolute top-0 left-0 flex cursor-default items-center gap-1.5 rounded-full border border-border bg-surface pr-2 text-foreground shadow-small-card focus-within:z-10 hover:z-10"
+            // Without a menu to focus, the tag itself takes the focus that reveals its details.
+            tabIndex={details && !hasMenu ? 0 : undefined}
+            className="group/tag pointer-events-auto absolute top-0 left-0 flex cursor-default items-center gap-1.5 rounded-full border border-border bg-surface pr-2 text-foreground shadow-small-card focus-within:z-20 hover:z-20 focus:z-20 has-[[data-reaction-bubble]]:z-10"
             style={{ width: TAG_SIZE.width, height: TAG_SIZE.height }}
           >
             <ChevronLeft
@@ -70,7 +76,7 @@ export function SeatTags({ view, colleagues, votes, actions, register }: SeatTag
                 )}
                 onDone={reactions.release}
               />
-              {onMakeFacilitator || onRemove || moveToGroup ? (
+              {hasMenu ? (
                 <SeatMenu
                   participantName={participant.name}
                   onMakeFacilitator={onMakeFacilitator}
@@ -113,7 +119,9 @@ export function SeatTags({ view, colleagues, votes, actions, register }: SeatTag
                 {participant.connected && voted && !vote && (
                   <Check className="size-3 text-primary" aria-hidden="true" />
                 )}
-                <span className={vote ? 'sr-only' : 'truncate'}>{status}</span>
+                <span className={vote ? 'sr-only' : 'truncate'} title={status}>
+                  {status}
+                </span>
                 {vote && (
                   <span className="font-mono text-base leading-none font-semibold text-foreground">
                     {vote}
@@ -121,6 +129,14 @@ export function SeatTags({ view, colleagues, votes, actions, register }: SeatTag
                 )}
               </span>
             </span>
+            {details && (
+              <span
+                data-seat-details
+                className="absolute top-full left-1/2 mt-1 hidden w-max max-w-48 -translate-x-1/2 rounded-md border border-border bg-surface px-2 py-1 text-xs shadow-small-card group-focus-within/tag:block group-hover/tag:block group-focus/tag:block"
+              >
+                {details}
+              </span>
+            )}
           </li>
         )
       })}

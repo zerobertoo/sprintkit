@@ -22,8 +22,22 @@ function overlaps(boxes: { x: number; y: number }[]): boolean {
 }
 
 describe('layoutTags', () => {
+  it('keeps who is on top while two heads cross', () => {
+    const before = layoutTags([anchor('a', 400, 300), anchor('b', 402, 298)], stage, tag)
+    const after = layoutTags([anchor('a', 400, 298), anchor('b', 402, 300)], stage, tag, before)
+    for (const id of ['a', 'b']) {
+      expect(Math.abs((after.get(id)?.y ?? 0) - (before.get(id)?.y ?? 0))).toBeLessThanOrEqual(4)
+    }
+  })
+
+  it('goes back above its head once there is clearly room', () => {
+    const crowded = layoutTags([anchor('a', 400, 300), anchor('b', 400, 300)], stage, tag)
+    const apart = [anchor('a', 400, 300), anchor('b', 650, 300)]
+    expect(layoutTags(apart, stage, tag, crowded).get('b')).toMatchObject({ x: 590, y: 252 })
+  })
+
   it('centres a tag above its anchor', () => {
-    expect(layoutTags([anchor('a', 400, 300)], stage, tag).get('a')).toEqual({
+    expect(layoutTags([anchor('a', 400, 300)], stage, tag).get('a')).toMatchObject({
       x: 340,
       y: 252,
       edge: null,
@@ -43,6 +57,19 @@ describe('layoutTags', () => {
   it('pins someone out of the frame to the side they are on', () => {
     const placed = layoutTags([anchor('a', 2000, 300)], stage, tag)
     expect(placed.get('a')).toMatchObject({ x: 680, edge: 'right' })
+  })
+
+  it('keeps who is on top while two heads cross', () => {
+    const first = layoutTags([anchor('a', 400, 300), anchor('b', 402, 298)], stage, tag)
+    const second = layoutTags([anchor('a', 400, 298), anchor('b', 402, 300)], stage, tag, first)
+    expect(second.get('a')?.shift).toEqual(first.get('a')?.shift)
+    expect(second.get('b')?.shift).toEqual(first.get('b')?.shift)
+  })
+
+  it('goes back above its head once there is room', () => {
+    const crowded = layoutTags([anchor('a', 400, 300), anchor('b', 400, 300)], stage, tag)
+    const apart = layoutTags([anchor('a', 200, 300), anchor('b', 600, 300)], stage, tag, crowded)
+    expect(apart.get('b')?.shift).toEqual({ x: 0, y: 0 })
   })
 
   it('keeps a crowd on the stage without overlaps', () => {

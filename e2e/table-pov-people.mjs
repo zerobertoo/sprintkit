@@ -93,9 +93,18 @@ for (const people of [2, 8, 18]) {
     )
     check(`${label}: tags do not cover each other`, !covering)
 
-    // Somebody arriving must not close the menu the facilitator has open.
+    // The signal's text shows on focus, not only as an icon.
+    await sockets[0].timeout(5000).emitWithAck('signal:set', { signal: 'hand' })
+    await page.waitForTimeout(800)
+    const details = tags.filter({ hasText: 'Bia' }).locator('[data-seat-details]')
+    check(`${label}: details hidden at rest`, !(await details.isVisible()))
+    await page.getByRole('button', { name: 'Options for Bia' }).focus()
+    check(`${label}: details shown on focus`, await details.isVisible())
+
+    // Somebody arriving, or leaving a full table, must not close the menu the facilitator has open.
     await page.getByRole('button', { name: 'Options for Bia' }).click()
-    sockets.push(people < 18 ? await join_(roomId, 'Zeca') : sockets[0])
+    if (people < 18) sockets.push(await join_(roomId, 'Zeca'))
+    else sockets[5].disconnect()
     await page.waitForTimeout(1500)
     check(`${label}: the menu stays open`, (await page.locator('[data-seat-menu]').count()) === 1)
 

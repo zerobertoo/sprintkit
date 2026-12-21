@@ -13,6 +13,8 @@ export interface PlacedTag {
   x: number
   y: number
   edge: TagEdge
+  // How far the tag had to move away from its head.
+  shift: { x: number; y: number }
 }
 
 interface Size {
@@ -20,9 +22,16 @@ interface Size {
   height: number
 }
 
+interface Spot {
+  x: number
+  y: number
+}
+
 const GAP = 4
 // Moving a tag down covers the face it names, so it costs more than moving it up.
 const DOWNWARD_PENALTY = 3
+// Extra room needed before a moved tag returns home, so it does not flicker at the boundary.
+const RETURN_MARGIN = 24
 
 const clamp = (value: number, max: number) => Math.min(Math.max(0, value), Math.max(0, max))
 
@@ -33,7 +42,15 @@ function edgeOf(anchor: TagAnchor, stage: Size): TagEdge {
   return anchor.x > stage.width ? 'right' : null
 }
 
-function freeSpotNear(wanted: PlacedTag, taken: PlacedTag[], stage: Size, tag: Size): PlacedTag {
+function isFree(spot: Spot, taken: Spot[], tag: Size, margin = 0): boolean {
+  return !taken.some(
+    (other) =>
+      Math.abs(other.x - spot.x) < tag.width + margin &&
+      Math.abs(other.y - spot.y) < tag.height + margin,
+  )
+}
+
+function freeSpotNear(wanted: Spot, taken: Spot[], stage: Size, tag: Size): Spot {
   const columns = Math.ceil(stage.width / (tag.width + GAP))
   const rows = Math.ceil(stage.height / (tag.height + GAP))
   let best = wanted
@@ -44,12 +61,8 @@ function freeSpotNear(wanted: PlacedTag, taken: PlacedTag[], stage: Size, tag: S
       const y = clamp(wanted.y + row * (tag.height + GAP), stage.height - tag.height)
       const dy = y - wanted.y
       const cost = Math.abs(x - wanted.x) + Math.abs(dy) * (dy > 0 ? DOWNWARD_PENALTY : 1)
-      if (cost >= bestCost) continue
-      const covers = taken.some(
-        (other) => Math.abs(other.x - x) < tag.width && Math.abs(other.y - y) < tag.height,
-      )
-      if (covers) continue
-      best = { ...wanted, x, y }
+      if (cost >= bestCost || !isFree({ x, y }, taken, tag)) continue
+      best = { x, y }
       bestCost = cost
     }
   }
@@ -59,20 +72,37 @@ function freeSpotNear(wanted: PlacedTag, taken: PlacedTag[], stage: Size, tag: S
 /**
  * Places one name tag per person: above their head, pinned to a side when they are out of the frame,
  * and never on top of another tag while the stage has room.
+ *
+ * @param anchors - in a stable order, which decides who keeps the spot over a head
+ * @param previous - the last result, so a tag that had to move stays put instead of hopping
  */
-export function layoutTags(anchors: TagAnchor[], stage: Size, tag: Size): Map<string, PlacedTag> {
+export function layoutTags(
+  anchors: TagAnchor[],
+  stage: Size,
+  tag: Size,
+  previous: ReadonlyMap<string, PlacedTag> = new Map(),
+): Map<string, PlacedTag> {
   const placed = new Map<string, PlacedTag>()
-  // The nearest heads (lowest on screen) keep their spot; those further back move out of the way.
-  for (const anchor of [...anchors].sort((first, second) => second.y - first.y)) {
+  for (const anchor of anchors) {
     const edge = edgeOf(anchor, stage)
     let x = anchor.x - tag.width / 2
     if (edge) x = edge === 'left' ? 0 : stage.width - tag.width
-    const wanted = {
+    const home = {
       x: clamp(x, stage.width - tag.width),
       y: clamp(anchor.y - tag.height, stage.height - tag.height),
-      edge,
     }
-    placed.set(anchor.id, freeSpotNear(wanted, [...placed.values()], stage, tag))
+    const taken = [...placed.values()]
+    const shift = previous.get(anchor.id)?.shift
+    const moved = shift && (shift.x !== 0 || shift.y !== 0)
+    let spot: Spot = home
+    if (!isFree(home, taken, tag, moved ? RETURN_MARGIN : 0)) {
+      const kept = moved && {
+        x: clamp(home.x + shift.x, stage.width - tag.width),
+        y: clamp(home.y + shift.y, stage.height - tag.height),
+      }
+      spot = kept && isFree(kept, taken, tag) ? kept : freeSpotNear(kept || home, taken, stage, tag)
+    }
+    placed.set(anchor.id, { ...spot, edge, shift: { x: spot.x - home.x, y: spot.y - home.y } })
   }
   return placed
 }
