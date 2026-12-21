@@ -1,4 +1,4 @@
-import type { RetroThrowKind, RetroThrowPoint } from '@sprintkit/shared'
+import type { RetroThrowKind } from '@sprintkit/shared'
 import { type BoardRect, planeExitPoint } from './geometry.ts'
 import { THROW_PROFILES } from './profiles.ts'
 
@@ -137,6 +137,24 @@ export function buildFlightFrames(
     : lobFrames(kind, from, to, viewport)
 }
 
+/** Calm mode and reduced motion: the item appears at the target, holds for a moment and fades out. */
+export function buildFadeFrames(target: PixelPoint): FlightFrame[] {
+  const stops = [
+    { offset: 0, opacity: 0 },
+    { offset: 0.2, opacity: 1 },
+    { offset: 0.7, opacity: 1 },
+    { offset: 1, opacity: 0 },
+  ]
+  return stops.map((stop) => ({
+    ...stop,
+    x: target.x,
+    y: target.y,
+    rotate: 0,
+    scale: 1,
+    scaleY: 1,
+  }))
+}
+
 /**
  * Where a seat throw comes from: a point on the screen edge farthest from the target.
  * It never depends on who threw, so an anonymous throw cannot point back at the thrower.
@@ -175,62 +193,4 @@ export function pickTableLanding(box: BoardRect, random: () => number): PixelPoi
     x: box.left + box.width * (TABLE_LANDING_INSET + span * random()),
     y: box.top + box.height * (TABLE_LANDING_INSET + span * random()),
   }
-}
-
-// Removed in the next task, together with the layer that still plays these flights.
-export interface Flight {
-  x: number[]
-  y: number[]
-  times: number[]
-}
-
-export interface GlideFlight extends Flight {
-  rotate: number[]
-}
-
-const STEPS = 12
-const progressSteps = Array.from({ length: STEPS + 1 }, (_, index) => index / STEPS)
-
-function legacyHeadingInDegrees(
-  from: RetroThrowPoint,
-  to: RetroThrowPoint,
-  screen: Viewport,
-): number {
-  const radians = Math.atan2((to.y - from.y) * screen.height, (to.x - from.x) * screen.width)
-  return (radians * 180) / Math.PI
-}
-
-export function planeGlide(
-  from: RetroThrowPoint,
-  to: RetroThrowPoint,
-  screen: Viewport,
-): GlideFlight {
-  const end = planeExitPoint(from, to)
-  const x = progressSteps.map((progress) => from.x + (end.x - from.x) * progress)
-  const y = progressSteps.map(
-    (progress) => from.y + (end.y - from.y) * progress + GLIDE_DROP * progress ** 2,
-  )
-  const initialHeading = legacyHeadingInDegrees(
-    { x: x[0] ?? 0, y: y[0] ?? 0 },
-    { x: x[1] ?? 0, y: y[1] ?? 0 },
-    screen,
-  )
-  const rotate = progressSteps.map((_, index) => {
-    const segmentStart = Math.min(index, STEPS - 1)
-    const heading = legacyHeadingInDegrees(
-      { x: x[segmentStart] ?? 0, y: y[segmentStart] ?? 0 },
-      { x: x[segmentStart + 1] ?? 0, y: y[segmentStart + 1] ?? 0 },
-      screen,
-    )
-    return unwrapNear(heading, initialHeading) + PAPER_PLANE_ICON_OFFSET_DEGREES
-  })
-  return { x, y, times: progressSteps, rotate }
-}
-
-export function lobFlight(from: RetroThrowPoint, to: RetroThrowPoint): Flight {
-  const x = progressSteps.map((progress) => from.x + (to.x - from.x) * progress)
-  const y = progressSteps.map(
-    (progress) => from.y + (to.y - from.y) * progress - LOB_RISE * 4 * progress * (1 - progress),
-  )
-  return { x, y, times: progressSteps }
 }

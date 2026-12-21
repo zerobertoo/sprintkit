@@ -38,6 +38,10 @@ function motionSmoothness(positions) {
     const elapsed = after.now - before.now
     if (elapsed > 0) speeds.push(Math.hypot(after.x - before.x, after.y - before.y) / elapsed)
   }
+  // The sprite waits motionless for a frame before it takes off and after it lands; that is not flight.
+  const RESTING_SPEED = 0.01
+  while (speeds.length > 0 && (speeds[0] ?? 1) < RESTING_SPEED) speeds.shift()
+  while (speeds.length > 0 && (speeds.at(-1) ?? 1) < RESTING_SPEED) speeds.pop()
   if (speeds.length < 3) return { samples: speeds.length, stallFrames: null, maxSpeedSwing: null }
   const median = [...speeds].sort((a, b) => a - b)[Math.floor(speeds.length / 2)]
   let maxSpeedSwing = 0
@@ -118,7 +122,8 @@ try {
       const tick = (now) => {
         stamps.push(now)
         const sprite = document.querySelector('.fixed.inset-0.z-40')?.firstElementChild
-        if (sprite) {
+        // An invisible sprite (before its first frame, or fully faded out) is not something the person sees.
+        if (sprite && Number(getComputedStyle(sprite).opacity) > 0.05) {
           const box = sprite.getBoundingClientRect()
           positions.push({ now, x: box.x + box.width / 2, y: box.y + box.height / 2 })
         }
