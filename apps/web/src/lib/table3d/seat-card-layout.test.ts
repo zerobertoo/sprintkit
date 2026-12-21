@@ -10,13 +10,7 @@ import {
   seatCardScreenRect,
 } from './seat-card-layout.ts'
 import { seatRingPositions } from './seat-ring.ts'
-import {
-  rectAround,
-  TABLE3D_FELT,
-  TABLE3D_SEAT_CARD_RISE,
-  table3dBoxSize,
-  table3dLayout,
-} from './table-layout.ts'
+import { rectAround, TABLE3D_FELT, table3dBoxSize, table3dLayout } from './table-layout.ts'
 
 type Rect = ReturnType<typeof rectAround>
 
@@ -77,8 +71,9 @@ describe('seatCardPlan', () => {
     expect(seatCardPlan(table3dBoxSize(1200, 500, false), false).capacity).toBe(0)
   })
 
-  it('offers no 3D card where even the largest clear card is under the floor, as at 800 wide', () => {
-    expect(seatCardPlan(table3dBoxSize(752, 1000, false), false).capacity).toBe(0)
+  it('offers 3D at 800 wide only for the few seats whose cards clear the title at the floor', () => {
+    expect(seatCardPlan(table3dBoxSize(752, 1000, false), false).capacity).toBe(5)
+    expect(seatCardPlan(table3dBoxSize(752, 800, false), false).capacity).toBe(0)
   })
 
   it('gives up seats before it shrinks a card under the pixel floor', () => {
@@ -146,11 +141,7 @@ describe('the cards on every window that has them', () => {
         seatCardScreenRect(card, width, layout),
       )
       const centerRect = rectAround(layout.center, layout.centerSize)
-      const seatSize = {
-        width: layout.seatSize.width,
-        height: layout.seatSize.height - TABLE3D_SEAT_CARD_RISE,
-      }
-      const seatRects = layout.seats.map((seat) => rectAround(seat, seatSize))
+      const seatRects = layout.seats.map((seat) => rectAround(seat, layout.seatSize))
       cardRects.forEach((rect, index) => {
         const where = `${label}, ${seatCount} seats, card ${index}`
         expect(overlaps(rect, centerRect), `${where} over the title`).toBe(false)

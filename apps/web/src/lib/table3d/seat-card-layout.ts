@@ -5,7 +5,6 @@ import { type SeatRingPoint, seatRingPositions } from './seat-ring.ts'
 import {
   rectAround,
   TABLE3D_FELT,
-  TABLE3D_SEAT_CARD_RISE,
   type Table3dBox,
   type Table3dLayout,
   table3dLayout,
@@ -117,16 +116,11 @@ function rectsOverlap(first: BoxRect, second: BoxRect): boolean {
   )
 }
 
-// What a card must keep clear of: the title on the felt and each seat. The 2D vote card is hidden in
-// 3D, so the seat is its own content only, without the 12px the card rose above it.
+// What a card must keep clear of: the title on the felt and each seat.
 function obstaclesOf(layout: CardLayoutInput): BoxRect[] {
-  const seatSize = {
-    width: layout.seatSize.width,
-    height: layout.seatSize.height - TABLE3D_SEAT_CARD_RISE,
-  }
   return [
     rectAround(layout.center, layout.centerSize),
-    ...layout.seats.map((seat) => rectAround(seat, seatSize)),
+    ...layout.seats.map((seat) => rectAround(seat, layout.seatSize)),
   ]
 }
 

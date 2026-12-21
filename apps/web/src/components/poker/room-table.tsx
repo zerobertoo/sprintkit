@@ -64,7 +64,7 @@ import { AimTargetOverlay } from './aim-target-overlay.tsx'
 import { FeltDust } from './felt-dust.tsx'
 import { GroupsEditor } from './groups-editor.tsx'
 import { PokerThrowLayer } from './poker-throw-layer.tsx'
-import { type ExtremeKind, Seat } from './seat.tsx'
+import { type ExtremeKind, SEAT_PRESENTATION, Seat, type SeatPresentation } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 
 const Table3dCanvas = lazy(() => import('./table3d/table3d-canvas.tsx'))
@@ -421,7 +421,7 @@ function Table3dFeltCenter(
   return (
     <div className="relative w-[16rem]">
       <div
-        className={`flex flex-col items-center text-center ${counting ? 'invisible' : ''}`}
+        className={`flex flex-col items-center text-center whitespace-nowrap ${counting ? 'invisible' : ''}`}
         aria-hidden={counting}
       >
         <TableTitle {...props} />
@@ -568,12 +568,13 @@ export function RoomTable({
     participant: (typeof viewerFirst)[number],
     index: number,
     side: SeatSide = 'bottom',
-    voteCardHidden = false,
+    presentation: SeatPresentation = SEAT_PRESENTATION.full,
   ) => (
     <Seat
       participant={participant}
       index={index}
       side={side}
+      presentation={presentation}
       compact={compact}
       justArrived={arrivals.has(participant.id)}
       ambient={ambient}
@@ -590,7 +591,6 @@ export function RoomTable({
       ownVote={participant.id === view.viewerId ? view.viewerVote : null}
       bubbles={reactions.live.filter(({ participantId }) => participantId === participant.id)}
       onBubbleDone={reactions.release}
-      voteCardHidden={voteCardHidden}
       aim={seatAimOf(participant)}
       isViewer={participant.id === view.viewerId}
       isFacilitator={participant.id === view.facilitatorId}
@@ -691,9 +691,6 @@ export function RoomTable({
       onSetGroups,
       moodHint,
     }
-    // The card at a seat sits on the side facing the table.
-    const sideOnRing = (x: number): SeatSide =>
-      x < table3dScene.center.x - 1 ? 'left' : x > table3dScene.center.x + 1 ? 'right' : 'bottom'
     const cardPositions = seatCardPositions(table3dScene, table3dCardWidth)
     const seatCards = viewerFirst.map((participant, index) => ({
       id: participant.id,
@@ -758,7 +755,7 @@ export function RoomTable({
                     className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2"
                     style={percentOfBox(seat)}
                   >
-                    {renderSeat(participant, index, sideOnRing(seat.x), true)}
+                    {renderSeat(participant, index, 'bottom', SEAT_PRESENTATION.compact)}
                   </SeatSlot>
                 )
               })}

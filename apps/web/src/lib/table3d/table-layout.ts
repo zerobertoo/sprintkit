@@ -1,4 +1,4 @@
-import { COMPACT_SEATS_FROM, tableAreaHeight } from '../seat-layout.ts'
+import { tableAreaHeight } from '../seat-layout.ts'
 import type { PixelPoint } from '../throws/flight.ts'
 import { fitCameraDistance } from './camera-fit.ts'
 import { worldToScreen } from './project.ts'
@@ -61,7 +61,7 @@ const ROOM_BOTTOM_PADDING = 32
 // with a 4px gap below the widest column. The pinned deck also gets a 24px turn row with a 4px gap.
 const GROUP_CONTROLS_ROW_HEIGHT = 44
 const GROUP_CONTROLS_ROW_GAP = 4
-const GROUP_CONTROLS_SINGLE_ROW_MIN_WIDTH = 1200
+const GROUP_CONTROLS_SINGLE_ROW_MIN_WIDTH = 1167
 const GROUP_CONTROLS_GAP_UNDER = 24
 const DECK_GROUP_ROW_HEIGHT = 24 + 4
 
@@ -83,21 +83,40 @@ const TARGET_DEPTH = 0.35
 const NEAR_PLANE = 0.1
 const FAR_PLANE = 100
 const BOX_EDGE_PADDING = 4
+const RING_FIT_SAMPLES = 48
+const RING_FIT_PULL_BACK = 1.005
+const RING_FIT_MAX_STEPS = 200
 
-// Seat footprints in pixels, measured in the room: the info column (w-28, or w-24 when compact) with a
-// two-line name and the status line, the group badge row, and the card that rises 12px above the seat.
-const SEAT_WIDTH = 112
-const COMPACT_SEAT_WIDTH = 96
-const SEAT_HEIGHT = 100
+// Seat footprints in pixels. The full seat is the 2D column (w-28, two-line name and status line, the card
+// that rises 12px above it). The compact seat is the 44px avatar, 4px of badges hanging over its top, a 2px
+// gap and one 18px name chip (12px text); its column is w-[5.5rem]. The group badge row adds 18px to both.
+const FULL_SEAT_WIDTH = 112
+const FULL_SEAT_HEIGHT = 100 + 12
+const COMPACT_SEAT_WIDTH = 88
+const COMPACT_SEAT_HEIGHT = 4 + 44 + 2 + 18
 const GROUP_BADGE_ROW_HEIGHT = 18
-export const TABLE3D_SEAT_CARD_RISE = 12
-const CARD_RISE = TABLE3D_SEAT_CARD_RISE
-const TALLEST_SEAT_HEIGHT = SEAT_HEIGHT + GROUP_BADGE_ROW_HEIGHT + CARD_RISE
+
+/**
+ * The room a seat takes on the 3D table: the single source for the fit check, the card plan and the
+ * reserved camera margin.
+ * @param compact the compact presentation (avatar and name chip) instead of the full 2D column
+ * @param withGroups whether the seat carries the group badge row
+ */
+export function table3dSeatFootprint(compact: boolean, withGroups: boolean): Table3dBox {
+  return {
+    width: compact ? COMPACT_SEAT_WIDTH : FULL_SEAT_WIDTH,
+    height:
+      (compact ? COMPACT_SEAT_HEIGHT : FULL_SEAT_HEIGHT) +
+      (withGroups ? GROUP_BADGE_ROW_HEIGHT : 0),
+  }
+}
+
+const TALLEST_SEAT = table3dSeatFootprint(true, true)
 
 // What stays on the felt (w-[16rem]): the title and the status line under it (4px margin and a 16px
-// line). "Your vote is on the table" takes 254 of the 256px, so a fallback font wraps it to two 30px
-// lines.
-const FELT_CENTER_SIZE: Table3dBox = { width: 256, height: 2 * 30 + 4 + 16 }
+// line). The title never wraps: "Your vote is on the table" takes 254 of the 256px, and a wider fallback
+// font spills over both sides of the centred line instead of adding a second 30px line.
+const FELT_CENTER_SIZE: Table3dBox = { width: 256, height: 30 + 4 + 16 }
 const FELT_OUTLINE_SAMPLES = 24
 
 /**
@@ -124,16 +143,16 @@ export function table3dBoxSize(
 
 // The camera depends on the box alone, so seats joining never move the table.
 function table3dCameraFor(box: Table3dBox): Table3dCamera {
-  const usableWidth = Math.max(1, box.width - SEAT_WIDTH - 2 * BOX_EDGE_PADDING)
-  const usableHeight = Math.max(1, box.height - TALLEST_SEAT_HEIGHT - 2 * BOX_EDGE_PADDING)
+  const usableWidth = Math.max(1, box.width - TALLEST_SEAT.width - 2 * BOX_EDGE_PADDING)
+  const usableHeight = Math.max(1, box.height - TALLEST_SEAT.height - 2 * BOX_EDGE_PADDING)
   const aspect = box.width / Math.max(1, box.height)
-  const distance = fitCameraDistance({
+  const fittedDistance = fitCameraDistance({
     aspect,
     fovDegrees: FOV_DEGREES,
     halfWidth: (RING_RADIUS_X * box.width) / usableWidth,
     halfDepth: (RING_RADIUS_Z * Math.sin(ELEVATION_RADIANS) * box.height) / usableHeight,
   })
-  return {
+  const cameraAt = (distance: number): Table3dCamera => ({
     position: {
       x: 0,
       y: Math.sin(ELEVATION_RADIANS) * distance,
@@ -144,7 +163,36 @@ function table3dCameraFor(box: Table3dBox): Table3dCamera {
     aspect,
     near: NEAR_PLANE,
     far: FAR_PLANE,
+  })
+  // The fit above is linear, but perspective draws the near seat lower than that, so it could end a few
+  // pixels past the box: the table is pulled back until every spot of the ring keeps its whole seat inside.
+  let distance = fittedDistance
+  for (let step = 0; step < RING_FIT_MAX_STEPS; step += 1) {
+    if (ringSeatsInside(cameraAt(distance), box)) break
+    distance *= RING_FIT_PULL_BACK
   }
+  return cameraAt(distance)
+}
+
+function ringSeatsInside(camera: Table3dCamera, box: Table3dBox): boolean {
+  const viewProjection = viewProjectionOf(camera)
+  const halfWidth = TALLEST_SEAT.width / 2
+  const halfHeight = TALLEST_SEAT.height / 2
+  return Array.from({ length: RING_FIT_SAMPLES }, (_unused, sample) => {
+    const angle = (sample / RING_FIT_SAMPLES) * 2 * Math.PI
+    const point = worldToScreen(
+      { x: Math.cos(angle) * RING_RADIUS_X, y: 0, z: Math.sin(angle) * RING_RADIUS_Z },
+      viewProjection,
+      box,
+    )
+    return (
+      point !== null &&
+      point.x - halfWidth >= 0 &&
+      point.x + halfWidth <= box.width &&
+      point.y - halfHeight >= 0 &&
+      point.y + halfHeight <= box.height
+    )
+  }).every(Boolean)
 }
 
 function subtract(first: Vector3Like, second: Vector3Like): Vector3Like {
@@ -272,10 +320,7 @@ export function table3dLayout({
   const projectedSeats = seatRingPositions(seatCount).map(({ x, z }) => project({ x, y: 0, z }))
   const projectedCenter = project({ x: 0, y: 0, z: 0 })
   const projectedFelt = feltOutline().map(project)
-  const seatSize = {
-    width: seatCount >= COMPACT_SEATS_FROM ? COMPACT_SEAT_WIDTH : SEAT_WIDTH,
-    height: SEAT_HEIGHT + CARD_RISE + (withGroups ? GROUP_BADGE_ROW_HEIGHT : 0),
-  }
+  const seatSize = table3dSeatFootprint(true, withGroups)
   const seats = projectedSeats.filter((seat): seat is PixelPoint => seat !== null)
   const feltPoints = projectedFelt.filter((point): point is PixelPoint => point !== null)
   const center = projectedCenter ?? { x: box.width / 2, y: box.height / 2 }

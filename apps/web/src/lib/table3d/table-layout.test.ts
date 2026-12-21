@@ -10,6 +10,7 @@ import {
   table3dBoxSize,
   table3dLayout,
   table3dLayoutFits,
+  table3dSeatFootprint,
   viewProjectionOf,
 } from './table-layout.ts'
 
@@ -75,6 +76,44 @@ describe('table3dBoxSize', () => {
   })
 })
 
+describe('table3dSeatFootprint', () => {
+  it('is much smaller compact than full, so more seats fit around the table', () => {
+    const full = table3dSeatFootprint(false, false)
+    const compact = table3dSeatFootprint(true, false)
+    expect(compact.width).toBeLessThan(full.width)
+    expect(compact.height).toBeLessThan(full.height - 30)
+  })
+
+  it('holds the 44px avatar target and one 18px name line, with the 4px the badges overhang', () => {
+    expect(table3dSeatFootprint(true, false).height).toBe(4 + 44 + 2 + 18)
+  })
+
+  it('adds the 18px group row only with groups', () => {
+    for (const compact of [false, true]) {
+      expect(table3dSeatFootprint(compact, true).height).toBe(
+        table3dSeatFootprint(compact, false).height + 18,
+      )
+    }
+  })
+
+  it('is what the layout reserves for each seat', () => {
+    const box = table3dBoxSize(1200, 1200, false)
+    for (const withGroups of [false, true]) {
+      expect(table3dLayout({ seatCount: 5, box, withGroups }).seatSize).toEqual(
+        table3dSeatFootprint(true, withGroups),
+      )
+    }
+  })
+})
+
+describe('the group controls reserve', () => {
+  it('drops to one row from 1167px of column, the pt-BR width measured in the room', () => {
+    const oneRow = table3dBoxSize(1167, 1000, true)
+    const twoRows = table3dBoxSize(1166, 1000, true)
+    expect(oneRow.height - twoRows.height).toBe(48)
+  })
+})
+
 describe('table3dLayout', () => {
   it('builds the same view-projection matrix as a three.js camera with the same pose', () => {
     for (const box of [narrowDesktopBox, wideDesktopBox]) {
@@ -100,10 +139,10 @@ describe('table3dLayout', () => {
     expect(layout.center.y).toBeLessThan(layout.felt.top + layout.felt.height)
   })
 
-  it('keeps seats clear of a title that wraps to two lines', () => {
-    // Two text-2xl leading-tight lines (30px each), the 4px margin and the 16px status line.
+  it('reserves the title as one line, since it never wraps', () => {
+    // One text-2xl leading-tight line (30px), the 4px margin and the 16px status line.
     const layout = table3dLayout({ seatCount: 3, box: wideDesktopBox, withGroups: false })
-    expect(layout.centerSize).toEqual({ width: 256, height: 80 })
+    expect(layout.centerSize).toEqual({ width: 256, height: 50 })
   })
 
   it('does not move the camera or the table in a given box when the seat count or badges change', () => {
@@ -153,8 +192,8 @@ describe('table3dLayoutFits', () => {
   })
 
   it('holds more seats on a taller window', () => {
-    expect(fitsAt(11, 1200, 1000)).toBe(true)
-    expect(fitsAt(11, 1200, 900)).toBe(false)
+    expect(fitsAt(14, 1200, 1000)).toBe(true)
+    expect(fitsAt(14, 1200, 900)).toBe(false)
   })
 
   it('does not fit a window too short for the box at all', () => {
@@ -167,9 +206,52 @@ describe('table3dLayoutFits', () => {
     expect(table3dLayoutFits({ ...withGroups, withGroups: true })).toBe(false)
   })
 
+  it('never offers fewer seats on a taller window, groups or not', () => {
+    const seatsHeld = (columnWidth: number, viewportHeight: number, withGroups: boolean) => {
+      let held = 0
+      while (
+        held < 18 &&
+        table3dLayoutFits({ seatCount: held + 1, columnWidth, viewportHeight, withGroups })
+      ) {
+        held += 1
+      }
+      return held
+    }
+    for (const columnWidth of [752, 1000, 1184, 1200]) {
+      for (const withGroups of [false, true]) {
+        let previous = 0
+        for (let viewportHeight = 700; viewportHeight <= 1400; viewportHeight += 20) {
+          const held = seatsHeld(columnWidth, viewportHeight, withGroups)
+          expect(
+            held,
+            `${columnWidth}x${viewportHeight}, groups ${withGroups}`,
+          ).toBeGreaterThanOrEqual(previous)
+          previous = held
+        }
+      }
+    }
+  })
+
+  it('keeps the nearest seat inside the box when the seats carry group badges', () => {
+    const box = table3dBoxSize(1200, 1200, true)
+    const layout = table3dLayout({ seatCount: 3, box, withGroups: true })
+    const viewer = layout.seats[0]
+    if (!viewer) throw new Error('missing viewer seat')
+    expect(viewer.y + layout.seatSize.height / 2).toBeLessThanOrEqual(box.height)
+    expect(layout.fits).toBe(true)
+  })
+
   it('gives the group rows their height, so groups on a narrow column keep the 2D table', () => {
-    const tallWindow = { viewportHeight: 1000, withGroups: true }
-    expect(table3dLayoutFits({ ...tallWindow, seatCount: 7, columnWidth: 1200 })).toBe(true)
-    expect(table3dLayoutFits({ ...tallWindow, seatCount: 3, columnWidth: 752 })).toBe(false)
+    expect(
+      table3dLayoutFits({
+        viewportHeight: 1000,
+        withGroups: true,
+        seatCount: 7,
+        columnWidth: 1200,
+      }),
+    ).toBe(true)
+    expect(
+      table3dLayoutFits({ viewportHeight: 900, withGroups: true, seatCount: 3, columnWidth: 752 }),
+    ).toBe(false)
   })
 })
