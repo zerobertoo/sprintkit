@@ -1,21 +1,32 @@
-import { Canvas } from '@react-three/fiber'
-import type { PokerRoomView } from '@sprintkit/shared'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { PHASE, type PokerRoomView } from '@sprintkit/shared'
 import { LocateFixed } from 'lucide-react'
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useCopy } from '../../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../../hooks/use-motion-level.ts'
 import { useTabVisible } from '../../../hooks/use-tab-visible.ts'
+import { MAX_AMBIENT_SEATS } from '../../../lib/ambient-life.ts'
+import { isParticipantInTurn } from '../../../lib/group-turn.ts'
 import {
   lookAfterDrag,
   lookAfterKey,
   parallaxLook,
   RECENTRE_KEY,
 } from '../../../lib/table-pov/camera.ts'
+import { type PovSeat, povSeats } from '../../../lib/table-pov/seating.ts'
 import { useThemeStore } from '../../../stores/theme-store.ts'
 import { Button } from '../../ui/button.tsx'
 import { ContextLossWatch } from '../table3d/context-loss-watch.tsx'
 import { createPovControls } from './pov-controls.ts'
 import { CameraRig } from './scene/camera-rig.tsx'
+import { Character } from './scene/character.tsx'
 import { PovRoom } from './scene/room.tsx'
 import { PovTable } from './scene/table.tsx'
 
@@ -44,6 +55,14 @@ function Lights({ dark }: { dark: boolean }) {
   )
 }
 
+// The browser test reads the cost of a frame from here.
+function DrawCallProbe({ stage }: { stage: RefObject<HTMLElement | null> }) {
+  useFrame(({ gl }) => {
+    if (stage.current) stage.current.dataset.drawCalls = String(gl.info.render.calls)
+  })
+  return null
+}
+
 // Loaded on demand, like the rest of three: a room that stays in 2D never downloads it.
 export default function PovStage({ view, height }: PovStageProps) {
   const copy = useCopy()
@@ -51,6 +70,8 @@ export default function PovStage({ view, height }: PovStageProps) {
   const tabVisible = useTabVisible()
   const dark = useThemeStore((state) => state.dark)
   const count = view.participants.length
+  const colleagues = view.participants.filter((participant) => participant.id !== view.viewerId)
+  const seats = povSeats(count)
   const stage = useRef<HTMLElement>(null)
   const dragFrom = useRef<{ x: number; y: number } | null>(null)
   // The attribute lets the browser test read the turn of the head without comparing pixels only.
@@ -138,6 +159,25 @@ export default function PovStage({ view, height }: PovStageProps) {
           <Lights dark={dark} />
           <PovRoom count={count} dark={dark} />
           <PovTable count={count} dark={dark} brand={copy.brand} />
+          {colleagues.map((participant, index) => (
+            <Character
+              key={participant.id}
+              // Seat 0 is the viewer's own, which the camera occupies.
+              seat={seats[index + 1] as PovSeat}
+              seed={participant.avatarSeed}
+              connected={participant.connected}
+              thinking={
+                view.phase === PHASE.voting &&
+                participant.connected &&
+                !participant.hasVoted &&
+                isParticipantInTurn(view, participant)
+              }
+              idle={!calm && count <= MAX_AMBIENT_SEATS}
+              calm={calm}
+              dark={dark}
+            />
+          ))}
+          <DrawCallProbe stage={stage} />
         </Canvas>
       </div>
       {/* An outline on the section itself would be painted under the canvas. */}

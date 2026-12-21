@@ -1,0 +1,84 @@
+// Colleagues around the first-person table, in rooms of 2, 8 and 18: each one is drawn, and the frame
+// stays within its draw-call budget.
+// Usage: node e2e/table-pov-people.mjs <baseUrl> <outputDir>
+import { mkdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { chromium } from 'playwright'
+
+const require = createRequire(new URL('../apps/web/package.json', import.meta.url))
+const { io } = require('socket.io-client')
+
+const baseUrl = process.argv[2] ?? 'http://127.0.0.1:3000'
+const outputDir = process.argv[3] ?? join(tmpdir(), 'sprintkit-pov-shots')
+mkdirSync(outputDir, { recursive: true })
+
+const NAMES =
+  'Bia Caio Duda Enzo Fabi Gabi Hugo Iara Joao Kika Lia Mel Nina Otto Pedro Rafa Sol'.split(' ')
+const MAX_DRAW_CALLS = 250
+
+const failures = []
+const check = (label, ok) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}`)
+  if (!ok) failures.push(label)
+}
+
+const hideSoftwareRenderer = () => {
+  for (const Context of [WebGLRenderingContext, WebGL2RenderingContext]) {
+    const original = Context.prototype.getParameter
+    Context.prototype.getParameter = function getParameter(name) {
+      return name === 37446 ? 'Test GPU' : original.call(this, name)
+    }
+  }
+}
+
+const browser = await chromium.launch()
+
+async function join_(roomId, name) {
+  const socket = io(baseUrl, { transports: ['websocket'] })
+  await new Promise((resolve) => socket.on('connect', resolve))
+  const answer = await socket.timeout(5000).emitWithAck('room:join', { roomId, name })
+  if (!answer.ok) throw new Error(`${name} could not join: ${JSON.stringify(answer)}`)
+  return socket
+}
+
+for (const people of [2, 8, 18]) {
+  for (const [theme, width, height] of [
+    ['light', 1872, 1000],
+    ['dark', 800, 900],
+  ]) {
+    const label = `${people}p-${width}-${theme}`
+    const context = await browser.newContext({ viewport: { width, height } })
+    await context.addInitScript(hideSoftwareRenderer)
+    await context.addInitScript((mode) => {
+      localStorage.setItem('sprintkit:table-pov', 'enabled')
+      localStorage.setItem('sprintkit:table3d', 'enabled')
+      localStorage.setItem('sprintkit:theme', mode)
+    }, theme)
+    const page = await context.newPage()
+    page.on('pageerror', (error) => failures.push(error.message))
+    await page.goto(baseUrl)
+    await page.getByLabel('Your name').fill('Ana')
+    await page.getByRole('button', { name: 'Create a room' }).click()
+    await page.waitForURL(/\/r\//)
+    const roomId = page.url().split('/r/')[1]
+    const sockets = []
+    for (const name of NAMES.slice(0, people - 1)) sockets.push(await join_(roomId, name))
+    // One of them drops, so the faded look is on screen too.
+    if (people > 2) sockets.at(-1).disconnect()
+    await page.waitForTimeout(4000)
+
+    const stage = page.locator('[data-pov-stage]')
+    check(`${label}: stage with a canvas`, (await stage.locator('canvas').count()) === 1)
+    const drawCalls = Number(await stage.getAttribute('data-draw-calls'))
+    check(`${label}: ${drawCalls} draw calls`, drawCalls > 0 && drawCalls < MAX_DRAW_CALLS)
+    await page.screenshot({ path: `${outputDir}/${label}.png` })
+
+    for (const socket of sockets) socket.disconnect()
+    await context.close()
+  }
+}
+
+await browser.close()
+process.exit(failures.length ? 1 : 0)
