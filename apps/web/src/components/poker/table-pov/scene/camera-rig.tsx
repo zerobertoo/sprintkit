@@ -18,6 +18,7 @@ export function CameraRig({
 }) {
   const invalidate = useThree((state) => state.invalidate)
   const current = useRef({ yaw: 0, pitch: 0, shiftX: 0, shiftY: 0 })
+  const deliberate = useRef({ yaw: 0, pitch: 0 })
   // A calm scene renders on demand, so a turn of the head or a new seat has to ask for frames.
   useEffect(() => controls.subscribe(() => invalidate()), [controls, invalidate])
   useEffect(() => invalidate(), [count, invalidate])
@@ -37,6 +38,14 @@ export function CameraRig({
       now[axis] = calm ? target[axis] : MathUtils.damp(now[axis], target[axis], DAMPING, delta)
       if (Math.abs(now[axis] - target[axis]) > SETTLED) moving = true
     }
+    // The turn the viewer asked for, without the lean: the hand follows this one alone.
+    const turn = deliberate.current
+    for (const axis of ['yaw', 'pitch'] as const) {
+      const goal = controls.look[axis]
+      turn[axis] = calm ? goal : MathUtils.damp(turn[axis], goal, DAMPING, delta)
+      if (Math.abs(turn[axis] - goal) > SETTLED) moving = true
+    }
+    camera.userData.deliberateLook = turn
     camera.position.set(position[0] + now.shiftX, position[1] + now.shiftY, position[2])
     camera.rotation.set(pitch + now.pitch, now.yaw, 0, 'YXZ')
     const fov = povFov(count, state.size.width / state.size.height)

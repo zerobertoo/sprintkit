@@ -6,14 +6,23 @@ import {
   type PointerEvent,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
 import { useCopy } from '../../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../../hooks/use-motion-level.ts'
 import { useTabVisible } from '../../../hooks/use-tab-visible.ts'
+import { useVoteShortcuts } from '../../../hooks/use-vote-shortcuts.ts'
 import { MAX_AMBIENT_SEATS } from '../../../lib/ambient-life.ts'
-import { isParticipantInTurn } from '../../../lib/group-turn.ts'
+import { avatarLookOf } from '../../../lib/avatar.ts'
+import {
+  DECK_ACCESS_BY_TURN_STATE,
+  isParticipantInTurn,
+  viewerTurnState,
+} from '../../../lib/group-turn.ts'
+import { turnHintOf } from '../../../lib/mood-hint.ts'
+import type { ExtremeCards } from '../../../lib/round.ts'
 import type { SeatActionHandlers } from '../../../lib/seat-actions.ts'
 import {
   lookAfterDrag,
@@ -21,13 +30,16 @@ import {
   parallaxLook,
   RECENTRE_KEY,
 } from '../../../lib/table-pov/camera.ts'
+import { handLayout } from '../../../lib/table-pov/hand-layout.ts'
 import { type PovSeat, povSeats } from '../../../lib/table-pov/seating.ts'
 import { useThemeStore } from '../../../stores/theme-store.ts'
 import { Button } from '../../ui/button.tsx'
 import { ContextLossWatch } from '../table3d/context-loss-watch.tsx'
+import { HandButtons } from './hud/hand-buttons.tsx'
 import { SeatTags } from './hud/seat-tags.tsx'
 import { createPovControls } from './pov-controls.ts'
 import { CameraRig } from './scene/camera-rig.tsx'
+import { Cards } from './scene/cards.tsx'
 import { Character } from './scene/character.tsx'
 import { PovRoom } from './scene/room.tsx'
 import { PovTable } from './scene/table.tsx'
@@ -37,7 +49,12 @@ export interface PovStageProps {
   view: PokerRoomView
   revealed: boolean
   height: number
-  actions: SeatActionHandlers
+  extremes: ExtremeCards | null
+  actions: PovStageActions
+}
+
+export interface PovStageActions extends SeatActionHandlers {
+  onVote: (card: string | null) => void
 }
 
 function Lights({ dark }: { dark: boolean }) {
@@ -69,7 +86,7 @@ function DrawCallProbe({ stage }: { stage: RefObject<HTMLElement | null> }) {
 }
 
 // Loaded on demand, like the rest of three: a room that stays in 2D never downloads it.
-export default function PovStage({ view, revealed, height, actions }: PovStageProps) {
+export default function PovStage({ view, revealed, height, extremes, actions }: PovStageProps) {
   const copy = useCopy()
   const { calm } = useMotionLevel()
   const tabVisible = useTabVisible()
@@ -79,6 +96,29 @@ export default function PovStage({ view, revealed, height, actions }: PovStagePr
   const seats = povSeats(count)
   const [tagElements] = useState(() => new Map<string, HTMLLIElement>())
   const votes = revealed && hasPhase(view, PHASE.revealed) ? view.votes : null
+  const viewer = view.participants.find((participant) => participant.id === view.viewerId)
+  const players = viewer ? [viewer, ...colleagues] : colleagues
+  const [handButtons] = useState(() => new Map<string, HTMLElement>())
+  const [raised, setRaised] = useState<number | null>(null)
+  const [stageWidth, setStageWidth] = useState(0)
+  const open = view.phase === PHASE.voting
+  const { cardsVisible, cardsEnabled } = DECK_ACCESS_BY_TURN_STATE[viewerTurnState(view)]
+  const canPlay = open && cardsEnabled
+  useVoteShortcuts(view.cards, view.viewerVote, canPlay, actions.onVote)
+  const layout = handLayout(view.cards.length, { width: stageWidth, height })
+  let notice: string | null = null
+  if (!open) notice = copy.deck.closed
+  else if (!cardsEnabled) notice = turnHintOf(view, copy)
+
+  useLayoutEffect(() => {
+    const node = stage.current
+    if (!node) return
+    const measure = () => setStageWidth(node.clientWidth)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
   const stage = useRef<HTMLElement>(null)
   const dragFrom = useRef<{ x: number; y: number } | null>(null)
   // The attribute lets the browser test read the turn of the head without comparing pixels only.
@@ -184,6 +224,24 @@ export default function PovStage({ view, revealed, height, actions }: PovStagePr
               dark={dark}
             />
           ))}
+          {viewer && cardsVisible && stageWidth > 0 && (
+            <Cards
+              view={view}
+              players={players}
+              seats={seats}
+              votes={votes}
+              extremes={extremes}
+              calm={calm}
+              hand={{
+                layout,
+                raised,
+                enabled: canPlay,
+                lowered: !open,
+                bodyColor: avatarLookOf(viewer.avatarSeed).bodyColor,
+                buttons: handButtons,
+              }}
+            />
+          )}
           <DrawCallProbe stage={stage} />
           <TagProjector
             seats={colleagues.map(({ id }, index) => ({ id, seat: seats[index + 1] as PovSeat }))}
@@ -202,6 +260,30 @@ export default function PovStage({ view, revealed, height, actions }: PovStagePr
         }}
       />
 
+      {cardsVisible && open && (
+        <HandButtons
+          cards={view.cards}
+          cardWidth={layout.cardWidthPx}
+          selected={view.viewerVote}
+          enabled={canPlay}
+          notice={notice}
+          onVote={actions.onVote}
+          onRaise={setRaised}
+          onKeyboardFocus={() => {
+            straighten()
+            controls.setLook({ yaw: 0, pitch: 0 })
+          }}
+          buttons={handButtons}
+        />
+      )}
+      {!open && (
+        <p
+          data-turn-notice
+          className="pointer-events-none absolute bottom-4 left-1/2 m-0 w-max -translate-x-1/2 rounded-full border border-border bg-surface px-4 py-1.5 text-[0.8125rem] font-medium"
+        >
+          {notice}
+        </p>
+      )}
       {/* An outline on the section itself would be painted under the canvas. */}
       <div
         aria-hidden="true"

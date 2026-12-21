@@ -29,7 +29,7 @@ import { isSoftwareRendering } from '../../lib/effects/render-capability.ts'
 import { groupBadgeOf } from '../../lib/group-palette.ts'
 import { isParticipantInTurn } from '../../lib/group-turn.ts'
 import { tableHintOf } from '../../lib/mood-hint.ts'
-import type { ExtremeCards } from '../../lib/round.ts'
+import { type ExtremeCards, extremeKindOf } from '../../lib/round.ts'
 import { seatActionsOf } from '../../lib/seat-actions.ts'
 import { seatExitMotion } from '../../lib/seat-exit.ts'
 import {
@@ -60,7 +60,7 @@ import { AimTargetOverlay } from './aim-target-overlay.tsx'
 import { FeltDust } from './felt-dust.tsx'
 import { GroupsEditor } from './groups-editor.tsx'
 import { PokerThrowLayer } from './poker-throw-layer.tsx'
-import { type ExtremeKind, SEAT_PRESENTATION, Seat, type SeatPresentation } from './seat.tsx'
+import { SEAT_PRESENTATION, Seat, type SeatPresentation } from './seat.tsx'
 import { Table3dErrorBoundary } from './table3d/table3d-error-boundary.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 
@@ -150,13 +150,6 @@ function GhostSeats() {
       ))}
     </>
   )
-}
-
-function extremeKindOf(vote: string | undefined, extremes: ExtremeCards | null): ExtremeKind {
-  if (!vote || !extremes) return null
-  if (vote === extremes.lowest) return 'lowest'
-  if (vote === extremes.highest) return 'highest'
-  return null
 }
 
 function CountdownOverlay({ countdown }: { countdown: number }) {
