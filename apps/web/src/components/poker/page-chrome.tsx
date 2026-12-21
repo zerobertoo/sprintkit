@@ -6,6 +6,7 @@ import { useThemeStore } from '../../stores/theme-store.ts'
 import { Button } from '../ui/button.tsx'
 import { CalmModeToggle } from '../ui/calm-mode-toggle.tsx'
 import { SoundToggle } from '../ui/sound-toggle.tsx'
+import { Table3dToggle } from '../ui/table3d-toggle.tsx'
 import { BrandMark } from './brand-mark.tsx'
 import { LanguageSwitcher } from './language-switcher.tsx'
 
@@ -40,6 +41,8 @@ interface PageHeaderProps {
   compact?: boolean
   // Drops the wordmark on phones so the header's controls fit on one line.
   markOnlyOnPhones?: boolean
+  // Only poker rooms have a table to switch; the toggle shows when this is given.
+  table3dSeatCount?: number
 }
 
 export function PageHeader({
@@ -48,6 +51,7 @@ export function PageHeader({
   actions,
   compact = false,
   markOnlyOnPhones = false,
+  table3dSeatCount,
 }: PageHeaderProps) {
   const copy = useCopy()
   const copyLabel =
@@ -100,6 +104,7 @@ export function PageHeader({
           )}
           <LanguageSwitcher />
           <SoundToggle />
+          {table3dSeatCount !== undefined && <Table3dToggle seatCount={table3dSeatCount} />}
           <CalmModeToggle />
           <ThemeToggle />
         </div>

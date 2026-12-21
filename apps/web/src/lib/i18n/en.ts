@@ -1,4 +1,6 @@
 import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@sprintkit/shared'
+import { MAX_SEATS_AROUND_TABLE_ON_DESKTOP } from '../seat-layout.ts'
+import { TABLE3D_UNAVAILABLE } from '../table3d/availability.ts'
 
 export const en = {
   brand: 'SprintKit',
@@ -279,6 +281,23 @@ export const en = {
     calmOn: 'Switch to calm mode',
     calmOff: 'Switch to full motion',
     calmFromSystem: 'Calm mode (your system asks for reduced motion). Switch to full motion',
+  },
+  table3d: {
+    label: '3D table',
+    unavailable: {
+      [TABLE3D_UNAVAILABLE.noWebgl]: '3D table needs WebGL 2, which this browser does not offer',
+      [TABLE3D_UNAVAILABLE.softwareRendering]:
+        '3D table needs hardware acceleration, which is off in this browser',
+      [TABLE3D_UNAVAILABLE.renderingFailed]:
+        '3D table was turned off because it stopped working on this device',
+      [TABLE3D_UNAVAILABLE.narrow]: '3D table is for wider screens',
+      [TABLE3D_UNAVAILABLE.tooManySeats]: `3D table is for rooms of up to ${MAX_SEATS_AROUND_TABLE_ON_DESKTOP} people`,
+      [TABLE3D_UNAVAILABLE.reducedMotion]:
+        '3D table is off while your system asks for reduced motion',
+      [TABLE3D_UNAVAILABLE.trippedBudget]: '3D table was turned off because this device is slow',
+      [TABLE3D_UNAVAILABLE.layoutDoesNotFit]:
+        'Not enough room for everyone around the 3D table on this screen',
+    },
   },
   sound: { mute: 'Mute sounds', unmute: 'Unmute sounds' },
   cardNote: {

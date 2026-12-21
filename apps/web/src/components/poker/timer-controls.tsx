@@ -70,6 +70,8 @@ interface TimerPickerProps {
   running: boolean
   onStart: (seconds: number) => void
   onStop: () => void
+  // For a trigger right above the pinned deck, which would cover options opening below.
+  opensUpward?: boolean
 }
 
 function labelFor(seconds: number, copy: ReturnType<typeof useCopy>): string {
@@ -77,8 +79,8 @@ function labelFor(seconds: number, copy: ReturnType<typeof useCopy>): string {
 }
 
 // A group of toggle buttons rather than a native select: same look and behavior on every system.
-// The trigger keeps its size and place whatever the state, and the options float below it, so nothing around it moves.
-export function TimerPicker({ running, onStart, onStop }: TimerPickerProps) {
+// The trigger keeps its size and place whatever the state, and the options float over the page, so nothing around it moves.
+export function TimerPicker({ running, onStart, onStop, opensUpward = false }: TimerPickerProps) {
   const copy = useCopy()
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -104,7 +106,9 @@ export function TimerPicker({ running, onStart, onStop }: TimerPickerProps) {
         />
       </Button>
       {open && !running && (
-        <fieldset className="absolute top-full left-0 z-30 m-0 mt-1 flex w-max max-w-[min(16rem,calc(100vw-2rem))] min-w-0 flex-wrap items-center gap-1 rounded-md border border-border bg-surface p-1 shadow-small-card">
+        <fieldset
+          className={`${opensUpward ? 'bottom-full mb-1' : 'top-full mt-1'} absolute left-0 z-30 m-0 flex w-max max-w-[min(16rem,calc(100vw-2rem))] min-w-0 flex-wrap items-center gap-1 rounded-md border border-border bg-surface p-1 shadow-small-card`}
+        >
           <legend className="sr-only">{copy.timer.label}</legend>
           {TIMER_PRESET_SECONDS.map((seconds) => (
             <Button
