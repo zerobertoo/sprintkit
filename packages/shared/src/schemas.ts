@@ -21,6 +21,7 @@ import {
 } from './limits.ts'
 import { isValidRetroThrowPath, RETRO_STICKER_KINDS, RETRO_THROW_KINDS } from './retro-extras.ts'
 import { MAX_SONG_POSITION_MS, MAX_SONG_TEXT_LENGTH, MAX_SONG_URL_LENGTH } from './song.ts'
+import { THROW_AIM, THROW_KINDS } from './throws.ts'
 import { RETRO_COLUMN_TONES, RETRO_STAGES, ROOM_KIND, ROOM_KINDS } from './views.ts'
 
 const MAX_ROOM_ID_LENGTH = 64
@@ -141,6 +142,19 @@ export const retroThrowPayloadSchema = z
   .refine(({ from, to }) => isValidRetroThrowPath(from, to))
 
 export const setRetroThrowsEnabledPayloadSchema = z.object({ enabled: z.boolean() })
+
+const throwAimSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal(THROW_AIM.table) }),
+  z.object({ type: z.literal(THROW_AIM.seat), participantId: z.string().min(1).max(64) }),
+])
+
+// Nothing here says where the item starts or who sends it: the server never learns an origin.
+export const sendThrowPayloadSchema = z.object({
+  kind: z.enum(THROW_KINDS),
+  aim: throwAimSchema,
+  named: z.boolean().default(false),
+})
+export const setThrowsEnabledPayloadSchema = z.object({ enabled: z.boolean() })
 
 export const sendReactionPayloadSchema = z.object({ kind: z.enum(REACTION_KINDS) })
 export const setSignalPayloadSchema = z.object({ signal: z.enum(SIGNAL_KINDS).nullable() })
@@ -273,6 +287,8 @@ export type DeleteRetroCardPayload = z.infer<typeof deleteRetroCardPayloadSchema
 export type SetRetroStickerPayload = z.infer<typeof setRetroStickerPayloadSchema>
 export type RetroThrowPayload = z.infer<typeof retroThrowPayloadSchema>
 export type SetRetroThrowsEnabledPayload = z.infer<typeof setRetroThrowsEnabledPayloadSchema>
+export type SendThrowPayload = z.infer<typeof sendThrowPayloadSchema>
+export type SetThrowsEnabledPayload = z.infer<typeof setThrowsEnabledPayloadSchema>
 export type SendReactionPayload = z.infer<typeof sendReactionPayloadSchema>
 export type SetSignalPayload = z.infer<typeof setSignalPayloadSchema>
 export type SetGroupsPayload = z.infer<typeof setGroupsPayloadSchema>

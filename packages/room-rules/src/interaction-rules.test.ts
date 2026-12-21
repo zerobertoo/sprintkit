@@ -143,6 +143,11 @@ describe('poker room view', () => {
     ])
   })
 
+  it('exposes the throws switch, on for a new room', () => {
+    expect(buildTable().throwsEnabled).toBe(true)
+    expect(pokerView(buildTable(), 'p3').throwsEnabled).toBe(true)
+  })
+
   it('still exposes no vote before the reveal', () => {
     const voted = expectOk(castVote(buildTable(), 'p2', '5')) as PokerRoom
     const view = pokerView(expectOk(setParticipantSignal(voted, 'p2', 'hand')) as PokerRoom, 'p3')

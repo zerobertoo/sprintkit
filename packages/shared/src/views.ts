@@ -122,6 +122,8 @@ interface PokerRoomViewBase extends RoomViewCommon {
   round: number
   // Facilitator switch: when off, nobody can send a reaction (signals are not affected).
   reactionsEnabled: boolean
+  // Facilitator switch: when off, nobody can throw anything at the table or at a seat.
+  throwsEnabled: boolean
   cardNote: CardNote | null
   participants: ParticipantView[]
   viewerVote: string | null

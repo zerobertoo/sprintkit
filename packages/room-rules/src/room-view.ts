@@ -86,6 +86,7 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
     cards: room.cards,
     round: room.round,
     reactionsEnabled: room.reactionsEnabled,
+    throwsEnabled: room.throwsEnabled,
     cardNote: room.cardNote,
     facilitatorId: room.facilitatorId,
     participants,

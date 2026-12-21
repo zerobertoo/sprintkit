@@ -68,6 +68,7 @@ export function createRoom(input: CreateRoomInput): PokerRoom {
     id: input.roomId,
     kind: ROOM_KIND.poker,
     reactionsEnabled: true,
+    throwsEnabled: true,
     cardNote: null,
     groups: [],
     activeGroupId: null,
