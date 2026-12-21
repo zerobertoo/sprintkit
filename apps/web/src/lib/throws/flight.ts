@@ -1,5 +1,5 @@
 import type { RetroThrowPoint } from '@sprintkit/shared'
-import { planeExitPoint } from './retro-throw-geometry.ts'
+import { planeExitPoint } from './geometry.ts'
 
 export interface Flight {
   x: number[]

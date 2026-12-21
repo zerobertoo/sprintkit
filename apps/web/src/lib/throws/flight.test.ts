@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { resolveThrowPath } from './retro-throw-aim.ts'
-import { lobFlight, planeGlide } from './retro-throw-flight.ts'
+import { resolveThrowPath } from './aim.ts'
+import { lobFlight, planeGlide } from './flight.ts'
 
 const SCREEN = { width: 1280, height: 800 }
 

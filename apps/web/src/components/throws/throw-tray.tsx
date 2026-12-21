@@ -10,18 +10,18 @@ import { VolumeX } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
-import { moveAim, resolveThrowPath } from '../../lib/retro-throw-aim.ts'
-import { throwCooldownRemainingMs } from '../../lib/retro-throw-cooldown.ts'
+import { moveAim, resolveThrowPath } from '../../lib/throws/aim.ts'
+import { throwCooldownRemainingMs } from '../../lib/throws/cooldown.ts'
 import {
   type ThrowFailureNotice,
   throwFailureNotice,
   throwFailureTraits,
-} from '../../lib/retro-throw-feedback.ts'
-import { toBoardPoint } from '../../lib/retro-throw-geometry.ts'
+} from '../../lib/throws/feedback.ts'
+import { toBoardPoint } from '../../lib/throws/geometry.ts'
 import { StableLabel } from '../ui/stable-label.tsx'
 import { ThrowIcon } from './throw-icons.tsx'
 
-interface RetroThrowTrayProps {
+interface ThrowTrayProps {
   throwsEnabled: boolean
   muted: boolean
   onToggleMuted: () => void
@@ -39,12 +39,7 @@ function viewportPoint(clientX: number, clientY: number): RetroThrowPoint {
 const SWITCH_CLASSES =
   'inline-flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md border px-3 text-left text-[0.8125rem]'
 
-export function RetroThrowTray({
-  throwsEnabled,
-  muted,
-  onToggleMuted,
-  onThrow,
-}: RetroThrowTrayProps) {
+export function ThrowTray({ throwsEnabled, muted, onToggleMuted, onThrow }: ThrowTrayProps) {
   const copy = useCopy()
   const panelId = useId()
   const rootRef = useRef<HTMLDivElement>(null)

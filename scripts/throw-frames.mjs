@@ -54,8 +54,13 @@ function motionSmoothness(positions) {
 
 function summarize(gaps) {
   const sorted = [...gaps].sort((a, b) => a - b)
-  const pick = (share) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0
-  return { frames: gaps.length + 1, p95FrameMs: Math.round(pick(0.95)), maxGapMs: Math.round(sorted.at(-1) ?? 0) }
+  const pick = (share) =>
+    sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0
+  return {
+    frames: gaps.length + 1,
+    p95FrameMs: Math.round(pick(0.95)),
+    maxGapMs: Math.round(sorted.at(-1) ?? 0),
+  }
 }
 
 async function collectTrace(session, action) {

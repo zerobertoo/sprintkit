@@ -9,6 +9,8 @@ import { buildRetroMarkdown } from '../../lib/retro-export.ts'
 import { votesLeft } from '../../lib/retro-votes.ts'
 import { useRoomStore } from '../../stores/room-store.ts'
 import { PageFooter, PageHeader } from '../poker/page-chrome.tsx'
+import { ThrowLayer } from '../throws/throw-layer.tsx'
+import { ThrowTray } from '../throws/throw-tray.tsx'
 import { RetroActionItems } from './retro-action-items.tsx'
 import { RetroColumnView } from './retro-column.tsx'
 import { RetroColumnEditor } from './retro-column-editor.tsx'
@@ -18,8 +20,6 @@ import { RetroPresenceBar } from './retro-presence-bar.tsx'
 import { RetroRoomMenu } from './retro-room-menu.tsx'
 import { RetroSongCard } from './retro-song-card.tsx'
 import { RetroSummary } from './retro-summary.tsx'
-import { RetroThrowLayer } from './retro-throw-layer.tsx'
-import { RetroThrowTray } from './retro-throw-tray.tsx'
 import { RetroTimerControl, RetroTimerGuest } from './retro-timer-control.tsx'
 
 type CopyState = 'idle' | 'copied' | 'failed'
@@ -196,7 +196,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
           )}
         </div>
 
-        <RetroThrowTray
+        <ThrowTray
           throwsEnabled={view.throwsEnabled}
           muted={muted}
           onToggleMuted={toggleMuted}
@@ -273,7 +273,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
         />
       </main>
       <PageFooter backToHome />
-      <RetroThrowLayer events={thrownEvents} playback={playback} onDone={dismissThrow} />
+      <ThrowLayer events={thrownEvents} playback={playback} onDone={dismissThrow} />
     </div>
   )
 }

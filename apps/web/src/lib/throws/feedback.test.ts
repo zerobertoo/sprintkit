@@ -1,6 +1,6 @@
 import type { RetroThrownEvent } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
-import { idsToReleaseWhenSilenced, throwFailureNotice } from './retro-throw-feedback.ts'
+import { idsToReleaseWhenSilenced, throwFailureNotice } from './feedback.ts'
 
 const thrown = (id: string): RetroThrownEvent => ({
   id,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decideThrowPlayback, readThrowMute, writeThrowMute } from './retro-motion-preference.ts'
+import { decideThrowPlayback, readThrowMute, writeThrowMute } from './motion-preference.ts'
 
 describe('decideThrowPlayback', () => {
   it('plays nothing when muted', () => {

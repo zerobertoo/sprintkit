@@ -1,6 +1,6 @@
 import { isValidRetroThrowPath, type RetroThrowKind, type RetroThrowPoint } from '@sprintkit/shared'
 
-import { THROW_PROFILES } from './retro-throw-profiles.ts'
+import { THROW_PROFILES } from './profiles.ts'
 
 export const AIM_STEP = 0.05
 

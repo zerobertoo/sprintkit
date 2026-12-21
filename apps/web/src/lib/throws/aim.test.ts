@@ -1,6 +1,6 @@
 import { MIN_RETRO_THROW_DISTANCE } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
-import { AIM_STEP, moveAim, resolveThrowPath } from './retro-throw-aim.ts'
+import { AIM_STEP, moveAim, resolveThrowPath } from './aim.ts'
 
 describe('moveAim', () => {
   it('moves one step with the arrow keys', () => {

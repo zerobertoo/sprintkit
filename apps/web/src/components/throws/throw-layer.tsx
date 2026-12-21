@@ -3,19 +3,19 @@ import { motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { confettiParticleCount, isSoftwareRendering } from '../../lib/effects/render-capability.ts'
+import { idsToReleaseWhenSilenced } from '../../lib/throws/feedback.ts'
+import { lobFlight, planeGlide } from '../../lib/throws/flight.ts'
 import {
   showsThrows,
   THROW_PLAYBACK,
   type ThrowPlayback,
   type VisibleThrowPlayback,
-} from '../../lib/retro-motion-preference.ts'
-import { idsToReleaseWhenSilenced } from '../../lib/retro-throw-feedback.ts'
-import { lobFlight, planeGlide } from '../../lib/retro-throw-flight.ts'
-import { THROW_PROFILES } from '../../lib/retro-throw-profiles.ts'
-import { admitThrow, releaseThrow } from '../../lib/retro-throw-queue.ts'
+} from '../../lib/throws/motion-preference.ts'
+import { THROW_PROFILES } from '../../lib/throws/profiles.ts'
+import { admitThrow, releaseThrow } from '../../lib/throws/queue.ts'
 import { ThrowIcon } from './throw-icons.tsx'
 
-interface RetroThrowLayerProps {
+interface ThrowLayerProps {
   events: RetroThrownEvent[]
   playback: ThrowPlayback
   onDone: (eventId: string) => void
@@ -159,7 +159,7 @@ function ThrowSprite({
 }
 
 // Covers the viewport without catching clicks. Throws only exist here while they play: nothing is kept afterwards.
-export function RetroThrowLayer({ events, playback, onDone }: RetroThrowLayerProps) {
+export function ThrowLayer({ events, playback, onDone }: ThrowLayerProps) {
   const copy = useCopy()
   const [playing, setPlaying] = useState<RetroThrownEvent[]>([])
   const [announcement, setAnnouncement] = useState('')

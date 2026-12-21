@@ -4,7 +4,7 @@ import {
   readThrowMute,
   type ThrowPlayback,
   writeThrowMute,
-} from '../lib/retro-motion-preference.ts'
+} from '../lib/throws/motion-preference.ts'
 
 function safeStorage(): Storage | null {
   try {
