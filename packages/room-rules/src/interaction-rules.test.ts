@@ -199,6 +199,15 @@ describe('resolveThrow', () => {
     })
   })
 
+  it('refuses a target named after an inherited object property', () => {
+    for (const participantId of ['__proto__', 'constructor', 'toString']) {
+      expect(resolveThrow(buildTable(), 'p2', seatThrow('confetti', participantId))).toEqual({
+        ok: false,
+        error: 'FORBIDDEN',
+      })
+    }
+  })
+
   it('refuses a target that is not in the room, and one that was removed', () => {
     expect(resolveThrow(buildTable(), 'p2', seatThrow('confetti', 'nobody'))).toEqual({
       ok: false,

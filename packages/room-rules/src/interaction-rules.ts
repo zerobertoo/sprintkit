@@ -79,7 +79,10 @@ export function resolveThrow(
   const { aim, kind } = request
   if (aim.type === THROW_AIM.seat) {
     // A disconnected person still has a seat on the table, so they can be targeted; a removed one cannot.
-    if (aim.participantId === participantId || !room.participants[aim.participantId]) {
+    if (
+      aim.participantId === participantId ||
+      !Object.hasOwn(room.participants, aim.participantId)
+    ) {
       return { ok: false, error: ERROR_CODE.forbidden }
     }
     if (!isSeatThrowKind(kind)) return { ok: false, error: ERROR_CODE.invalidPayload }
