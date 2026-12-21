@@ -283,8 +283,7 @@ export const en = {
     calmFromSystem: 'Calm mode (your system asks for reduced motion). Switch to full motion',
   },
   table3d: {
-    on: 'Switch to the flat table',
-    off: 'Switch to the 3D table',
+    label: '3D table',
     unavailable: {
       [TABLE3D_UNAVAILABLE.noWebgl]: '3D table needs WebGL, which this browser does not offer',
       [TABLE3D_UNAVAILABLE.narrow]: '3D table is for wider screens',

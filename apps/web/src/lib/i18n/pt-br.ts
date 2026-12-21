@@ -287,8 +287,7 @@ export const ptBR: Copy = {
     calmFromSystem: 'Modo calmo (seu sistema pede menos movimento). Voltar ao movimento completo',
   },
   table3d: {
-    on: 'Voltar à mesa plana',
-    off: 'Ativar a mesa 3D',
+    label: 'Mesa 3D',
     unavailable: {
       [TABLE3D_UNAVAILABLE.noWebgl]: 'A mesa 3D precisa de WebGL, que este navegador não oferece',
       [TABLE3D_UNAVAILABLE.narrow]: 'A mesa 3D é para telas maiores',
