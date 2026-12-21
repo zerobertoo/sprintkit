@@ -249,6 +249,7 @@ export const ptBR: Copy = {
       confetti: 'Confete',
     },
     showName: 'Mostrar meu nome',
+    showIncoming: 'Mostrar arremessos de outras pessoas',
     switchLabel: 'Permitir arremessos',
     switchedOffReason: 'A facilitação desligou os arremessos',
     aimHint: 'Toque na mesa ou em um assento. Esc cancela.',

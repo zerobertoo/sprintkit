@@ -245,6 +245,7 @@ export const en = {
       confetti: 'Confetti',
     },
     showName: 'Show my name',
+    showIncoming: 'Show throws from others',
     switchLabel: 'Allow throws',
     switchedOffReason: 'The facilitator turned throws off',
     aimHint: 'Tap the table or a seat. Esc cancels.',

@@ -391,6 +391,12 @@ export function RoomTable({
   const reactions = useReactionBubbles()
   const aiming = useAimingStore((state) => state.aiming)
   const throwAt = useAimThrow()
+  const cancelAiming = useAimingStore((state) => state.dispatch)
+  useEffect(() => {
+    if (!view.throwsEnabled) cancelAiming({ type: 'cancel' })
+  }, [view.throwsEnabled, cancelAiming])
+  // The store outlives the room: leaving while aiming must not leave targets over the next table.
+  useEffect(() => () => cancelAiming({ type: 'cancel' }), [cancelAiming])
   const tableAim = isAiming(aiming)
     ? { label: copy.throws.atTable, onAim: () => void throwAt({ type: THROW_AIM.table }) }
     : null
@@ -528,7 +534,12 @@ export function RoomTable({
           <FeltDust mood={mood} active={dustOn} />
           {showGhostSeats && <GhostSeats />}
           <div className="relative z-20 flex justify-center pb-4">{center}</div>
-          <ul className="relative z-10 m-0 flex flex-wrap justify-center gap-y-3 p-0">
+          <ul
+            className={`relative m-0 flex flex-wrap justify-center gap-y-3 p-0 ${
+              // Above the table's own target, or a tap on a seat would land on the table.
+              isAiming(aiming) ? 'z-40' : 'z-10'
+            }`}
+          >
             <AnimatePresence custom={seatedIds}>
               {/* The viewer goes last, so the closing row is centred under everybody else. */}
               {[

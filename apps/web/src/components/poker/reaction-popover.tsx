@@ -13,6 +13,7 @@ import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState }
 import { createPortal } from 'react-dom'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
+import { useThrowPlayback } from '../../hooks/use-throw-playback.ts'
 import { isPickedKind } from '../../lib/throws/aiming.ts'
 import { useAimingStore } from '../../stores/aiming-store.ts'
 import { StickerIcon } from '../retro/sticker-icons.tsx'
@@ -82,6 +83,7 @@ export function ReactionPopover({
   const aiming = useAimingStore((state) => state.aiming)
   const namedPreference = useAimingStore((state) => state.namedPreference)
   const dispatch = useAimingStore((state) => state.dispatch)
+  const { muted: throwsMuted, toggleMuted: toggleThrowsMuted } = useThrowPlayback()
   const [open, setOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -269,6 +271,11 @@ export function ReactionPopover({
               checked={namedPreference}
               onToggle={() => dispatch({ type: 'toggleNamed' })}
               className="mt-1"
+            />
+            <SwitchRow
+              label={copy.throws.showIncoming}
+              checked={!throwsMuted}
+              onToggle={toggleThrowsMuted}
             />
             {isFacilitator && (
               <div className="mt-2 border-t border-border">

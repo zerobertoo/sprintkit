@@ -28,6 +28,10 @@ export function useAimThrow(): (target: AimTarget) => Promise<void> {
         returnFocusToThrowTrigger()
         return
       }
+      if (error === ERROR_CODE.forbidden) {
+        dispatch({ type: 'cancel' })
+        return
+      }
       setNotice(error === ERROR_CODE.rateLimited ? copy.throws.tooFast : copy.throws.failed)
     },
     [copy, sendPokerThrow],

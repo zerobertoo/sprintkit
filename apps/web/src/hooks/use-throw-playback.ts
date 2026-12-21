@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   decideThrowPlayback,
   readThrowMute,
@@ -18,6 +18,9 @@ function systemPrefersReducedMotion(): boolean {
   return matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+// Every instance (the retro tray, the poker popover and layer) shares one saved choice, so a change reaches all of them.
+const subscribers = new Set<() => void>()
+
 export function useThrowPlayback(options: { calm?: boolean } = {}): {
   muted: boolean
   playback: ThrowPlayback
@@ -28,11 +31,26 @@ export function useThrowPlayback(options: { calm?: boolean } = {}): {
     return { reduced, ...readThrowMute(safeStorage(), reduced) }
   })
 
+  useEffect(() => {
+    const refresh = () =>
+      setState((current) => ({
+        reduced: current.reduced,
+        ...readThrowMute(safeStorage(), current.reduced),
+      }))
+    subscribers.add(refresh)
+    return () => {
+      subscribers.delete(refresh)
+    }
+  }, [])
+
   const toggleMuted = useCallback(() => {
     setState((current) => {
       const muted = !current.muted
       writeThrowMute(safeStorage(), muted)
       return { ...current, muted, unmutedUnderReducedMotion: !muted && current.reduced }
+    })
+    queueMicrotask(() => {
+      for (const notify of subscribers) notify()
     })
   }, [])
 

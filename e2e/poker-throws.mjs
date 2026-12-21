@@ -73,6 +73,46 @@ try {
     (await host.getByRole('button', { name: 'Throw at the table' }).count()) === 0,
   )
 
+  // A narrow screen stacks the seats inside the table, where the table's own target used to cover them.
+  const narrow = await (
+    await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } })
+  ).newPage()
+  await narrow.goto(host.url())
+  await narrow.getByLabel('Your name').fill('Cai')
+  await narrow.getByRole('button', { name: /join/i }).click()
+  await narrow.getByText('0/3 voted').waitFor({ timeout: 15_000 })
+  await pick(narrow, 'Paper ball')
+  const seatTarget = narrow.getByRole('button', { name: 'Throw at Bia' })
+  const box = await seatTarget.boundingBox()
+  const topLabel = await narrow.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('aria-label'),
+    { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+  )
+  check(
+    'on a narrow screen a tap on a seat reaches that seat, not the table',
+    topLabel === 'Throw at Bia',
+  )
+  await narrow.keyboard.press('Escape')
+
+  await narrow.waitForTimeout(2200)
+  await pick(narrow, 'Paper ball')
+  await narrow.getByRole('button', { name: 'Cancel' }).waitFor()
+  await openPopover(host)
+  await host.getByRole('switch', { name: 'Allow throws' }).click()
+  await host.keyboard.press('Escape')
+  await narrow.getByRole('button', { name: 'Cancel' }).waitFor({ state: 'detached', timeout: 5000 })
+  check('turning throws off ends aiming for someone who was aiming', true)
+  await openPopover(host)
+  await host.getByRole('switch', { name: 'Allow throws' }).click()
+  await host.keyboard.press('Escape')
+
+  await openPopover(guest)
+  check(
+    'anyone can mute the throws they receive',
+    (await guest.getByRole('switch', { name: 'Show throws from others' }).count()) === 1,
+  )
+  await guest.keyboard.press('Escape')
+
   await openPopover(host)
   await host.getByRole('switch', { name: 'Allow throws' }).click()
   await host.keyboard.press('Escape')
