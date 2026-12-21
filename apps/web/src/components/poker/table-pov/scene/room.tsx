@@ -86,7 +86,8 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
 
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      {/* Just above the room box, whose bottom face would otherwise fight with it. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow>
         <planeGeometry args={[2 * halfWidth, 2 * (rz + 3.2)]} />
         <meshStandardMaterial
           map={woodTexture(dark ? '#3a2a1d' : '#b48d66', 5, 6)}

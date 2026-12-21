@@ -68,22 +68,84 @@ for (const viewport of [
       await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight),
     )
     await page.screenshot({ path: `${outputDir}/${label}.png` })
-    const canvas = stage.locator('canvas')
-    const before = await canvas.screenshot()
+    const yaw = () => stage.getAttribute('data-look-yaw')
     await page.keyboard.press('ArrowLeft')
-    await page.waitForTimeout(800)
-    check(`${label}: arrows ignored without focus`, before.equals(await canvas.screenshot()))
+    check(`${label}: arrows ignored without focus`, (await yaw()) === '0.00')
+    const box = await stage.boundingBox()
+    const leftEdge = { x: box.x, y: box.y + 10, width: 2, height: 200 }
+    const unfocused = await page.screenshot({ clip: leftEdge })
     await stage.focus()
+    check(
+      `${label}: focus ring is painted over the canvas`,
+      !unfocused.equals(await page.screenshot({ clip: leftEdge })),
+    )
     for (let step = 0; step < 4; step += 1) await page.keyboard.press('ArrowLeft')
     await page.waitForTimeout(1500)
-    check(`${label}: arrows turn the head`, !before.equals(await canvas.screenshot()))
+    check(`${label}: arrows turn the head`, (await yaw()) === '0.80')
     await page.screenshot({ path: `${outputDir}/${label}-turned.png` })
     await page.context().close()
   }
 }
 
+const desktop = await openRoom({ width: 1280, height: 900, language: 'en', theme: 'light' })
+const stage = desktop.locator('[data-pov-stage]')
+const yaw = () => stage.getAttribute('data-look-yaw')
+const box = await stage.boundingBox()
+const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+
+await desktop.mouse.move(box.x + box.width - 5, center.y)
+check('pointer near an edge leans the head', (await yaw()) !== '0.00')
+await desktop.mouse.move(box.x + box.width - 5, 10)
+check('leaving the stage straightens the head', (await yaw()) === '0.00')
+
+await desktop.mouse.move(center.x, center.y)
+await stage.focus()
+await desktop.keyboard.press('ArrowLeft')
+await desktop.getByRole('button', { name: 'Look ahead' }).click()
+check('the button looks straight ahead', (await yaw()) === '0.00')
+
+await desktop.mouse.move(center.x, center.y)
+await desktop.mouse.down({ button: 'right' })
+await desktop.mouse.move(center.x + 100, center.y)
+await desktop.mouse.up({ button: 'right' })
+await desktop.mouse.move(center.x, center.y)
+check('a right button drag does not turn the head', (await yaw()) === '0.00')
+
+await desktop.mouse.down()
+await desktop.mouse.move(center.x + 100, center.y)
+await desktop.mouse.up()
+await desktop.mouse.move(center.x, center.y)
+check('a left button drag turns the head', (await yaw()) === '0.40')
+
+await stage.focus()
+await desktop.keyboard.press('Home')
+await desktop.keyboard.press('Alt+ArrowLeft')
+check('browser shortcuts are left alone', (await yaw()) === '0.00')
+
+for (let step = 0; step < 15; step += 1) await desktop.keyboard.press('ArrowLeft')
+await desktop.mouse.move(box.x + 5, center.y)
+check('the lean stays inside the limit', (await yaw()) === '1.92')
+
+const toggle = desktop.getByRole('button', { name: '3D table' })
+const stageCanvas = desktop.locator('[data-pov-stage] canvas')
+const settle = () => desktop.waitForTimeout(2000)
+await toggle.click()
+await settle()
+check('the 3D button turns the stage off', (await stage.count()) === 0)
+await toggle.click()
+await settle()
+check('the 3D button turns the stage back on', (await stageCanvas.count()) === 1)
+await desktop.setViewportSize({ width: 700, height: 900 })
+await settle()
+check('a narrow window falls back to 2D', (await stage.count()) === 0)
+await desktop.setViewportSize({ width: 1280, height: 900 })
+await settle()
+check('a wide window brings the stage back', (await stageCanvas.count()) === 1)
+await desktop.context().close()
+
 const phone = await openRoom({ width: 390, height: 844, language: 'en', theme: 'light' })
 check('390: stays on the 2D table', (await phone.locator('[data-pov-stage]').count()) === 0)
+check('390: the 2D deck is there', await phone.getByText('Your deck').isVisible())
 await phone.screenshot({ path: `${outputDir}/390.png` })
 
 await browser.close()

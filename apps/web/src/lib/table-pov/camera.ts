@@ -50,6 +50,11 @@ export function clampLook({ yaw, pitch }: Look): Look {
   }
 }
 
+/** Where the head points once the lean is added, still inside the look limits. */
+export function headLook(look: Look, lean: Look): Look {
+  return clampLook({ yaw: look.yaw + lean.yaw, pitch: look.pitch + lean.pitch })
+}
+
 const KEY_STEPS: Partial<Record<string, Look>> = {
   ArrowLeft: { yaw: 0.2, pitch: 0 },
   ArrowRight: { yaw: -0.2, pitch: 0 },

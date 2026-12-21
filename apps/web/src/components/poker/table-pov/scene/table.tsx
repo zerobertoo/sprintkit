@@ -6,6 +6,15 @@ import { TABLE3D_THEME, table3dColorsFor } from '../../../../lib/table3d/theme-c
 import { feltTexture, woodTexture } from './textures.ts'
 
 const RAIL_WIDTH = 0.17
+// Kept stable, or every room update would rebuild the extrusion.
+const RAIL_EXTRUSION = {
+  depth: 0.15,
+  bevelEnabled: true,
+  bevelSize: 0.045,
+  bevelThickness: 0.045,
+  bevelSegments: 4,
+  curveSegments: 96,
+}
 
 function oval(radiusX: number, radiusZ: number): Shape {
   const shape = new Shape()
@@ -31,19 +40,7 @@ export function PovTable({ count, dark, brand }: { count: number; dark: boolean;
           <meshStandardMaterial map={feltTexture(colors.felt, brand, dark)} roughness={0.97} />
         </mesh>
         <mesh position={[0, 0, -0.12]} receiveShadow>
-          <extrudeGeometry
-            args={[
-              rail,
-              {
-                depth: 0.15,
-                bevelEnabled: true,
-                bevelSize: 0.045,
-                bevelThickness: 0.045,
-                bevelSegments: 4,
-                curveSegments: 96,
-              },
-            ]}
-          />
+          <extrudeGeometry args={[rail, RAIL_EXTRUSION]} />
           <meshStandardMaterial map={wood} roughness={0.4} />
         </mesh>
         <mesh position={[0, 0, -0.14]} scale={[rx + 0.05, rz + 0.05, 1]}>

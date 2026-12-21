@@ -11,9 +11,9 @@ import {
   parallaxLook,
   RECENTRE_KEY,
 } from '../../../lib/table-pov/camera.ts'
-import { EFFECT_KIND, useEffectsStore } from '../../../stores/effects-store.ts'
 import { useThemeStore } from '../../../stores/theme-store.ts'
 import { Button } from '../../ui/button.tsx'
+import { ContextLossWatch } from '../table3d/context-loss-watch.tsx'
 import { createPovControls } from './pov-controls.ts'
 import { CameraRig } from './scene/camera-rig.tsx'
 import { PovRoom } from './scene/room.tsx'
@@ -56,7 +56,9 @@ export default function PovStage({ view, height }: PovStageProps) {
   // The attribute lets the browser test read the turn of the head without comparing pixels only.
   const [controls] = useState(() =>
     createPovControls((look) => {
-      if (stage.current) stage.current.dataset.lookYaw = look.yaw.toFixed(2)
+      // Adding 0 turns a -0 into 0.
+      const yaw = Math.round(look.yaw * 100) / 100 + 0
+      if (stage.current) stage.current.dataset.lookYaw = yaw.toFixed(2)
     }),
   )
 
@@ -65,12 +67,19 @@ export default function PovStage({ view, height }: PovStageProps) {
       dragFrom.current = null
     }
     window.addEventListener('pointerup', release)
-    return () => window.removeEventListener('pointerup', release)
+    window.addEventListener('pointercancel', release)
+    return () => {
+      window.removeEventListener('pointerup', release)
+      window.removeEventListener('pointercancel', release)
+    }
   }, [])
+
+  const straighten = () => controls.setParallax(parallaxLook(0, 0))
 
   function handleKeyDown(event: KeyboardEvent) {
     // A control inside the stage keeps its own arrow keys.
     if (event.target !== event.currentTarget) return
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const look = lookAfterKey(controls.look, event.key)
     if (!look) return
     event.preventDefault()
@@ -78,6 +87,8 @@ export default function PovStage({ view, height }: PovStageProps) {
   }
 
   function handlePointerMove(event: PointerEvent<HTMLElement>) {
+    // A context menu can swallow the pointerup.
+    if (event.buttons === 0) dragFrom.current = null
     const from = dragFrom.current
     if (from) {
       controls.setLook(lookAfterDrag(controls.look, event.clientX - from.x, event.clientY - from.y))
@@ -85,6 +96,8 @@ export default function PovStage({ view, height }: PovStageProps) {
       return
     }
     if (event.pointerType !== 'mouse') return
+    // Over a control the head stays still, so the view does not slide away under a click.
+    if (!(event.target instanceof HTMLCanvasElement)) return straighten()
     const box = event.currentTarget.getBoundingClientRect()
     controls.setParallax(
       parallaxLook(
@@ -102,34 +115,36 @@ export default function PovStage({ view, height }: PovStageProps) {
       // biome-ignore lint/a11y/noNoninteractiveTabindex: the stage takes the arrow keys, so it has to be focusable
       tabIndex={0}
       aria-label={copy.pov.stage}
-      className="relative w-full cursor-grab touch-none overflow-hidden select-none focus-visible:-outline-offset-2 active:cursor-grabbing"
+      className="group relative w-full cursor-grab touch-none overflow-hidden outline-none select-none active:cursor-grabbing"
       style={{ height }}
       onKeyDown={handleKeyDown}
       onPointerDown={(event) => {
-        if (event.target instanceof HTMLCanvasElement) {
+        if (event.isPrimary && event.button === 0 && event.target instanceof HTMLCanvasElement) {
           dragFrom.current = { x: event.clientX, y: event.clientY }
         }
       }}
       onPointerMove={handlePointerMove}
+      onPointerLeave={straighten}
     >
       <div aria-hidden="true" className="absolute inset-0">
         <Canvas
-          shadows
+          shadows="percentage"
           dpr={[1, 1.5]}
           frameloop={calm ? 'demand' : tabVisible ? 'always' : 'never'}
           camera={{ near: 0.05, far: 60 }}
-          onCreated={({ gl }) =>
-            gl.domElement.addEventListener('webglcontextlost', () =>
-              useEffectsStore.getState().trip(EFFECT_KIND.table3dFailure),
-            )
-          }
         >
+          <ContextLossWatch />
           <CameraRig count={count} controls={controls} calm={calm} />
           <Lights dark={dark} />
           <PovRoom count={count} dark={dark} />
           <PovTable count={count} dark={dark} brand={copy.brand} />
         </Canvas>
       </div>
+      {/* An outline on the section itself would be painted under the canvas. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 hidden ring-2 ring-primary ring-inset group-focus-visible:block"
+      />
       <Button
         variant="outline"
         size="icon"
@@ -137,6 +152,7 @@ export default function PovStage({ view, height }: PovStageProps) {
         aria-label={copy.pov.recentre}
         title={copy.pov.recentre}
         onClick={() => {
+          straighten()
           const look = lookAfterKey(controls.look, RECENTRE_KEY)
           if (look) controls.setLook(look)
         }}

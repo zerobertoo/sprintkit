@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { MathUtils, type PerspectiveCamera } from 'three'
-import { povFov, povPose } from '../../../../lib/table-pov/camera.ts'
+import { headLook, povFov, povPose } from '../../../../lib/table-pov/camera.ts'
 import type { PovControls } from '../pov-controls.ts'
 
 const DAMPING = 8
@@ -18,16 +18,16 @@ export function CameraRig({
 }) {
   const invalidate = useThree((state) => state.invalidate)
   const current = useRef({ yaw: 0, pitch: 0, shiftX: 0, shiftY: 0 })
-  // A calm or idle scene renders on demand, so a turn of the head has to ask for frames.
+  // A calm scene renders on demand, so a turn of the head or a new seat has to ask for frames.
   useEffect(() => controls.subscribe(() => invalidate()), [controls, invalidate])
+  useEffect(() => invalidate(), [count, invalidate])
 
   useFrame((state, delta) => {
     const camera = state.camera as PerspectiveCamera
     const { position, pitch } = povPose(count)
     const lean = calm ? { yaw: 0, pitch: 0, shiftX: 0, shiftY: 0 } : controls.parallax
     const target = {
-      yaw: controls.look.yaw + lean.yaw,
-      pitch: controls.look.pitch + lean.pitch,
+      ...headLook(controls.look, lean),
       shiftX: lean.shiftX,
       shiftY: lean.shiftY,
     }
