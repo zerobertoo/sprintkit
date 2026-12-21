@@ -1,0 +1,51 @@
+import { povSeats, SIDE_NEIGHBORS_FROM, tableSizeFor } from './seating.ts'
+
+export const TABLE_HEIGHT = 0.75
+export const EYE_HEIGHT = 1.7
+const SEAT_BACK = 0.95
+const FOV_RANGE = { min: 48, max: 78 } as const
+// Room kept beside the outermost colleague, in world units.
+const BODY_MARGIN = 0.3
+
+export const LOOK_LIMIT = { yaw: 1.92, pitchUp: 0.45, pitchDown: 0.55 } as const
+
+export interface Look {
+  yaw: number
+  pitch: number
+}
+
+export interface PovPose {
+  position: [number, number, number]
+  pitch: number
+}
+
+export function povPose(count: number): PovPose {
+  const { rz } = tableSizeFor(count)
+  const depth = rz + SEAT_BACK
+  const lookZ = -rz * 0.1
+  return {
+    position: [0, EYE_HEIGHT, depth],
+    pitch: Math.atan2(TABLE_HEIGHT + 0.05 - EYE_HEIGHT, depth - lookZ),
+  }
+}
+
+/** Vertical field of view that keeps the people across the table inside the frame. */
+export function povFov(count: number, aspect: number): number {
+  const depth = povPose(count).position[2]
+  const colleagues = povSeats(count).slice(1)
+  // The two side neighbours belong at the edge of the view, so they do not widen the lens.
+  const framed = count >= SIDE_NEIGHBORS_FROM ? colleagues.slice(1, -1) : colleagues
+  const halfWidth = Math.max(
+    0,
+    ...framed.map(({ body }) => (Math.abs(body[0]) + BODY_MARGIN) / (depth - body[2])),
+  )
+  const vertical = (2 * Math.atan(halfWidth / aspect) * 180) / Math.PI
+  return Math.round(Math.min(FOV_RANGE.max, Math.max(FOV_RANGE.min, vertical)))
+}
+
+export function clampLook({ yaw, pitch }: Look): Look {
+  return {
+    yaw: Math.min(LOOK_LIMIT.yaw, Math.max(-LOOK_LIMIT.yaw, yaw)),
+    pitch: Math.min(LOOK_LIMIT.pitchUp, Math.max(-LOOK_LIMIT.pitchDown, pitch)),
+  }
+}
