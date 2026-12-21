@@ -90,7 +90,8 @@ const SEAT_WIDTH = 112
 const COMPACT_SEAT_WIDTH = 96
 const SEAT_HEIGHT = 100
 const GROUP_BADGE_ROW_HEIGHT = 18
-const CARD_RISE = 12
+export const TABLE3D_SEAT_CARD_RISE = 12
+const CARD_RISE = TABLE3D_SEAT_CARD_RISE
 const TALLEST_SEAT_HEIGHT = SEAT_HEIGHT + GROUP_BADGE_ROW_HEIGHT + CARD_RISE
 
 // What stays on the felt (w-[16rem]): the title and the status line under it (4px margin and a 16px

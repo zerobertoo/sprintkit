@@ -40,6 +40,8 @@ interface SeatProps {
   ownVote?: string | null
   bubbles?: readonly Bubble[]
   onBubbleDone?: (id: string) => void
+  // The 3D table draws the vote card on the felt; this one stays for its motion state but is not seen.
+  voteCardHidden?: boolean
   // Set only on someone else's seat while the viewer is aiming a throw.
   aim?: { label: string; disabled: boolean; onAim: () => void }
   isViewer: boolean
@@ -184,6 +186,7 @@ export function Seat({
   ownVote = null,
   bubbles = [],
   onBubbleDone = () => {},
+  voteCardHidden = false,
   aim,
   isViewer,
   isFacilitator,
@@ -205,7 +208,7 @@ export function Seat({
     <div
       className={`absolute top-[-0.75rem] flex h-14 w-10 items-end ${
         side === 'left' ? 'left-[calc(50%+1.75rem)]' : 'right-[calc(50%+1.75rem)]'
-      }`}
+      }${voteCardHidden ? ' invisible' : ''}`}
     >
       <AnimatePresence initial={false}>
         {showCard && (

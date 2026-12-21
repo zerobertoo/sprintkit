@@ -44,6 +44,11 @@ import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts
 import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
 import { nobodyVotedInTurn, TABLE_MOOD, tableMoodOf, turnVoteCounts } from '../../lib/table-mood.ts'
 import {
+  SEAT_CARD_WIDTH,
+  seatCardPositions,
+  seatCardWidthFor,
+} from '../../lib/table3d/seat-card-layout.ts'
+import {
   TABLE3D_CONTROL_BAR_GAP,
   TABLE3D_CONTROL_BAR_HEIGHT,
   table3dBoxSize,
@@ -516,6 +521,13 @@ export function RoomTable({
   )
   const table3dLayoutFits = table3dScene?.fits ?? false
   const table3d = useTable3d(viewerFirst.length, table3dLayoutFits)
+  const table3dCardWidth = useMemo(
+    () =>
+      table3d.active && table3dScene
+        ? (seatCardWidthFor(table3dScene.box, withGroups) ?? SEAT_CARD_WIDTH.min)
+        : SEAT_CARD_WIDTH.min,
+    [table3d.active, table3dScene, withGroups],
+  )
   const publishTable3dLayoutFits = useTable3dStore((state) => state.setLayoutFits)
   // Before paint, so the header toggle never shows a stale reason for a frame.
   useLayoutEffect(() => {
@@ -554,6 +566,7 @@ export function RoomTable({
     participant: (typeof viewerFirst)[number],
     index: number,
     side: SeatSide = 'bottom',
+    voteCardHidden = false,
   ) => (
     <Seat
       participant={participant}
@@ -575,6 +588,7 @@ export function RoomTable({
       ownVote={participant.id === view.viewerId ? view.viewerVote : null}
       bubbles={reactions.live.filter(({ participantId }) => participantId === participant.id)}
       onBubbleDone={reactions.release}
+      voteCardHidden={voteCardHidden}
       aim={seatAimOf(participant)}
       isViewer={participant.id === view.viewerId}
       isFacilitator={participant.id === view.facilitatorId}
@@ -678,6 +692,18 @@ export function RoomTable({
     // The card at a seat sits on the side facing the table.
     const sideOnRing = (x: number): SeatSide =>
       x < table3dScene.center.x - 1 ? 'left' : x > table3dScene.center.x + 1 ? 'right' : 'bottom'
+    const cardPositions = seatCardPositions(table3dScene, table3dCardWidth)
+    const seatCards = viewerFirst.map((participant, index) => ({
+      id: participant.id,
+      position: cardPositions[index] ?? { x: 0, z: 0 },
+      present: participant.hasVoted && isParticipantInTurn(view, participant),
+      vote: votes[participant.id],
+      revealed,
+      index,
+      extreme: extremeKindOf(votes[participant.id], extremesVisible) !== null,
+      isViewer: participant.id === view.viewerId,
+      ownVote: participant.id === view.viewerId ? view.viewerVote : null,
+    }))
 
     // Same order as the 2D table: the facilitator reaches "Reveal" (in the bar) before the seats.
     return (
@@ -686,7 +712,12 @@ export function RoomTable({
         <div className="relative">
           <div className="relative w-full" style={boxAspect}>
             <Suspense fallback={null}>
-              <Table3dCanvas camera={camera} />
+              <Table3dCanvas
+                camera={camera}
+                cards={seatCards}
+                cardWidth={table3dCardWidth}
+                calm={calm}
+              />
             </Suspense>
             <div
               data-throw-table
@@ -725,7 +756,7 @@ export function RoomTable({
                     className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2"
                     style={percentOfBox(seat)}
                   >
-                    {renderSeat(participant, index, sideOnRing(seat.x))}
+                    {renderSeat(participant, index, sideOnRing(seat.x), true)}
                   </SeatSlot>
                 )
               })}

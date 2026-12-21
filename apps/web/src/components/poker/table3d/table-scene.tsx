@@ -1,6 +1,7 @@
 import { useThree } from '@react-three/fiber'
 import { useLayoutEffect, useMemo } from 'react'
 import { type PerspectiveCamera, Shape } from 'three'
+import { cardPaletteFor } from '../../../lib/table3d/card-textures.ts'
 import {
   TABLE3D_FELT,
   TABLE3D_RAIL_WIDTH,
@@ -8,6 +9,8 @@ import {
 } from '../../../lib/table3d/table-layout.ts'
 import { TABLE3D_THEME, table3dColorsFor } from '../../../lib/table3d/theme-colors.ts'
 import { useThemeStore } from '../../../stores/theme-store.ts'
+import { SeatCard3d, type SeatCard3dProps } from './seat-card-3d.tsx'
+import { useCardTextures } from './use-card-textures.ts'
 
 const FELT_THICKNESS = 0.12
 const RAIL_HEIGHT = 0.22
@@ -52,9 +55,23 @@ function useCameraPose(pose: Table3dCamera) {
   }, [camera, pose, invalidate])
 }
 
-export function TableScene({ camera }: { camera: Table3dCamera }) {
+export type Table3dSeatCard = Omit<
+  SeatCard3dProps,
+  'width' | 'seatCount' | 'calm' | 'textures' | 'outlineColor'
+> & { id: string }
+
+export interface TableSceneProps {
+  camera: Table3dCamera
+  cards: readonly Table3dSeatCard[]
+  cardWidth: number
+  calm: boolean
+}
+
+export function TableScene({ camera, cards, cardWidth, calm }: TableSceneProps) {
   useCameraPose(camera)
   const dark = useThemeStore((state) => state.dark)
+  const textures = useCardTextures(dark)
+  const outlineColor = cardPaletteFor(dark).outline
   const colors = table3dColorsFor(dark ? TABLE3D_THEME.dark : TABLE3D_THEME.light)
   const feltShape = useMemo(() => stadiumShape(TABLE3D_FELT.halfWidth, TABLE3D_FELT.halfDepth), [])
   const rail = useMemo(railShape, [])
@@ -89,6 +106,17 @@ export function TableScene({ camera }: { camera: Table3dCamera }) {
           <meshStandardMaterial color={colors.rail} roughness={0.6} metalness={0} />
         </mesh>
       </group>
+      {cards.map(({ id, ...card }) => (
+        <SeatCard3d
+          key={id}
+          {...card}
+          width={cardWidth}
+          seatCount={cards.length}
+          calm={calm}
+          textures={textures}
+          outlineColor={outlineColor}
+        />
+      ))}
     </>
   )
 }

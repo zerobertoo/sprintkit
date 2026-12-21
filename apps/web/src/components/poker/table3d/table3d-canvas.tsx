@@ -1,9 +1,8 @@
 import { Canvas } from '@react-three/fiber'
-import type { Table3dCamera } from '../../../lib/table3d/table-layout.ts'
-import { TableScene } from './table-scene.tsx'
+import { TableScene, type TableSceneProps } from './table-scene.tsx'
 
-// Nothing in the scene moves yet, so it renders only when the size, the theme or the camera change.
-export default function Table3dCanvas({ camera }: { camera: Table3dCamera }) {
+// Renders on demand: on a resize, a theme or camera change, and frame by frame only while a card moves.
+export default function Table3dCanvas(props: TableSceneProps) {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">
       <Canvas
@@ -13,7 +12,7 @@ export default function Table3dCanvas({ camera }: { camera: Table3dCamera }) {
         gl={{ alpha: true }}
         style={{ background: 'transparent' }}
       >
-        <TableScene camera={camera} />
+        <TableScene {...props} />
       </Canvas>
     </div>
   )
