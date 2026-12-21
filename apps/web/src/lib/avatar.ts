@@ -3,7 +3,37 @@ import { createAvatar } from '@dicebear/core'
 
 const BACKGROUND_COLORS = ['a3d9c0', 'f6c6ab', 'd3cdf0', 'ced299', 'b4d4e7', 'f5cbcd']
 
-const cache = new Map<string, string>()
+export const AVATAR_ACCESSORY = {
+  none: 'none',
+  headphones: 'headphones',
+  glasses: 'glasses',
+  cap: 'cap',
+  hair: 'hair',
+} as const
+
+export type AvatarAccessory = (typeof AVATAR_ACCESSORY)[keyof typeof AVATAR_ACCESSORY]
+
+export interface AvatarLook {
+  bodyColor: string
+  inkColor: string
+  accessory: AvatarAccessory
+}
+
+const ACCESSORIES = Object.values(AVATAR_ACCESSORY)
+
+function cached<Value>(build: (seed: string) => Value): (seed: string) => Value {
+  const cache = new Map<string, Value>()
+  return (seed) => {
+    const known = cache.get(seed)
+    if (known) return known
+    const value = build(seed)
+    cache.set(seed, value)
+    return value
+  }
+}
+
+const avatarOf = (seed: string) =>
+  createAvatar(thumbs, { seed, backgroundColor: BACKGROUND_COLORS, radius: 50 })
 
 /**
  * Draws the avatar locally, so a person's seed never leaves the browser to be fetched as an image.
@@ -11,14 +41,33 @@ const cache = new Map<string, string>()
  * @param seed - the participant's avatar seed; the same seed always gives the same face
  * @returns a `data:` URI ready to be used as an image source
  */
-export function avatarDataUriOf(seed: string): string {
-  const cached = cache.get(seed)
-  if (cached) return cached
-  const uri = createAvatar(thumbs, {
+export const avatarDataUriOf = cached((seed) => avatarOf(seed).toDataUri())
+
+/** The eyes and mouth of the same avatar, to paint over a character's head. */
+export const avatarFaceUriOf = cached((seed) => {
+  // Thumbs picks the ink by contrast with the body, so with no body it has to be told.
+  const { eyesColor, mouthColor } = avatarOf(seed).toJson().extra
+  return createAvatar(thumbs, {
     seed,
-    backgroundColor: BACKGROUND_COLORS,
-    radius: 50,
+    backgroundColor: ['transparent'],
+    shapeColor: ['transparent'],
+    eyesColor: [String(eyesColor).replace('#', '')],
+    mouthColor: [String(mouthColor).replace('#', '')],
   }).toDataUri()
-  cache.set(seed, uri)
-  return uri
+})
+
+function hashOf(seed: string): number {
+  let hash = 0
+  for (const character of seed) hash = (hash * 31 + character.charCodeAt(0)) >>> 0
+  return hash
 }
+
+/** How the avatar translates to a character: its colours, plus an accessory of its own. */
+export const avatarLookOf = cached((seed): AvatarLook => {
+  const { shapeColor, eyesColor } = avatarOf(seed).toJson().extra
+  return {
+    bodyColor: String(shapeColor),
+    inkColor: String(eyesColor),
+    accessory: ACCESSORIES[hashOf(seed) % ACCESSORIES.length] ?? AVATAR_ACCESSORY.none,
+  }
+})
