@@ -83,7 +83,7 @@ export function requiredTableLayoutWidth(
 const SEAT_HEIGHT = 100
 // With groups: the badge row under each name (16px line plus 2px margin), and the results block (48px) with the 24px gap above it.
 const GROUP_BADGE_ROW_HEIGHT = 18
-const GROUP_RESULTS_BLOCK_HEIGHT = 72
+export const GROUP_RESULTS_BLOCK_HEIGHT = 72
 const SEAT_COLUMN_GAP = 8
 const TABLE_ROW_GAP = 12
 const WIDE_TABLE_MIN_HEIGHT = 208

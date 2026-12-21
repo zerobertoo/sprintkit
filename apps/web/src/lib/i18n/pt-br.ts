@@ -289,7 +289,11 @@ export const ptBR: Copy = {
   table3d: {
     label: 'Mesa 3D',
     unavailable: {
-      [TABLE3D_UNAVAILABLE.noWebgl]: 'A mesa 3D precisa de WebGL, que este navegador não oferece',
+      [TABLE3D_UNAVAILABLE.noWebgl]: 'A mesa 3D precisa de WebGL 2, que este navegador não oferece',
+      [TABLE3D_UNAVAILABLE.softwareRendering]:
+        'A mesa 3D precisa de aceleração de hardware, que está desligada neste navegador',
+      [TABLE3D_UNAVAILABLE.renderingFailed]:
+        'A mesa 3D foi desligada porque parou de funcionar neste aparelho',
       [TABLE3D_UNAVAILABLE.narrow]: 'A mesa 3D é para telas maiores',
       [TABLE3D_UNAVAILABLE.tooManySeats]: `A mesa 3D é para salas de até ${MAX_SEATS_AROUND_TABLE_ON_DESKTOP} pessoas`,
       [TABLE3D_UNAVAILABLE.reducedMotion]:

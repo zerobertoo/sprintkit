@@ -193,7 +193,6 @@ describe('seat card motion', () => {
     expect(pose.shakeFraction).toBe(0)
     expect(pose.liftFraction).toBe(0)
     expect(pose.settled).toBe(true)
-    expect(pose.settled).toBe(true)
   })
 
   it('turns back face down when the round restarts, from wherever the card is', () => {

@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   CONFETTI_PARTICLE_SHARE_IN_SOFTWARE,
   confettiParticleCount,
+  hasWebglSupport,
   isSoftwareReading,
   isSoftwareRenderer,
   isWebglReading,
@@ -67,5 +68,23 @@ describe('isSoftwareReading', () => {
     ).toBe(true)
     expect(isSoftwareReading({ kind: RENDERER_READING.renderer, name: 'Apple M2' })).toBe(false)
     expect(isSoftwareReading({ kind: RENDERER_READING.renderer, name: null })).toBe(false)
+  })
+})
+
+describe('hasWebglSupport', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  function stubContexts(supported: string[]) {
+    const getContext = (contextId: string) =>
+      supported.includes(contextId) ? { getExtension: () => null } : null
+    vi.stubGlobal('document', { createElement: () => ({ getContext }) })
+  }
+
+  // three only creates WebGL 2 contexts, so a WebGL 1 browser cannot draw the 3D table.
+  it('asks for WebGL 2, not WebGL 1', () => {
+    stubContexts(['webgl'])
+    expect(hasWebglSupport()).toBe(false)
+    stubContexts(['webgl2'])
+    expect(hasWebglSupport()).toBe(true)
   })
 })

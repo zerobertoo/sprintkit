@@ -1,4 +1,4 @@
-import { tableAreaHeight } from '../seat-layout.ts'
+import { GROUP_RESULTS_BLOCK_HEIGHT, tableAreaHeight } from '../seat-layout.ts'
 import type { PixelPoint } from '../throws/flight.ts'
 import { fitCameraDistance } from './camera-fit.ts'
 import { worldToScreen } from './project.ts'
@@ -52,13 +52,15 @@ export const TABLE3D_RAIL_WIDTH = 0.32
 export const TABLE3D_CONTROL_BAR_HEIGHT = 96
 export const TABLE3D_CONTROL_BAR_GAP = 12
 // The 2D height check leaves out the card note row above the table (46px, always reserved, plus the
-// 24px gap under it) and keeps the room's 32px bottom padding, which may slide under the pinned deck.
-// Here the control bar must stay in view, so the row counts and the padding does not.
+// 24px gap under it) and keeps the room's 32px bottom padding. Without groups nothing follows the 3D
+// table before the reveal, so it takes that padding too (the room table cancels it with a negative
+// margin, or the page would scroll); with groups the results sit there.
 const CARD_NOTE_ROW_HEIGHT = 46 + 24
 const ROOM_BOTTOM_PADDING = 32
 // With groups the room shows the group controls above the table, then a 24px gap. They are min-h-11
 // items about 1170px wide in all for the facilitator (pt-BR is the widest), so they wrap to two rows
-// with a 4px gap below the widest column. The pinned deck also gets a 24px turn row with a 4px gap.
+// with a 4px gap below the widest column. The pinned deck also gets a 24px turn row with a 4px gap, and
+// the group results show under the table from the first round.
 const GROUP_CONTROLS_ROW_HEIGHT = 44
 const GROUP_CONTROLS_ROW_GAP = 4
 const GROUP_CONTROLS_SINGLE_ROW_MIN_WIDTH = 1167
@@ -71,7 +73,8 @@ function groupRowsHeight(columnWidth: number): number {
     controlRows * GROUP_CONTROLS_ROW_HEIGHT +
     (controlRows - 1) * GROUP_CONTROLS_ROW_GAP +
     GROUP_CONTROLS_GAP_UNDER +
-    DECK_GROUP_ROW_HEIGHT
+    DECK_GROUP_ROW_HEIGHT +
+    GROUP_RESULTS_BLOCK_HEIGHT
   )
 }
 
@@ -121,7 +124,7 @@ export function table3dBoxSize(
 ): Table3dBox {
   const heightLeft =
     tableAreaHeight(viewportHeight) +
-    ROOM_BOTTOM_PADDING -
+    (withGroups ? 0 : ROOM_BOTTOM_PADDING) -
     CARD_NOTE_ROW_HEIGHT -
     TABLE3D_CONTROL_BAR_HEIGHT -
     TABLE3D_CONTROL_BAR_GAP -
@@ -341,23 +344,4 @@ export function table3dLayout({
     felt: boundsOf(feltPoints),
     fits,
   }
-}
-
-/** Whether the 3D table holds this many seats in a column this wide, at this window height. */
-export function table3dLayoutFits({
-  seatCount,
-  columnWidth,
-  viewportHeight,
-  withGroups,
-}: {
-  seatCount: number
-  columnWidth: number
-  viewportHeight: number
-  withGroups: boolean
-}): boolean {
-  return table3dLayout({
-    seatCount,
-    box: table3dBoxSize(columnWidth, viewportHeight, withGroups),
-    withGroups,
-  }).fits
 }

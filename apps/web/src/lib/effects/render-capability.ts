@@ -33,7 +33,7 @@ let cachedSoftwareRendering: boolean | null = null
 // failure (context limit reached), so the next call reads again.
 export function isSoftwareRendering(): boolean {
   if (cachedSoftwareRendering !== null) return cachedSoftwareRendering
-  const reading = readRenderer()
+  const reading = readRenderer('webgl')
   const software = isSoftwareReading(reading)
   if (reading.kind === RENDERER_READING.renderer) cachedSoftwareRendering = software
   return software
@@ -44,13 +44,16 @@ let cachedWebglSupport = false
 // Only a positive answer is cached, for the same reason as above: a missing context can be passing.
 export function hasWebglSupport(): boolean {
   if (cachedWebglSupport) return true
-  cachedWebglSupport = isWebglReading(readRenderer())
+  // WebGL 2 because three creates nothing else.
+  cachedWebglSupport = isWebglReading(readRenderer('webgl2'))
   return cachedWebglSupport
 }
 
-function readRenderer(): RendererReading {
+function readRenderer(contextId: 'webgl' | 'webgl2'): RendererReading {
   try {
-    const context = document.createElement('canvas').getContext('webgl')
+    const context = document
+      .createElement('canvas')
+      .getContext(contextId) as WebGLRenderingContext | null
     if (!context) return { kind: RENDERER_READING.noWebgl }
     const info = context.getExtension('WEBGL_debug_renderer_info')
     const name = info ? context.getParameter(info.UNMASKED_RENDERER_WEBGL) : null

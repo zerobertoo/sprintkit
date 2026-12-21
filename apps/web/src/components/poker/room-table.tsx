@@ -43,17 +43,12 @@ import {
 import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts'
 import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
 import { nobodyVotedInTurn, TABLE_MOOD, tableMoodOf, turnVoteCounts } from '../../lib/table-mood.ts'
-import {
-  SEAT_CARD_WIDTH,
-  seatCardPlan,
-  seatCardPositions,
-} from '../../lib/table3d/seat-card-layout.ts'
+import { seatCardPositions } from '../../lib/table3d/seat-card-layout.ts'
 import {
   TABLE3D_CONTROL_BAR_GAP,
   TABLE3D_CONTROL_BAR_HEIGHT,
-  table3dBoxSize,
-  table3dLayout,
 } from '../../lib/table3d/table-layout.ts'
+import { planTable3d } from '../../lib/table3d/table-plan.ts'
 import { canLandAt, isAiming } from '../../lib/throws/aiming.ts'
 import { useAimingStore } from '../../stores/aiming-store.ts'
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
@@ -65,6 +60,7 @@ import { FeltDust } from './felt-dust.tsx'
 import { GroupsEditor } from './groups-editor.tsx'
 import { PokerThrowLayer } from './poker-throw-layer.tsx'
 import { type ExtremeKind, SEAT_PRESENTATION, Seat, type SeatPresentation } from './seat.tsx'
+import { Table3dErrorBoundary } from './table3d/table3d-error-boundary.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 
 const Table3dCanvas = lazy(() => import('./table3d/table3d-canvas.tsx'))
@@ -306,10 +302,11 @@ function FacilitatorActions({
   onStopTimer,
   onSetLocked,
   onSetGroups,
+  timerOpensUpward = false,
 }: Pick<
   TableCenterProps,
   'view' | 'onReveal' | 'onReset' | 'onStartTimer' | 'onStopTimer' | 'onSetLocked' | 'onSetGroups'
->) {
+> & { timerOpensUpward?: boolean }) {
   const copy = useCopy()
   const isFacilitator = view.viewerId === view.facilitatorId
   const nobodyVoted = nobodyVotedInTurn(view)
@@ -354,6 +351,7 @@ function FacilitatorActions({
               running={view.timer !== null}
               onStart={onStartTimer}
               onStop={onStopTimer}
+              opensUpward={timerOpensUpward}
             />
           </div>
         )}
@@ -459,7 +457,7 @@ function Table3dControlBar(props: TableCenterProps) {
       </div>
       {/* The actions keep one row (the bar's height is fixed); the text column gives up width instead. */}
       <div className="flex min-w-[15rem] shrink-0 flex-col items-center justify-center gap-2">
-        <FacilitatorActions {...props} />
+        <FacilitatorActions {...props} timerOpensUpward />
       </div>
     </div>
   )
@@ -516,28 +514,25 @@ export function RoomTable({
   const trippedEffects = useEffectsStore((state) => state.trippedEffects)
   const [softwareRendering] = useState(isSoftwareRendering)
   const withGroups = view.groups.length > 0
-  const table3dScene = useMemo(
+  const fittedBefore = useRef(false)
+  const table3dPlan = useMemo(
     () =>
       layoutWidth === null
         ? null
-        : table3dLayout({
+        : planTable3d({
             seatCount: viewerFirst.length,
-            box: table3dBoxSize(layoutWidth, viewportHeight, withGroups),
+            columnWidth: layoutWidth,
+            viewportHeight,
             withGroups,
+            wasFitting: fittedBefore.current,
           }),
     [layoutWidth, viewportHeight, viewerFirst.length, withGroups],
   )
-  const table3dBox = table3dScene?.box ?? null
-  const table3dCardPlan = useMemo(
-    () => (table3dBox ? seatCardPlan(table3dBox, withGroups) : null),
-    [table3dBox, withGroups],
-  )
-  const table3dLayoutFits =
-    (table3dScene?.fits ?? false) &&
-    table3dCardPlan !== null &&
-    viewerFirst.length <= table3dCardPlan.capacity
+  const table3dLayoutFits = table3dPlan?.fits ?? false
+  useLayoutEffect(() => {
+    fittedBefore.current = table3dLayoutFits
+  }, [table3dLayoutFits])
   const table3d = useTable3d(viewerFirst.length, table3dLayoutFits)
-  const table3dCardWidth = table3dCardPlan?.width ?? SEAT_CARD_WIDTH.min
   const publishTable3dLayoutFits = useTable3dStore((state) => state.setLayoutFits)
   // Before paint, so the header toggle never shows a stale reason for a frame.
   useLayoutEffect(() => {
@@ -679,7 +674,9 @@ export function RoomTable({
     />
   )
 
-  if (table3d.active && table3dScene) {
+  if (table3d.active && table3dPlan) {
+    const { cardWidth } = table3dPlan
+    const table3dScene = table3dPlan.layout
     const { box, camera, seats, felt } = table3dScene
     const boxAspect = { aspectRatio: `${box.width} / ${box.height}` }
     const percentOfBox = (point: { x: number; y: number }) => ({
@@ -699,7 +696,7 @@ export function RoomTable({
       onSetGroups,
       moodHint,
     }
-    const cardPositions = seatCardPositions(table3dScene, table3dCardWidth)
+    const cardPositions = seatCardPositions(table3dScene, cardWidth)
     const seatCards = viewerFirst.map((participant, index) => ({
       id: participant.id,
       position: cardPositions[index] ?? { x: 0, z: 0 },
@@ -714,19 +711,22 @@ export function RoomTable({
 
     // Same order as the 2D table: the facilitator reaches "Reveal" (in the bar) before the seats.
     return (
-      <div ref={measureRef} className="w-full">
+      // The box was sized into the room's bottom padding (table3dBoxSize).
+      <div ref={measureRef} className={`w-full ${withGroups || revealed ? '' : '-mb-8'}`}>
         {reactionStatus}
         <div className="relative">
           <div className="relative w-full" style={boxAspect}>
-            <Suspense fallback={null}>
-              <Table3dCanvas
-                camera={camera}
-                cards={seatCards}
-                cardWidth={table3dCardWidth}
-                calm={calm}
-                deckValues={view.cards}
-              />
-            </Suspense>
+            <Table3dErrorBoundary>
+              <Suspense fallback={null}>
+                <Table3dCanvas
+                  camera={camera}
+                  cards={seatCards}
+                  cardWidth={cardWidth}
+                  calm={calm}
+                  deckValues={view.cards}
+                />
+              </Suspense>
+            </Table3dErrorBoundary>
             <div
               data-throw-table
               data-mood={mood}

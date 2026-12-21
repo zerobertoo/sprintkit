@@ -7,12 +7,13 @@ import {
 import { EFFECT_KIND, useEffectsStore } from '../../../stores/effects-store.ts'
 import { TableScene, type TableSceneProps } from './table-scene.tsx'
 
-const tripTable3d = () => useEffectsStore.getState().trip(EFFECT_KIND.table3d)
+const tripFrameBudget = () => useEffectsStore.getState().trip(EFFECT_KIND.table3d)
+const tripRenderingFailure = () => useEffectsStore.getState().trip(EFFECT_KIND.table3dFailure)
 
 function FrameBudgetWatch({ budget }: { budget: AnimationFrameBudget }) {
   // A negative priority runs before the cards mark this frame, without taking over rendering.
   useFrame((_, deltaSeconds) => {
-    if (budget.record(deltaSeconds * 1000)) tripTable3d()
+    if (budget.record(deltaSeconds * 1000)) tripFrameBudget()
   }, -1)
   return null
 }
@@ -21,8 +22,8 @@ function FrameBudgetWatch({ budget }: { budget: AnimationFrameBudget }) {
 function ContextLossWatch() {
   const canvas = useThree((state) => state.gl.domElement)
   useEffect(() => {
-    canvas.addEventListener('webglcontextlost', tripTable3d)
-    return () => canvas.removeEventListener('webglcontextlost', tripTable3d)
+    canvas.addEventListener('webglcontextlost', tripRenderingFailure)
+    return () => canvas.removeEventListener('webglcontextlost', tripRenderingFailure)
   }, [canvas])
   return null
 }

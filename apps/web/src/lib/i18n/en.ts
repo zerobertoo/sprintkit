@@ -285,7 +285,11 @@ export const en = {
   table3d: {
     label: '3D table',
     unavailable: {
-      [TABLE3D_UNAVAILABLE.noWebgl]: '3D table needs WebGL, which this browser does not offer',
+      [TABLE3D_UNAVAILABLE.noWebgl]: '3D table needs WebGL 2, which this browser does not offer',
+      [TABLE3D_UNAVAILABLE.softwareRendering]:
+        '3D table needs hardware acceleration, which is off in this browser',
+      [TABLE3D_UNAVAILABLE.renderingFailed]:
+        '3D table was turned off because it stopped working on this device',
       [TABLE3D_UNAVAILABLE.narrow]: '3D table is for wider screens',
       [TABLE3D_UNAVAILABLE.tooManySeats]: `3D table is for rooms of up to ${MAX_SEATS_AROUND_TABLE_ON_DESKTOP} people`,
       [TABLE3D_UNAVAILABLE.reducedMotion]:

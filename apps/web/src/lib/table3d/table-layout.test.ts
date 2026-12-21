@@ -9,7 +9,6 @@ import {
   type Table3dLayout,
   table3dBoxSize,
   table3dLayout,
-  table3dLayoutFits,
   table3dSeatFootprint,
   viewProjectionOf,
 } from './table-layout.ts'
@@ -17,6 +16,21 @@ import {
 // The room column at 800 and at 1872 pixels wide, on a 1000px tall window.
 const narrowDesktopBox = table3dBoxSize(752, 1000, false)
 const wideDesktopBox = table3dBoxSize(1200, 1000, false)
+
+function table3dLayoutFits({
+  seatCount,
+  columnWidth,
+  viewportHeight,
+  withGroups,
+}: {
+  seatCount: number
+  columnWidth: number
+  viewportHeight: number
+  withGroups: boolean
+}): boolean {
+  const box = table3dBoxSize(columnWidth, viewportHeight, withGroups)
+  return table3dLayout({ seatCount, box, withGroups }).fits
+}
 
 type Rect = ReturnType<typeof rectAround>
 
@@ -53,23 +67,34 @@ describe('table3dBoxSize', () => {
     expect(box.height).toBe(420)
   })
 
-  it('keeps the bottom of the control bar above the pinned deck, with or without groups', () => {
-    for (const viewportHeight of [900, 1000]) {
-      for (const columnWidth of [752, 1000, 1184, 1200]) {
+  it('leaves the page without a scrollbar before the reveal, with or without groups', () => {
+    for (const viewportHeight of [900, 1000, 1080]) {
+      for (const columnWidth of [752, 772, 814, 1000, 1184, 1200]) {
         for (const withGroups of [false, true]) {
           // The facilitator's group controls measured 1167px in a row (pt-BR) and wrap below that,
-          // then a 24px gap above the table; the deck gains a turn row.
+          // then a 24px gap above the table; the deck gains a turn row, and the group results show
+          // under the table from the start. The room ends with 32px of padding, which the 3D table
+          // cancels while nothing follows it.
           const groupControlRows = columnWidth >= 1167 ? 1 : 2
           const groupControlsHeight = withGroups ? groupControlRows * 48 - 4 + 24 : 0
+          const groupResultsHeight = withGroups ? 24 + 48 : 0
           const deckHeight = 176 + (withGroups ? 24 + 4 : 0)
           const tableTop = 63 + roomTopSpace(viewportHeight) + 46 + 24 + groupControlsHeight
           const box = table3dBoxSize(columnWidth, viewportHeight, withGroups)
-          const barBottom =
-            tableTop + box.height + TABLE3D_CONTROL_BAR_GAP + TABLE3D_CONTROL_BAR_HEIGHT
+          // A box of no height is never offered, so it cannot overflow anything.
+          if (box.height === 0) continue
+          const pageHeight =
+            tableTop +
+            box.height +
+            TABLE3D_CONTROL_BAR_GAP +
+            TABLE3D_CONTROL_BAR_HEIGHT +
+            groupResultsHeight +
+            (withGroups ? 32 : 0) +
+            deckHeight
           expect(
-            barBottom,
+            pageHeight,
             `${columnWidth}x${viewportHeight}, groups ${withGroups}`,
-          ).toBeLessThanOrEqual(viewportHeight - deckHeight)
+          ).toBeLessThanOrEqual(viewportHeight)
         }
       }
     }

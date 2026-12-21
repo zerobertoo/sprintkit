@@ -9,6 +9,8 @@ const CAPABLE_INPUT = {
   seatCount: 6,
   systemReducedMotion: false,
   motionChoice: null,
+  softwareRendering: false,
+  renderingFailed: false,
   budgetTripped: false,
   layoutFits: true,
 }
@@ -22,6 +24,20 @@ describe('table3dAvailability', () => {
     expect(table3dAvailability({ ...CAPABLE_INPUT, webgl: false })).toEqual({
       available: false,
       reason: TABLE3D_UNAVAILABLE.noWebgl,
+    })
+  })
+
+  it('is unavailable when the browser renders on the CPU', () => {
+    expect(table3dAvailability({ ...CAPABLE_INPUT, softwareRendering: true })).toEqual({
+      available: false,
+      reason: TABLE3D_UNAVAILABLE.softwareRendering,
+    })
+  })
+
+  it('is unavailable once the 3D view failed or lost its context', () => {
+    expect(table3dAvailability({ ...CAPABLE_INPUT, renderingFailed: true })).toEqual({
+      available: false,
+      reason: TABLE3D_UNAVAILABLE.renderingFailed,
     })
   })
 
@@ -89,47 +105,39 @@ describe('table3dAvailability', () => {
     })
   })
 
-  it('reports reasons in a fixed order: webgl, seats, narrow, motion, budget, layout', () => {
+  it('reports reasons in a fixed order: webgl, software, seats, narrow, motion, failure, budget, layout', () => {
     const everythingWrong = {
       webgl: false,
       narrow: true,
       seatCount: MAX_SEATS_AROUND_TABLE_ON_DESKTOP + 1,
       systemReducedMotion: true,
       motionChoice: null,
+      softwareRendering: true,
+      renderingFailed: true,
       budgetTripped: true,
       layoutFits: false,
     }
     const expectedOrder = [
-      [{}, TABLE3D_UNAVAILABLE.noWebgl],
-      [{ webgl: true }, TABLE3D_UNAVAILABLE.tooManySeats],
-      [{ webgl: true, seatCount: 6 }, TABLE3D_UNAVAILABLE.narrow],
-      [{ webgl: true, seatCount: 6, narrow: false }, TABLE3D_UNAVAILABLE.reducedMotion],
-      [
-        {
-          webgl: true,
-          seatCount: 6,
-          narrow: false,
-          systemReducedMotion: false,
-        },
-        TABLE3D_UNAVAILABLE.trippedBudget,
-      ],
-      [
-        {
-          webgl: true,
-          seatCount: 6,
-          narrow: false,
-          systemReducedMotion: false,
-          budgetTripped: false,
-        },
-        TABLE3D_UNAVAILABLE.layoutDoesNotFit,
-      ],
+      [{ webgl: false }, TABLE3D_UNAVAILABLE.noWebgl],
+      [{ softwareRendering: true }, TABLE3D_UNAVAILABLE.softwareRendering],
+      [{ seatCount: MAX_SEATS_AROUND_TABLE_ON_DESKTOP + 1 }, TABLE3D_UNAVAILABLE.tooManySeats],
+      [{ narrow: true }, TABLE3D_UNAVAILABLE.narrow],
+      [{ systemReducedMotion: true }, TABLE3D_UNAVAILABLE.reducedMotion],
+      [{ renderingFailed: true }, TABLE3D_UNAVAILABLE.renderingFailed],
+      [{ budgetTripped: true }, TABLE3D_UNAVAILABLE.trippedBudget],
+      [{ layoutFits: false }, TABLE3D_UNAVAILABLE.layoutDoesNotFit],
     ] as const
-    for (const [fixes, reason] of expectedOrder) {
-      expect(table3dAvailability({ ...everythingWrong, ...fixes })).toEqual({
-        available: false,
-        reason,
-      })
+    // Each step clears the reason reported before it, so the next one in line shows.
+    let remaining = everythingWrong
+    for (const [blocker, reason] of expectedOrder) {
+      expect(table3dAvailability(remaining)).toEqual({ available: false, reason })
+      const cleared = Object.keys(blocker).map((key) => [
+        key,
+        CAPABLE_INPUT[key as keyof typeof CAPABLE_INPUT],
+      ])
+      remaining = { ...remaining, ...Object.fromEntries(cleared) }
     }
+    expect(table3dAvailability(remaining)).toEqual({ available: true })
   })
 })
 
