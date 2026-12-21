@@ -537,7 +537,7 @@ export function RoomTable({
           <ul
             className={`relative m-0 flex flex-wrap justify-center gap-y-3 p-0 ${
               // Above the table's own target, or a tap on a seat would land on the table.
-              isAiming(aiming) ? 'z-40' : 'z-10'
+              isAiming(aiming) ? 'pointer-events-none z-40' : 'z-10'
             }`}
           >
             <AnimatePresence custom={seatedIds}>

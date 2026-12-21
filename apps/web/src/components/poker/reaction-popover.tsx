@@ -272,11 +272,13 @@ export function ReactionPopover({
               onToggle={() => dispatch({ type: 'toggleNamed' })}
               className="mt-1"
             />
-            <SwitchRow
-              label={copy.throws.showIncoming}
-              checked={!throwsMuted}
-              onToggle={toggleThrowsMuted}
-            />
+            {throwsEnabled && (
+              <SwitchRow
+                label={copy.throws.showIncoming}
+                checked={!throwsMuted}
+                onToggle={toggleThrowsMuted}
+              />
+            )}
             {isFacilitator && (
               <div className="mt-2 border-t border-border">
                 <SwitchRow

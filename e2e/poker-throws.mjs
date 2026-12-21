@@ -37,7 +37,9 @@ try {
   const openPopover = async (page) => {
     await page.getByRole('button', { name: 'Reactions and signals' }).click()
   }
-  const pick = async (page, name) => {
+  const pick = async (page, name, cooldownMs = 0) => {
+    // The server refuses a second throw from the same person within its cooldown.
+    if (cooldownMs) await page.waitForTimeout(cooldownMs)
     await openPopover(page)
     await page.getByRole('button', { name: name, exact: true }).click()
   }
@@ -92,25 +94,45 @@ try {
     'on a narrow screen a tap on a seat reaches that seat, not the table',
     topLabel === 'Throw at Bia',
   )
+  const cornerLabel = await narrow.evaluate(() => {
+    const list = document.querySelector('[data-throw-table] > ul')
+    const { left, top } = list.getBoundingClientRect()
+    return document.elementFromPoint(left + 2, top + 2)?.getAttribute('aria-label')
+  })
+  check(
+    'on a narrow screen the gaps between seats still reach the table',
+    cornerLabel === 'Throw at the table',
+  )
   await narrow.keyboard.press('Escape')
 
-  await narrow.waitForTimeout(2200)
-  await pick(narrow, 'Paper ball')
+  await pick(narrow, 'Paper ball', 2200)
   await narrow.getByRole('button', { name: 'Cancel' }).waitFor()
   await openPopover(host)
   await host.getByRole('switch', { name: 'Allow throws' }).click()
   await host.keyboard.press('Escape')
-  await narrow.getByRole('button', { name: 'Cancel' }).waitFor({ state: 'detached', timeout: 5000 })
-  check('turning throws off ends aiming for someone who was aiming', true)
+  check(
+    'turning throws off ends aiming for someone who was aiming',
+    await narrow
+      .getByRole('button', { name: 'Cancel' })
+      .waitFor({ state: 'detached', timeout: 5000 })
+      .then(
+        () => true,
+        () => false,
+      ),
+  )
   await openPopover(host)
   await host.getByRole('switch', { name: 'Allow throws' }).click()
   await host.keyboard.press('Escape')
 
   await openPopover(guest)
-  check(
-    'anyone can mute the throws they receive',
-    (await guest.getByRole('switch', { name: 'Show throws from others' }).count()) === 1,
-  )
+  await guest.getByRole('switch', { name: 'Show throws from others' }).click()
+  await guest.keyboard.press('Escape')
+  await pick(host, 'Confetti', 2200)
+  await host.getByRole('button', { name: 'Throw at the table' }).first().click()
+  await host.waitForTimeout(600)
+  check('a guest who muted throws sees none of them', (await flying.count()) === 0)
+  await openPopover(guest)
+  await guest.getByRole('switch', { name: 'Show throws from others' }).click()
   await guest.keyboard.press('Escape')
 
   await openPopover(host)

@@ -14,7 +14,7 @@ export function AimTargetOverlay({ label, disabled = false, onAim }: AimTargetOv
       aria-label={label}
       title={label}
       onClick={onAim}
-      className="absolute inset-0 z-30 cursor-crosshair rounded-[inherit] bg-primary/5 outline-2 outline-offset-2 outline-primary/60 outline-dashed hover:bg-primary/15 focus-visible:outline-solid disabled:cursor-not-allowed disabled:bg-background/60 disabled:outline-border"
+      className="pointer-events-auto absolute inset-0 z-30 cursor-crosshair rounded-[inherit] bg-primary/5 outline-2 outline-offset-2 outline-primary/60 outline-dashed hover:bg-primary/15 focus-visible:outline-solid disabled:cursor-not-allowed disabled:bg-background/60 disabled:outline-border"
     />
   )
 }
