@@ -1,5 +1,5 @@
 import { ERROR_CODE, type ErrorCode, type RetroThrownEvent } from '@sprintkit/shared'
-import { showsThrows, type ThrowPlayback } from './retro-motion-preference.ts'
+import { showsThrows, type ThrowPlayback } from './motion-preference.ts'
 
 export type ThrowFailureNotice = 'tooFast' | 'failed'
 

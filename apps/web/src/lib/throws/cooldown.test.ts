@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { throwCooldownRemainingMs } from './retro-throw-cooldown.ts'
+import { throwCooldownRemainingMs } from './cooldown.ts'
 
 describe('throwCooldownRemainingMs', () => {
   it('is zero before the first throw', () => {

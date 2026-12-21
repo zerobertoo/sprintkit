@@ -4,7 +4,7 @@ import {
   readThrowMute,
   type ThrowPlayback,
   writeThrowMute,
-} from '../lib/retro-motion-preference.ts'
+} from '../lib/throws/motion-preference.ts'
 
 function safeStorage(): Storage | null {
   try {
@@ -18,7 +18,7 @@ function systemPrefersReducedMotion(): boolean {
   return matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-export function useThrowPlayback(): {
+export function useThrowPlayback(options: { calm?: boolean } = {}): {
   muted: boolean
   playback: ThrowPlayback
   toggleMuted: () => void
@@ -42,6 +42,7 @@ export function useThrowPlayback(): {
       muted: state.muted,
       prefersReducedMotion: state.reduced,
       unmutedUnderReducedMotion: state.unmutedUnderReducedMotion,
+      calm: options.calm,
     }),
     toggleMuted,
   }

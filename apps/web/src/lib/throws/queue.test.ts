@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { admitThrow, MAX_CONCURRENT_THROW_ANIMATIONS, releaseThrow } from './retro-throw-queue.ts'
+import { admitThrow, MAX_CONCURRENT_THROW_ANIMATIONS, releaseThrow } from './queue.ts'
 
 describe('concurrent throw animations', () => {
   it('admits up to the cap and drops the next one', () => {

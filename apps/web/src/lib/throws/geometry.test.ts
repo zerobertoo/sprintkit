@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromBoardPoint, planeExitPoint, toBoardPoint } from './retro-throw-geometry.ts'
+import { fromBoardPoint, planeExitPoint, toBoardPoint } from './geometry.ts'
 
 const BOARD = { left: 100, top: 50, width: 800, height: 400 }
 
