@@ -1,5 +1,5 @@
-import type { CardNote, SignalKind } from '@sprintkit/shared'
-import { ERROR_CODE } from '@sprintkit/shared'
+import type { CardNote, SignalKind, ThrowAim, ThrowKind } from '@sprintkit/shared'
+import { ERROR_CODE, isSeatThrowKind, THROW_AIM } from '@sprintkit/shared'
 import { isPokerRoom, type Room, type RuleResult } from './types.ts'
 
 export function setParticipantSignal<Kind extends Room>(
@@ -53,4 +53,36 @@ export function resolveReaction(
     return { ok: false, error: ERROR_CODE.forbidden }
   }
   return { ok: true, value: { participantId } }
+}
+
+export function setThrowsEnabled<Kind extends Room>(
+  room: Kind,
+  actorId: string,
+  enabled: boolean,
+): RuleResult<Kind> {
+  if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
+  if (actorId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
+  if (room.throwsEnabled === enabled) return { ok: true, value: room }
+  return { ok: true, value: { ...room, throwsEnabled: enabled } }
+}
+
+// A throw is never stored: this only decides whether it may go out and under which name.
+export function resolveThrow(
+  room: Room,
+  participantId: string,
+  request: { kind: ThrowKind; aim: ThrowAim; named: boolean },
+): RuleResult<{ authorName: string | null }> {
+  if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
+  const thrower = room.participants[participantId]
+  if (!thrower || !room.throwsEnabled) return { ok: false, error: ERROR_CODE.forbidden }
+
+  const { aim, kind } = request
+  if (aim.type === THROW_AIM.seat) {
+    // A disconnected person still has a seat on the table, so they can be targeted; a removed one cannot.
+    if (aim.participantId === participantId || !room.participants[aim.participantId]) {
+      return { ok: false, error: ERROR_CODE.forbidden }
+    }
+    if (!isSeatThrowKind(kind)) return { ok: false, error: ERROR_CODE.invalidPayload }
+  }
+  return { ok: true, value: { authorName: request.named ? thrower.name : null } }
 }
