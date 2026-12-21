@@ -18,6 +18,7 @@ export async function runMaintenance(dependencies: SocketDependencies): Promise<
   limits.throwCooldownLimiter.sweep()
   limits.throwMinuteLimiter.sweep()
   limits.roomThrowLimiter.sweep()
+  limits.seatThrowTargetLimiter.sweep()
   limits.reactionCooldownLimiter.sweep()
   limits.reactionMinuteLimiter.sweep()
   limits.roomReactionLimiter.sweep()

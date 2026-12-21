@@ -27,6 +27,7 @@ import {
   resetRound,
   resolveReaction,
   resolveRetroThrow,
+  resolveThrow,
   revealRound,
   setCardNote,
   setGroupFinal,
@@ -42,6 +43,7 @@ import {
   setRetroSticker,
   setRetroThrowsEnabled,
   setRoomLocked,
+  setThrowsEnabled,
   setTotalEnabled,
   startNewCard,
   startTimer,
@@ -79,8 +81,10 @@ import {
   renameRetroColumnPayloadSchema,
   retroThrowPayloadSchema,
   type SendReactionPayload,
+  type SendThrowPayload,
   type Session,
   sendReactionPayloadSchema,
+  sendThrowPayloadSchema,
   setCardNotePayloadSchema,
   setGroupFinalPayloadSchema,
   setGroupsPayloadSchema,
@@ -95,8 +99,11 @@ import {
   setRetroStickerPayloadSchema,
   setRetroThrowsEnabledPayloadSchema,
   setSignalPayloadSchema,
+  setThrowsEnabledPayloadSchema,
   setTotalEnabledPayloadSchema,
   startTimerPayloadSchema,
+  THROW_AIM,
+  type ThrowThrownEvent,
   transferFacilitatorPayloadSchema,
   updateRetroActionItemPayloadSchema,
   updateRetroDraftPayloadSchema,
@@ -377,6 +384,49 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         const otherSession = other.data.session
         if (otherSession && room.participants[otherSession.participantId]) {
           other.emit('reaction:sent', event)
+        }
+      }
+      return { ok: true } as const
+    })
+  }
+
+  // A poker throw is only relayed: nothing is saved or logged, and a late joiner never sees it. The event carries
+  // no sender id and no origin, so an anonymous throw cannot be traced back to anyone.
+  async function relayPokerThrow(socket: PokerSocket, payload: SendThrowPayload): Promise<Ack> {
+    const session = socket.data.session
+    if (!session) return fail(ERROR_CODE.forbidden)
+
+    // Under the room lock, so a throw cannot slip out after the facilitator switched throws off or removed the thrower or the target.
+    return mutex.run(session.roomId, async () => {
+      const room = await store.get(session.roomId)
+      if (!room) return fail(ERROR_CODE.roomNotFound)
+      const resolved = resolveThrow(room, session.participantId, payload)
+      if (!resolved.ok) return fail(resolved.error)
+
+      const personKey = `${session.roomId}:${session.participantId}`
+      const allowed =
+        limits.throwCooldownLimiter.allow(personKey) &&
+        limits.throwMinuteLimiter.allow(personKey) &&
+        limits.roomThrowLimiter.allow(session.roomId)
+      if (!allowed) return fail(ERROR_CODE.rateLimited)
+      // Spent last, so a throw refused for another reason never uses up someone's budget of being a target.
+      if (
+        payload.aim.type === THROW_AIM.seat &&
+        !limits.seatThrowTargetLimiter.allow(`${session.roomId}:${payload.aim.participantId}`)
+      ) {
+        return fail(ERROR_CODE.rateLimited)
+      }
+
+      const event: ThrowThrownEvent = {
+        id: dependencies.newToken(),
+        kind: payload.kind,
+        aim: payload.aim,
+        authorName: resolved.value.authorName,
+      }
+      for (const other of await io.in(room.id).fetchSockets()) {
+        const otherSession = other.data.session
+        if (otherSession && room.participants[otherSession.participantId]) {
+          other.emit('throw:thrown', event)
         }
       }
       return { ok: true } as const
@@ -839,6 +889,28 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           const parsed = sendReactionPayloadSchema.safeParse(payload)
           if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return relayReaction(socket, parsed.data)
+        }),
+      ),
+    )
+    socket.on('throw:send', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = sendThrowPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
+          return relayPokerThrow(socket, parsed.data)
+        }),
+      ),
+    )
+    socket.on('throws:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setThrowsEnabledPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
+          return applyRule(socket, (room, participantId) =>
+            setThrowsEnabled(room, participantId, parsed.data.enabled),
+          )
         }),
       ),
     )
