@@ -56,6 +56,24 @@ export const TABLE3D_CONTROL_BAR_GAP = 12
 // Here the control bar must stay in view, so the row counts and the padding does not.
 const CARD_NOTE_ROW_HEIGHT = 46 + 24
 const ROOM_BOTTOM_PADDING = 32
+// With groups the room shows the group controls above the table, then a 24px gap. They are min-h-11
+// items about 1170px wide in all for the facilitator (pt-BR is the widest), so they wrap to two rows
+// with a 4px gap below the widest column. The pinned deck also gets a 24px turn row with a 4px gap.
+const GROUP_CONTROLS_ROW_HEIGHT = 44
+const GROUP_CONTROLS_ROW_GAP = 4
+const GROUP_CONTROLS_SINGLE_ROW_MIN_WIDTH = 1200
+const GROUP_CONTROLS_GAP_UNDER = 24
+const DECK_GROUP_ROW_HEIGHT = 24 + 4
+
+function groupRowsHeight(columnWidth: number): number {
+  const controlRows = columnWidth >= GROUP_CONTROLS_SINGLE_ROW_MIN_WIDTH ? 1 : 2
+  return (
+    controlRows * GROUP_CONTROLS_ROW_HEIGHT +
+    (controlRows - 1) * GROUP_CONTROLS_ROW_GAP +
+    GROUP_CONTROLS_GAP_UNDER +
+    DECK_GROUP_ROW_HEIGHT
+  )
+}
 
 const BOX_HEIGHT_RATIO = 0.7
 const FOV_DEGREES = 40
@@ -75,28 +93,35 @@ const GROUP_BADGE_ROW_HEIGHT = 18
 const CARD_RISE = 12
 const TALLEST_SEAT_HEIGHT = SEAT_HEIGHT + GROUP_BADGE_ROW_HEIGHT + CARD_RISE
 
-// What stays on the felt: the title and the status line under it (w-[16rem]).
-const FELT_CENTER_SIZE: Table3dBox = { width: 256, height: 64 }
+// What stays on the felt (w-[16rem]): the title and the status line under it (4px margin and a 16px
+// line). "Your vote is on the table" takes 254 of the 256px, so a fallback font wraps it to two 30px
+// lines.
+const FELT_CENTER_SIZE: Table3dBox = { width: 256, height: 2 * 30 + 4 + 16 }
 const FELT_OUTLINE_SAMPLES = 24
 
 /**
  * The reserved box: proportional to the column width, but never taller than the room left above the
- * deck once the control bar has its share.
+ * deck once the control bar (and the group rows, when there are groups) have their share.
  */
-export function table3dBoxSize(columnWidth: number, viewportHeight: number): Table3dBox {
+export function table3dBoxSize(
+  columnWidth: number,
+  viewportHeight: number,
+  withGroups: boolean,
+): Table3dBox {
   const heightLeft =
     tableAreaHeight(viewportHeight) +
     ROOM_BOTTOM_PADDING -
     CARD_NOTE_ROW_HEIGHT -
     TABLE3D_CONTROL_BAR_HEIGHT -
-    TABLE3D_CONTROL_BAR_GAP
+    TABLE3D_CONTROL_BAR_GAP -
+    (withGroups ? groupRowsHeight(columnWidth) : 0)
   return {
     width: columnWidth,
     height: Math.max(0, Math.round(Math.min(columnWidth * BOX_HEIGHT_RATIO, heightLeft))),
   }
 }
 
-// The camera depends on the box alone, so seats joining or groups appearing never move the table.
+// The camera depends on the box alone, so seats joining never move the table.
 function table3dCameraFor(box: Table3dBox): Table3dCamera {
   const usableWidth = Math.max(1, box.width - SEAT_WIDTH - 2 * BOX_EDGE_PADDING)
   const usableHeight = Math.max(1, box.height - TALLEST_SEAT_HEIGHT - 2 * BOX_EDGE_PADDING)
@@ -295,7 +320,7 @@ export function table3dLayoutFits({
 }): boolean {
   return table3dLayout({
     seatCount,
-    box: table3dBoxSize(columnWidth, viewportHeight),
+    box: table3dBoxSize(columnWidth, viewportHeight, withGroups),
     withGroups,
   }).fits
 }

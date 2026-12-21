@@ -444,7 +444,8 @@ function Table3dControlBar(props: TableCenterProps) {
         <TableSignalLine {...props} />
         <TableInfoSlot {...props} />
       </div>
-      <div className="flex min-w-[15rem] flex-col items-center justify-center gap-2">
+      {/* The actions keep one row (the bar's height is fixed); the text column gives up width instead. */}
+      <div className="flex min-w-[15rem] shrink-0 flex-col items-center justify-center gap-2">
         <FacilitatorActions {...props} />
       </div>
     </div>
@@ -508,7 +509,7 @@ export function RoomTable({
         ? null
         : table3dLayout({
             seatCount: viewerFirst.length,
-            box: table3dBoxSize(layoutWidth, viewportHeight),
+            box: table3dBoxSize(layoutWidth, viewportHeight, withGroups),
             withGroups,
           }),
     [layoutWidth, viewportHeight, viewerFirst.length, withGroups],
