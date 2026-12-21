@@ -219,11 +219,19 @@ function TableTitle({
   )
 }
 
-function TableStatusLine({ view, revealed }: Pick<TableCenterProps, 'view' | 'revealed'>) {
+function TableStatusLine({
+  view,
+  revealed,
+  singleRow = false,
+}: Pick<TableCenterProps, 'view' | 'revealed'> & { singleRow?: boolean }) {
   const copy = useCopy()
   const { voted: votedCount, connected: connectedCount } = turnVoteCounts(view)
   return (
-    <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-on-table-muted">
+    <p
+      className={`mt-1 flex items-center justify-center gap-x-2 text-xs text-on-table-muted ${
+        singleRow ? 'whitespace-nowrap' : 'flex-wrap'
+      }`}
+    >
       <span>
         {copy.header.round} {String(view.round).padStart(2, '0')}
       </span>
@@ -425,7 +433,7 @@ function Table3dFeltCenter(
         aria-hidden={counting}
       >
         <TableTitle {...props} />
-        <TableStatusLine {...props} />
+        <TableStatusLine {...props} singleRow />
       </div>
       {props.countdown !== null && <CountdownOverlay countdown={props.countdown} />}
     </div>

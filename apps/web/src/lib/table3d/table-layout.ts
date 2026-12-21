@@ -87,35 +87,26 @@ const RING_FIT_SAMPLES = 48
 const RING_FIT_PULL_BACK = 1.005
 const RING_FIT_MAX_STEPS = 200
 
-// Seat footprints in pixels. The full seat is the 2D column (w-28, two-line name and status line, the card
-// that rises 12px above it). The compact seat is the 44px avatar, 4px of badges hanging over its top, a 2px
-// gap and one 18px name chip (12px text); its column is w-[5.5rem]. The group badge row adds 18px to both.
-const FULL_SEAT_WIDTH = 112
-const FULL_SEAT_HEIGHT = 100 + 12
-const COMPACT_SEAT_WIDTH = 88
-const COMPACT_SEAT_HEIGHT = 4 + 44 + 2 + 18
+// Seat footprint in pixels: the 44px avatar, 4px of badges hanging over its top, a 2px gap and one 18px
+// name chip (12px text); the column is w-[5.5rem]. The group badge row adds 18px.
+const SEAT_WIDTH = 88
+const SEAT_HEIGHT = 4 + 44 + 2 + 18
 const GROUP_BADGE_ROW_HEIGHT = 18
 
 /**
  * The room a seat takes on the 3D table: the single source for the fit check, the card plan and the
  * reserved camera margin.
- * @param compact the compact presentation (avatar and name chip) instead of the full 2D column
  * @param withGroups whether the seat carries the group badge row
  */
-export function table3dSeatFootprint(compact: boolean, withGroups: boolean): Table3dBox {
-  return {
-    width: compact ? COMPACT_SEAT_WIDTH : FULL_SEAT_WIDTH,
-    height:
-      (compact ? COMPACT_SEAT_HEIGHT : FULL_SEAT_HEIGHT) +
-      (withGroups ? GROUP_BADGE_ROW_HEIGHT : 0),
-  }
+export function table3dSeatFootprint(withGroups: boolean): Table3dBox {
+  return { width: SEAT_WIDTH, height: SEAT_HEIGHT + (withGroups ? GROUP_BADGE_ROW_HEIGHT : 0) }
 }
 
-const TALLEST_SEAT = table3dSeatFootprint(true, true)
+const TALLEST_SEAT = table3dSeatFootprint(true)
 
 // What stays on the felt (w-[16rem]): the title and the status line under it (4px margin and a 16px
-// line). The title never wraps: "Your vote is on the table" takes 254 of the 256px, and a wider fallback
-// font spills over both sides of the centred line instead of adding a second 30px line.
+// line). Neither wraps (nowrap in the 3D branch): "Your vote is on the table" takes 254 of the 256px, and a
+// wider fallback font spills over both sides of the centred line instead of adding a second line.
 const FELT_CENTER_SIZE: Table3dBox = { width: 256, height: 30 + 4 + 16 }
 const FELT_OUTLINE_SAMPLES = 24
 
@@ -320,7 +311,7 @@ export function table3dLayout({
   const projectedSeats = seatRingPositions(seatCount).map(({ x, z }) => project({ x, y: 0, z }))
   const projectedCenter = project({ x: 0, y: 0, z: 0 })
   const projectedFelt = feltOutline().map(project)
-  const seatSize = table3dSeatFootprint(true, withGroups)
+  const seatSize = table3dSeatFootprint(withGroups)
   const seats = projectedSeats.filter((seat): seat is PixelPoint => seat !== null)
   const feltPoints = projectedFelt.filter((point): point is PixelPoint => point !== null)
   const center = projectedCenter ?? { x: box.width / 2, y: box.height / 2 }

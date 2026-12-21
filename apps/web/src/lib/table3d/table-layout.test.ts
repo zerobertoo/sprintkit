@@ -77,30 +77,19 @@ describe('table3dBoxSize', () => {
 })
 
 describe('table3dSeatFootprint', () => {
-  it('is much smaller compact than full, so more seats fit around the table', () => {
-    const full = table3dSeatFootprint(false, false)
-    const compact = table3dSeatFootprint(true, false)
-    expect(compact.width).toBeLessThan(full.width)
-    expect(compact.height).toBeLessThan(full.height - 30)
-  })
-
   it('holds the 44px avatar target and one 18px name line, with the 4px the badges overhang', () => {
-    expect(table3dSeatFootprint(true, false).height).toBe(4 + 44 + 2 + 18)
+    expect(table3dSeatFootprint(false)).toEqual({ width: 88, height: 4 + 44 + 2 + 18 })
   })
 
   it('adds the 18px group row only with groups', () => {
-    for (const compact of [false, true]) {
-      expect(table3dSeatFootprint(compact, true).height).toBe(
-        table3dSeatFootprint(compact, false).height + 18,
-      )
-    }
+    expect(table3dSeatFootprint(true).height).toBe(table3dSeatFootprint(false).height + 18)
   })
 
   it('is what the layout reserves for each seat', () => {
     const box = table3dBoxSize(1200, 1200, false)
     for (const withGroups of [false, true]) {
       expect(table3dLayout({ seatCount: 5, box, withGroups }).seatSize).toEqual(
-        table3dSeatFootprint(true, withGroups),
+        table3dSeatFootprint(withGroups),
       )
     }
   })

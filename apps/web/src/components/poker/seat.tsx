@@ -1,5 +1,5 @@
 import type { ParticipantView, RoomGroup } from '@sprintkit/shared'
-import { Check, Crown, Shuffle, WifiOff } from 'lucide-react'
+import { Check, Crown, Shuffle, User, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
@@ -322,6 +322,7 @@ export function Seat({
             title={`${participant.name}${isViewer ? ` (${copy.seat.you})` : ''}`}
           >
             {!participant.connected && <WifiOff className="size-3 shrink-0" aria-hidden="true" />}
+            {isViewer && <User className="size-3 shrink-0" aria-hidden="true" />}
             <span className="truncate">{participant.name}</span>
             {isViewer && <span className="sr-only">({copy.seat.you})</span>}
           </span>
