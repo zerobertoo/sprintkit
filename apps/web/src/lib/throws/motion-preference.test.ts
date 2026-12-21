@@ -43,6 +43,74 @@ describe('decideThrowPlayback', () => {
   })
 })
 
+describe('decideThrowPlayback without calm mode', () => {
+  const current = [
+    {
+      muted: true,
+      prefersReducedMotion: false,
+      unmutedUnderReducedMotion: false,
+      expected: 'none',
+    },
+    { muted: true, prefersReducedMotion: false, unmutedUnderReducedMotion: true, expected: 'none' },
+    { muted: true, prefersReducedMotion: true, unmutedUnderReducedMotion: false, expected: 'none' },
+    { muted: true, prefersReducedMotion: true, unmutedUnderReducedMotion: true, expected: 'none' },
+    {
+      muted: false,
+      prefersReducedMotion: false,
+      unmutedUnderReducedMotion: false,
+      expected: 'full',
+    },
+    {
+      muted: false,
+      prefersReducedMotion: false,
+      unmutedUnderReducedMotion: true,
+      expected: 'full',
+    },
+    {
+      muted: false,
+      prefersReducedMotion: true,
+      unmutedUnderReducedMotion: false,
+      expected: 'none',
+    },
+    { muted: false, prefersReducedMotion: true, unmutedUnderReducedMotion: true, expected: 'fade' },
+  ] as const
+
+  it.each(current)('keeps today’s answer: %o', ({ expected, ...input }) => {
+    expect(decideThrowPlayback(input)).toBe(expected)
+    expect(decideThrowPlayback({ ...input, calm: false })).toBe(expected)
+  })
+})
+
+describe('decideThrowPlayback in calm mode', () => {
+  it('fades instead of flying when the person has not muted', () => {
+    expect(
+      decideThrowPlayback({
+        muted: false,
+        prefersReducedMotion: false,
+        unmutedUnderReducedMotion: false,
+        calm: true,
+      }),
+    ).toBe('fade')
+  })
+
+  it('still plays nothing when muted', () => {
+    expect(
+      decideThrowPlayback({
+        muted: true,
+        prefersReducedMotion: false,
+        unmutedUnderReducedMotion: false,
+        calm: true,
+      }),
+    ).toBe('none')
+  })
+
+  it('keeps the reduced-motion rule: nothing until the person unmuted on purpose, then a fade', () => {
+    const base = { muted: false, prefersReducedMotion: true, calm: true }
+    expect(decideThrowPlayback({ ...base, unmutedUnderReducedMotion: false })).toBe('none')
+    expect(decideThrowPlayback({ ...base, unmutedUnderReducedMotion: true })).toBe('fade')
+  })
+})
+
 function storageWith(value: string | null) {
   return { getItem: () => value }
 }
