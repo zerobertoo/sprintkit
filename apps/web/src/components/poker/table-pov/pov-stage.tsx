@@ -1,5 +1,5 @@
 import { Canvas, useFrame } from '@react-three/fiber'
-import { PHASE, type PokerRoomView } from '@sprintkit/shared'
+import { hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
 import { LocateFixed } from 'lucide-react'
 import {
   type KeyboardEvent,
@@ -14,6 +14,7 @@ import { useMotionLevel } from '../../../hooks/use-motion-level.ts'
 import { useTabVisible } from '../../../hooks/use-tab-visible.ts'
 import { MAX_AMBIENT_SEATS } from '../../../lib/ambient-life.ts'
 import { isParticipantInTurn } from '../../../lib/group-turn.ts'
+import type { SeatActionHandlers } from '../../../lib/seat-actions.ts'
 import {
   lookAfterDrag,
   lookAfterKey,
@@ -24,15 +25,19 @@ import { type PovSeat, povSeats } from '../../../lib/table-pov/seating.ts'
 import { useThemeStore } from '../../../stores/theme-store.ts'
 import { Button } from '../../ui/button.tsx'
 import { ContextLossWatch } from '../table3d/context-loss-watch.tsx'
+import { SeatTags } from './hud/seat-tags.tsx'
 import { createPovControls } from './pov-controls.ts'
 import { CameraRig } from './scene/camera-rig.tsx'
 import { Character } from './scene/character.tsx'
 import { PovRoom } from './scene/room.tsx'
 import { PovTable } from './scene/table.tsx'
+import { TagProjector } from './scene/tag-projector.tsx'
 
 export interface PovStageProps {
   view: PokerRoomView
+  revealed: boolean
   height: number
+  actions: SeatActionHandlers
 }
 
 function Lights({ dark }: { dark: boolean }) {
@@ -64,7 +69,7 @@ function DrawCallProbe({ stage }: { stage: RefObject<HTMLElement | null> }) {
 }
 
 // Loaded on demand, like the rest of three: a room that stays in 2D never downloads it.
-export default function PovStage({ view, height }: PovStageProps) {
+export default function PovStage({ view, revealed, height, actions }: PovStageProps) {
   const copy = useCopy()
   const { calm } = useMotionLevel()
   const tabVisible = useTabVisible()
@@ -72,6 +77,8 @@ export default function PovStage({ view, height }: PovStageProps) {
   const count = view.participants.length
   const colleagues = view.participants.filter((participant) => participant.id !== view.viewerId)
   const seats = povSeats(count)
+  const [tagElements] = useState(() => new Map<string, HTMLLIElement>())
+  const votes = revealed && hasPhase(view, PHASE.revealed) ? view.votes : null
   const stage = useRef<HTMLElement>(null)
   const dragFrom = useRef<{ x: number; y: number } | null>(null)
   // The attribute lets the browser test read the turn of the head without comparing pixels only.
@@ -117,8 +124,8 @@ export default function PovStage({ view, height }: PovStageProps) {
       return
     }
     if (event.pointerType !== 'mouse') return
-    // Over a control the head stays still, so the view does not slide away under a click.
-    if (!(event.target instanceof HTMLCanvasElement)) return straighten()
+    // Over a control the head holds still, or the tag under the pointer would slide away.
+    if (!(event.target instanceof HTMLCanvasElement)) return
     const box = event.currentTarget.getBoundingClientRect()
     controls.setParallax(
       parallaxLook(
@@ -178,8 +185,23 @@ export default function PovStage({ view, height }: PovStageProps) {
             />
           ))}
           <DrawCallProbe stage={stage} />
+          <TagProjector
+            seats={colleagues.map(({ id }, index) => ({ id, seat: seats[index + 1] as PovSeat }))}
+            elements={tagElements}
+          />
         </Canvas>
       </div>
+      <SeatTags
+        view={view}
+        colleagues={colleagues}
+        votes={votes}
+        actions={actions}
+        register={(participantId, element) => {
+          if (element) tagElements.set(participantId, element)
+          else tagElements.delete(participantId)
+        }}
+      />
+
       {/* An outline on the section itself would be painted under the canvas. */}
       <div
         aria-hidden="true"

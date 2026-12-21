@@ -75,6 +75,30 @@ for (const people of [2, 8, 18]) {
     check(`${label}: ${drawCalls} draw calls`, drawCalls > 0 && drawCalls < MAX_DRAW_CALLS)
     await page.screenshot({ path: `${outputDir}/${label}.png` })
 
+    const tags = stage.locator('[data-seat-tag]')
+    check(`${label}: a tag per colleague`, (await tags.count()) === people - 1)
+    const boxes = await tags.evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().toJSON()),
+    )
+    const covering = boxes.some((first, index) =>
+      boxes
+        .slice(index + 1)
+        .some(
+          (second) =>
+            first.left < second.right &&
+            second.left < first.right &&
+            first.top < second.bottom &&
+            second.top < first.bottom,
+        ),
+    )
+    check(`${label}: tags do not cover each other`, !covering)
+
+    // Somebody arriving must not close the menu the facilitator has open.
+    await page.getByRole('button', { name: 'Options for Bia' }).click()
+    sockets.push(people < 18 ? await join_(roomId, 'Zeca') : sockets[0])
+    await page.waitForTimeout(1500)
+    check(`${label}: the menu stays open`, (await page.locator('[data-seat-menu]').count()) === 1)
+
     for (const socket of sockets) socket.disconnect()
     await context.close()
   }

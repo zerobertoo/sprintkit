@@ -30,6 +30,7 @@ import { groupBadgeOf } from '../../lib/group-palette.ts'
 import { isParticipantInTurn } from '../../lib/group-turn.ts'
 import { tableHintOf } from '../../lib/mood-hint.ts'
 import type { ExtremeCards } from '../../lib/round.ts'
+import { seatActionsOf } from '../../lib/seat-actions.ts'
 import { seatExitMotion } from '../../lib/seat-exit.ts'
 import {
   COMPACT_SEATS_FROM,
@@ -600,30 +601,12 @@ export function RoomTable({
       vote={votes[participant.id]}
       revealed={revealed}
       extreme={extremeKindOf(votes[participant.id], extremesVisible)}
-      onRegenerateAvatar={participant.id === view.viewerId ? onRegenerateAvatar : undefined}
-      onMakeFacilitator={
-        view.viewerId === view.facilitatorId &&
-        participant.id !== view.viewerId &&
-        participant.connected
-          ? () => onTransferFacilitator(participant.id)
-          : undefined
-      }
-      moveToGroup={
-        view.viewerId === view.facilitatorId &&
-        participant.id !== view.viewerId &&
-        view.groups.length > 0
-          ? {
-              groups: view.groups,
-              groupId: participant.groupId,
-              onMove: (groupId) => onMoveParticipantToGroup(participant.id, groupId),
-            }
-          : undefined
-      }
-      onRemove={
-        view.viewerId === view.facilitatorId && participant.id !== view.viewerId
-          ? () => onRemoveParticipant(participant.id)
-          : undefined
-      }
+      {...seatActionsOf(view, participant, {
+        onRegenerateAvatar,
+        onTransferFacilitator,
+        onRemoveParticipant,
+        onMoveParticipantToGroup,
+      })}
     />
   )
 

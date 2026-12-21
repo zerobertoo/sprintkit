@@ -222,7 +222,18 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
           <h1 className="sr-only">{copy.room.title}</h1>
           <Table3dErrorBoundary>
             <Suspense fallback={null}>
-              <PovStage view={view} height={stageHeight} />
+              <PovStage
+                view={view}
+                revealed={revealed}
+                height={stageHeight}
+                actions={{
+                  onRegenerateAvatar: () => void regenerateAvatar(),
+                  onTransferFacilitator: (participantId) => void transferFacilitator(participantId),
+                  onRemoveParticipant: (participantId) => void removeParticipant(participantId),
+                  onMoveParticipantToGroup: (participantId, groupId) =>
+                    void setParticipantGroup(groupId, participantId),
+                }}
+              />
             </Suspense>
           </Table3dErrorBoundary>
         </main>
