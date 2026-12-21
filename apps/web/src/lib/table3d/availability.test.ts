@@ -10,6 +10,7 @@ const CAPABLE_INPUT = {
   systemReducedMotion: false,
   motionChoice: null,
   budgetTripped: false,
+  layoutFits: true,
 }
 
 describe('table3dAvailability', () => {
@@ -81,7 +82,14 @@ describe('table3dAvailability', () => {
     })
   })
 
-  it('reports reasons in a fixed order: webgl, seats, narrow, motion, budget', () => {
+  it('is unavailable when the seats do not fit around the 3D table in this column', () => {
+    expect(table3dAvailability({ ...CAPABLE_INPUT, layoutFits: false })).toEqual({
+      available: false,
+      reason: TABLE3D_UNAVAILABLE.layoutDoesNotFit,
+    })
+  })
+
+  it('reports reasons in a fixed order: webgl, seats, narrow, motion, budget, layout', () => {
     const everythingWrong = {
       webgl: false,
       narrow: true,
@@ -89,6 +97,7 @@ describe('table3dAvailability', () => {
       systemReducedMotion: true,
       motionChoice: null,
       budgetTripped: true,
+      layoutFits: false,
     }
     const expectedOrder = [
       [{}, TABLE3D_UNAVAILABLE.noWebgl],
@@ -103,6 +112,16 @@ describe('table3dAvailability', () => {
           systemReducedMotion: false,
         },
         TABLE3D_UNAVAILABLE.trippedBudget,
+      ],
+      [
+        {
+          webgl: true,
+          seatCount: 6,
+          narrow: false,
+          systemReducedMotion: false,
+          budgetTripped: false,
+        },
+        TABLE3D_UNAVAILABLE.layoutDoesNotFit,
       ],
     ] as const
     for (const [fixes, reason] of expectedOrder) {
@@ -136,6 +155,19 @@ describe('resolveTable3dState', () => {
       active: false,
       available: false,
       reason: TABLE3D_UNAVAILABLE.narrow,
+    })
+  })
+
+  it('turns the 3D table off while the seats do not fit, and back on once they do', () => {
+    expect(resolveTable3dState({ ...CAPABLE_INPUT, enabled: true, layoutFits: false })).toEqual({
+      active: false,
+      available: false,
+      reason: TABLE3D_UNAVAILABLE.layoutDoesNotFit,
+    })
+    expect(resolveTable3dState({ ...CAPABLE_INPUT, enabled: true, layoutFits: true })).toEqual({
+      active: true,
+      available: true,
+      reason: null,
     })
   })
 

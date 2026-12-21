@@ -296,6 +296,8 @@ export const ptBR: Copy = {
         'A mesa 3D fica desligada enquanto seu sistema pede menos movimento',
       [TABLE3D_UNAVAILABLE.trippedBudget]:
         'A mesa 3D foi desligada porque este aparelho está lento',
+      [TABLE3D_UNAVAILABLE.layoutDoesNotFit]:
+        'Não há espaço para todos ao redor da mesa 3D nesta tela',
     },
   },
   sound: { mute: 'Silenciar os sons', unmute: 'Ativar os sons' },

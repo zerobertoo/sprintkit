@@ -1,0 +1,301 @@
+import { COMPACT_SEATS_FROM, tableAreaHeight } from '../seat-layout.ts'
+import type { PixelPoint } from '../throws/flight.ts'
+import { fitCameraDistance } from './camera-fit.ts'
+import { worldToScreen } from './project.ts'
+import { RING_RADIUS_X, RING_RADIUS_Z, seatRingPositions } from './seat-ring.ts'
+
+interface Vector3Like {
+  x: number
+  y: number
+  z: number
+}
+
+export interface Table3dBox {
+  width: number
+  height: number
+}
+
+export interface Table3dCamera {
+  position: Vector3Like
+  target: Vector3Like
+  fovDegrees: number
+  aspect: number
+  near: number
+  far: number
+}
+
+interface BoxRect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+export interface Table3dLayout {
+  box: Table3dBox
+  camera: Table3dCamera
+  // Pixel centres inside the box, in the order of the participants (viewer first).
+  seats: PixelPoint[]
+  seatSize: Table3dBox
+  center: PixelPoint
+  centerSize: Table3dBox
+  felt: BoxRect
+  fits: boolean
+}
+
+// The stadium felt: a rectangle with half-circle ends. With its rail it stays far enough inside the
+// seat ring that the names hanging under the far seats stay off the wood.
+export const TABLE3D_FELT = { halfWidth: 3.85, halfDepth: 1.85 } as const
+export const TABLE3D_RAIL_WIDTH = 0.32
+
+// The facilitator's controls sit in a bar under the box; its height is reserved for everybody.
+export const TABLE3D_CONTROL_BAR_HEIGHT = 96
+export const TABLE3D_CONTROL_BAR_GAP = 12
+// The 2D height check leaves out the card note row above the table (46px, always reserved, plus the
+// 24px gap under it) and keeps the room's 32px bottom padding, which may slide under the pinned deck.
+// Here the control bar must stay in view, so the row counts and the padding does not.
+const CARD_NOTE_ROW_HEIGHT = 46 + 24
+const ROOM_BOTTOM_PADDING = 32
+
+const BOX_HEIGHT_RATIO = 0.7
+const FOV_DEGREES = 40
+const ELEVATION_RADIANS = (62 * Math.PI) / 180
+// Aiming a little toward the viewer balances the near side, which perspective draws larger.
+const TARGET_DEPTH = 0.35
+const NEAR_PLANE = 0.1
+const FAR_PLANE = 100
+const BOX_EDGE_PADDING = 4
+
+// Seat footprints in pixels, measured in the room: the info column (w-28, or w-24 when compact) with a
+// two-line name and the status line, the group badge row, and the card that rises 12px above the seat.
+const SEAT_WIDTH = 112
+const COMPACT_SEAT_WIDTH = 96
+const SEAT_HEIGHT = 100
+const GROUP_BADGE_ROW_HEIGHT = 18
+const CARD_RISE = 12
+const TALLEST_SEAT_HEIGHT = SEAT_HEIGHT + GROUP_BADGE_ROW_HEIGHT + CARD_RISE
+
+// What stays on the felt: the title and the status line under it (w-[16rem]).
+const FELT_CENTER_SIZE: Table3dBox = { width: 256, height: 64 }
+const FELT_OUTLINE_SAMPLES = 24
+
+/**
+ * The reserved box: proportional to the column width, but never taller than the room left above the
+ * deck once the control bar has its share.
+ */
+export function table3dBoxSize(columnWidth: number, viewportHeight: number): Table3dBox {
+  const heightLeft =
+    tableAreaHeight(viewportHeight) +
+    ROOM_BOTTOM_PADDING -
+    CARD_NOTE_ROW_HEIGHT -
+    TABLE3D_CONTROL_BAR_HEIGHT -
+    TABLE3D_CONTROL_BAR_GAP
+  return {
+    width: columnWidth,
+    height: Math.max(0, Math.round(Math.min(columnWidth * BOX_HEIGHT_RATIO, heightLeft))),
+  }
+}
+
+// The camera depends on the box alone, so seats joining or groups appearing never move the table.
+function table3dCameraFor(box: Table3dBox): Table3dCamera {
+  const usableWidth = Math.max(1, box.width - SEAT_WIDTH - 2 * BOX_EDGE_PADDING)
+  const usableHeight = Math.max(1, box.height - TALLEST_SEAT_HEIGHT - 2 * BOX_EDGE_PADDING)
+  const aspect = box.width / Math.max(1, box.height)
+  const distance = fitCameraDistance({
+    aspect,
+    fovDegrees: FOV_DEGREES,
+    halfWidth: (RING_RADIUS_X * box.width) / usableWidth,
+    halfDepth: (RING_RADIUS_Z * Math.sin(ELEVATION_RADIANS) * box.height) / usableHeight,
+  })
+  return {
+    position: {
+      x: 0,
+      y: Math.sin(ELEVATION_RADIANS) * distance,
+      z: TARGET_DEPTH + Math.cos(ELEVATION_RADIANS) * distance,
+    },
+    target: { x: 0, y: 0, z: TARGET_DEPTH },
+    fovDegrees: FOV_DEGREES,
+    aspect,
+    near: NEAR_PLANE,
+    far: FAR_PLANE,
+  }
+}
+
+function subtract(first: Vector3Like, second: Vector3Like): Vector3Like {
+  return { x: first.x - second.x, y: first.y - second.y, z: first.z - second.z }
+}
+
+function cross(first: Vector3Like, second: Vector3Like): Vector3Like {
+  return {
+    x: first.y * second.z - first.z * second.y,
+    y: first.z * second.x - first.x * second.z,
+    z: first.x * second.y - first.y * second.x,
+  }
+}
+
+function dot(first: Vector3Like, second: Vector3Like): number {
+  return first.x * second.x + first.y * second.y + first.z * second.z
+}
+
+function normalize(vector: Vector3Like): Vector3Like {
+  const length = Math.hypot(vector.x, vector.y, vector.z) || 1
+  return { x: vector.x / length, y: vector.y / length, z: vector.z / length }
+}
+
+/**
+ * Projection times view for a camera looking at its target with +y up, the same matrix three.js
+ * builds from `PerspectiveCamera.lookAt`, so the DOM seats and the drawn table agree.
+ * @returns column-major 4x4 elements, as three.js stores them
+ */
+export function viewProjectionOf(camera: Table3dCamera): number[] {
+  const forward = normalize(subtract(camera.position, camera.target))
+  const right = normalize(cross({ x: 0, y: 1, z: 0 }, forward))
+  const up = cross(forward, right)
+  const view = [
+    [right.x, right.y, right.z, -dot(right, camera.position)],
+    [up.x, up.y, up.z, -dot(up, camera.position)],
+    [forward.x, forward.y, forward.z, -dot(forward, camera.position)],
+    [0, 0, 0, 1],
+  ]
+  const top = camera.near * Math.tan((camera.fovDegrees * Math.PI) / 360)
+  const depth = camera.far - camera.near
+  const projection = [
+    [camera.near / (top * camera.aspect), 0, 0, 0],
+    [0, camera.near / top, 0, 0],
+    [0, 0, -(camera.far + camera.near) / depth, (-2 * camera.far * camera.near) / depth],
+    [0, 0, -1, 0],
+  ]
+  const elements: number[] = []
+  for (let column = 0; column < 4; column += 1) {
+    for (let row = 0; row < 4; row += 1) {
+      let sum = 0
+      for (let step = 0; step < 4; step += 1) {
+        sum += (projection[row]?.[step] ?? 0) * (view[step]?.[column] ?? 0)
+      }
+      elements.push(sum)
+    }
+  }
+  return elements
+}
+
+function feltOutline(): Vector3Like[] {
+  const { halfWidth, halfDepth } = TABLE3D_FELT
+  const endCenterX = halfWidth - halfDepth
+  return Array.from({ length: FELT_OUTLINE_SAMPLES * 2 }, (_unused, index) => {
+    const angle = -Math.PI / 2 + ((index % FELT_OUTLINE_SAMPLES) / FELT_OUTLINE_SAMPLES) * Math.PI
+    const side = index < FELT_OUTLINE_SAMPLES ? 1 : -1
+    return {
+      x: side * (endCenterX + Math.cos(angle) * halfDepth),
+      y: 0,
+      z: Math.sin(angle) * halfDepth,
+    }
+  })
+}
+
+function boundsOf(points: readonly PixelPoint[]): BoxRect {
+  const xs = points.map((point) => point.x)
+  const ys = points.map((point) => point.y)
+  const left = Math.min(...xs)
+  const top = Math.min(...ys)
+  return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top }
+}
+
+export function rectAround(point: PixelPoint, size: Table3dBox): BoxRect {
+  return {
+    left: point.x - size.width / 2,
+    top: point.y - size.height / 2,
+    width: size.width,
+    height: size.height,
+  }
+}
+
+function rectsOverlap(first: BoxRect, second: BoxRect): boolean {
+  return (
+    first.left < second.left + second.width &&
+    second.left < first.left + first.width &&
+    first.top < second.top + second.height &&
+    second.top < first.top + first.height
+  )
+}
+
+function rectInside(rect: BoxRect, box: Table3dBox): boolean {
+  return (
+    rect.left >= 0 &&
+    rect.top >= 0 &&
+    rect.left + rect.width <= box.width &&
+    rect.top + rect.height <= box.height
+  )
+}
+
+/**
+ * Where the seats and the title go on the 3D table, and whether they fit there without overlapping
+ * each other or the title. When they do not, the 3D table is not offered.
+ */
+export function table3dLayout({
+  seatCount,
+  box,
+  withGroups,
+}: {
+  seatCount: number
+  box: Table3dBox
+  withGroups: boolean
+}): Table3dLayout {
+  const camera = table3dCameraFor(box)
+  const viewProjection = viewProjectionOf(camera)
+  const project = (point: Vector3Like) => worldToScreen(point, viewProjection, box)
+  const projectedSeats = seatRingPositions(seatCount).map(({ x, z }) => project({ x, y: 0, z }))
+  const projectedCenter = project({ x: 0, y: 0, z: 0 })
+  const projectedFelt = feltOutline().map(project)
+  const seatSize = {
+    width: seatCount >= COMPACT_SEATS_FROM ? COMPACT_SEAT_WIDTH : SEAT_WIDTH,
+    height: SEAT_HEIGHT + CARD_RISE + (withGroups ? GROUP_BADGE_ROW_HEIGHT : 0),
+  }
+  const seats = projectedSeats.filter((seat): seat is PixelPoint => seat !== null)
+  const feltPoints = projectedFelt.filter((point): point is PixelPoint => point !== null)
+  const center = projectedCenter ?? { x: box.width / 2, y: box.height / 2 }
+  const allVisible =
+    box.width > 0 &&
+    box.height > 0 &&
+    seats.length === projectedSeats.length &&
+    feltPoints.length === projectedFelt.length &&
+    projectedCenter !== null
+
+  const seatRects = seats.map((seat) => rectAround(seat, seatSize))
+  const centerRect = rectAround(center, FELT_CENTER_SIZE)
+  const fits =
+    allVisible &&
+    seatRects.every((rect) => rectInside(rect, box) && !rectsOverlap(rect, centerRect)) &&
+    seatRects.every((rect, index) =>
+      seatRects.slice(index + 1).every((other) => !rectsOverlap(rect, other)),
+    )
+
+  return {
+    box,
+    camera,
+    seats,
+    seatSize,
+    center,
+    centerSize: FELT_CENTER_SIZE,
+    felt: boundsOf(feltPoints),
+    fits,
+  }
+}
+
+/** Whether the 3D table holds this many seats in a column this wide, at this window height. */
+export function table3dLayoutFits({
+  seatCount,
+  columnWidth,
+  viewportHeight,
+  withGroups,
+}: {
+  seatCount: number
+  columnWidth: number
+  viewportHeight: number
+  withGroups: boolean
+}): boolean {
+  return table3dLayout({
+    seatCount,
+    box: table3dBoxSize(columnWidth, viewportHeight),
+    withGroups,
+  }).fits
+}

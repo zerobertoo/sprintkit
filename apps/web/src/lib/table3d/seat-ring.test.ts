@@ -33,4 +33,21 @@ describe('seatRingPositions', () => {
       expect(Math.min(...pairDistances)).toBeGreaterThanOrEqual(MINIMUM_SEAT_DISTANCE)
     })
   }
+
+  it('goes clockwise on screen: from the viewer at the bottom to the left end first', () => {
+    const points = seatRingPositions(4)
+    expect(points[1]?.x).toBeLessThan(0)
+    expect(points[2]?.z).toBeLessThan(0)
+    expect(points[3]?.x).toBeGreaterThan(0)
+  })
+
+  it('spaces neighbours evenly along the ring, so the ends are not more crowded than the long sides', () => {
+    const points = seatRingPositions(18)
+    const neighbourDistances = points.map((point, index) => {
+      const next = points[(index + 1) % points.length] ?? point
+      return distanceBetween(point, next)
+    })
+    // Chords of equal arcs differ only by the curvature, which is mild on this ellipse.
+    expect(Math.max(...neighbourDistances) / Math.min(...neighbourDistances)).toBeLessThan(1.05)
+  })
 })

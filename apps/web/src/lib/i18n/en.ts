@@ -291,6 +291,8 @@ export const en = {
       [TABLE3D_UNAVAILABLE.reducedMotion]:
         '3D table is off while your system asks for reduced motion',
       [TABLE3D_UNAVAILABLE.trippedBudget]: '3D table was turned off because this device is slow',
+      [TABLE3D_UNAVAILABLE.layoutDoesNotFit]:
+        'Not enough room for everyone around the 3D table on this screen',
     },
   },
   sound: { mute: 'Mute sounds', unmute: 'Unmute sounds' },

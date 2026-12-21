@@ -7,13 +7,19 @@ import { useMotionStore } from '../stores/motion-store.ts'
 import { useTable3dStore } from '../stores/table3d-store.ts'
 import { useNarrowScreen } from './use-narrow-screen.ts'
 
-export function useTable3d(seatCount: number) {
+/**
+ * Whether the 3D table is on, and why not when it cannot be.
+ * @param measuredLayoutFits given by the room table, which measures the column itself; everyone else
+ *   reads the value it publishes
+ */
+export function useTable3d(seatCount: number, measuredLayoutFits?: boolean) {
   const [webgl] = useState(hasWebglSupport)
   const narrow = useNarrowScreen()
   const systemReducedMotion = useReducedMotion() === true
   const motionChoice = useMotionStore((state) => state.choice)
   const budgetTripped = useEffectsStore((state) => state.trippedEffects[EFFECT_KIND.table3d])
   const enabled = useTable3dStore((state) => state.enabled)
+  const publishedLayoutFits = useTable3dStore((state) => state.layoutFits)
   return resolveTable3dState({
     enabled,
     webgl,
@@ -22,5 +28,6 @@ export function useTable3d(seatCount: number) {
     systemReducedMotion,
     motionChoice,
     budgetTripped,
+    layoutFits: measuredLayoutFits ?? publishedLayoutFits,
   })
 }

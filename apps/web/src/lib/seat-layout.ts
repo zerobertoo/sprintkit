@@ -112,6 +112,11 @@ export function requiredTableLayoutHeight(sides: SeatsBySide, withGroups = false
   return topRow + Math.max(WIDE_TABLE_MIN_HEIGHT, sideColumn) + bottomRow + resultsBlock
 }
 
+/** Height left for the table between the header and the pinned deck, in pixels. */
+export function tableAreaHeight(viewportHeight: number): number {
+  return viewportHeight - HEADER_HEIGHT - roomTopSpace(viewportHeight) - DECK_HEIGHT - BOTTOM_GAP
+}
+
 /**
  * Whether the seats-around-the-table layout fits between the header and the pinned deck at this screen height.
  * Measured instead of a fixed breakpoint, so a 768px laptop keeps the real table when it has the room for it.
@@ -121,7 +126,5 @@ export function tableFitsViewportHeight(
   viewportHeight: number,
   withGroups = false,
 ): boolean {
-  const available =
-    viewportHeight - HEADER_HEIGHT - roomTopSpace(viewportHeight) - DECK_HEIGHT - BOTTOM_GAP
-  return requiredTableLayoutHeight(sides, withGroups) <= available
+  return requiredTableLayoutHeight(sides, withGroups) <= tableAreaHeight(viewportHeight)
 }

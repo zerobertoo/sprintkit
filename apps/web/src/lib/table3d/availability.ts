@@ -7,6 +7,7 @@ export const TABLE3D_UNAVAILABLE = {
   tooManySeats: 'too-many-seats',
   reducedMotion: 'reduced-motion',
   trippedBudget: 'tripped-frame-budget',
+  layoutDoesNotFit: 'layout-does-not-fit',
 } as const
 export type Table3dUnavailable = (typeof TABLE3D_UNAVAILABLE)[keyof typeof TABLE3D_UNAVAILABLE]
 
@@ -17,6 +18,8 @@ interface Table3dAvailabilityInput {
   systemReducedMotion: boolean
   motionChoice: MotionLevel | null
   budgetTripped: boolean
+  // Whether the seats and the title fit around the 3D table in the room column (table3dLayoutFits).
+  layoutFits: boolean
 }
 
 type Table3dAvailability = { available: true } | { available: false; reason: Table3dUnavailable }
@@ -37,6 +40,8 @@ export function table3dAvailability(input: Table3dAvailabilityInput): Table3dAva
     return unavailable(TABLE3D_UNAVAILABLE.reducedMotion)
   }
   if (input.budgetTripped) return unavailable(TABLE3D_UNAVAILABLE.trippedBudget)
+  // Last: it is the only reason that changes as people join or the window is resized.
+  if (!input.layoutFits) return unavailable(TABLE3D_UNAVAILABLE.layoutDoesNotFit)
   return { available: true }
 }
 
