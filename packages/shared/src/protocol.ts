@@ -19,6 +19,7 @@ import type {
   RenameRetroColumnPayload,
   RetroThrowPayload,
   SendReactionPayload,
+  SendThrowPayload,
   SetCardNotePayload,
   SetGroupFinalPayload,
   SetGroupsPayload,
@@ -33,6 +34,7 @@ import type {
   SetRetroStickerPayload,
   SetRetroThrowsEnabledPayload,
   SetSignalPayload,
+  SetThrowsEnabledPayload,
   SetTotalEnabledPayload,
   StartTimerPayload,
   TransferFacilitatorPayload,
@@ -40,6 +42,7 @@ import type {
   UpdateRetroDraftPayload,
   VoteRetroCardPayload,
 } from './schemas.ts'
+import type { ThrowThrownEvent } from './throws.ts'
 import type { RoomView } from './views.ts'
 
 export const ERROR_CODE = {
@@ -85,6 +88,8 @@ export interface ClientToServerEvents {
   'signal:set': (payload: SetSignalPayload, ack: (result: Ack) => void) => void
   'card-note:set': (payload: SetCardNotePayload, ack: (result: Ack) => void) => void
   'reactions:set': (payload: SetReactionsEnabledPayload, ack: (result: Ack) => void) => void
+  'throw:send': (payload: SendThrowPayload, ack: (result: Ack) => void) => void
+  'throws:set': (payload: SetThrowsEnabledPayload, ack: (result: Ack) => void) => void
   'groups:set': (payload: SetGroupsPayload, ack: (result: Ack) => void) => void
   'participant:group:set': (payload: SetParticipantGroupPayload, ack: (result: Ack) => void) => void
   'group:turn:set': (payload: SetGroupTurnPayload, ack: (result: Ack) => void) => void
@@ -123,6 +128,8 @@ export interface ServerToClientEvents {
   'retro:thrown': (event: RetroThrownEvent) => void
   // Ephemeral like a throw: relayed to the room and never stored, so nobody who joins later receives it.
   'reaction:sent': (event: ReactionSentEvent) => void
+  // Ephemeral like a reaction. Its payload never names the sender unless they chose to show it.
+  'throw:thrown': (event: ThrowThrownEvent) => void
   // Sent to a participant the facilitator removed; the server then closes that connection.
   'room:removed': () => void
 }

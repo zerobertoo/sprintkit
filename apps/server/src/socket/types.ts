@@ -52,6 +52,8 @@ export interface ServerLimits {
   throwMinuteLimiter: RateLimiter
   // Keyed by room: many people together cannot flood one screen.
   roomThrowLimiter: RateLimiter
+  // Keyed by room and target: one person cannot be pelted by the whole room, even if every thrower is within their own limits.
+  seatThrowTargetLimiter: RateLimiter
   // Reactions follow the same shape as throws: two per-person limiters (room and participant, so reconnecting does not refill them) and one per room.
   reactionCooldownLimiter: RateLimiter
   reactionMinuteLimiter: RateLimiter

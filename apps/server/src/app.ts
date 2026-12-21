@@ -13,6 +13,7 @@ import {
   MAX_RETRO_DRAFT_UPDATES_PER_TEN_SECONDS,
   MAX_RETRO_THROWS_PER_PERSON_PER_MINUTE,
   MAX_RETRO_THROWS_PER_ROOM_PER_MINUTE,
+  MAX_SEAT_THROWS_PER_TARGET_PER_MINUTE,
   REACTION_COOLDOWN_MS,
   RETRO_THROW_COOLDOWN_MS,
   REVEAL_COUNTDOWN_MS,
@@ -127,6 +128,7 @@ export function buildApp(options: AppOptions = {}) {
         60_000,
         now,
       ),
+      seatThrowTargetLimiter: new RateLimiter(MAX_SEAT_THROWS_PER_TARGET_PER_MINUTE, 60_000, now),
       reactionCooldownLimiter: new RateLimiter(1, REACTION_COOLDOWN_MS, now),
       reactionMinuteLimiter: new RateLimiter(
         options.personReactionsPerMinute ?? MAX_REACTIONS_PER_PERSON_PER_MINUTE,
