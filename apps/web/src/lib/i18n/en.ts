@@ -4,6 +4,10 @@ import { TABLE3D_UNAVAILABLE } from '../table3d/availability.ts'
 
 export const en = {
   brand: 'SprintKit',
+  pov: {
+    stage: 'Table seen from your seat. Arrow keys look around, Home looks ahead.',
+    recentre: 'Look ahead',
+  },
   brandLabel: 'SprintKit home',
   home: {
     eyebrow: 'Planning poker for teams',

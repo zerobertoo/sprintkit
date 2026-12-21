@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampLook, povFov, povPose } from './camera.ts'
+import { clampLook, lookAfterDrag, lookAfterKey, parallaxLook, povFov, povPose } from './camera.ts'
 import { povSeats, tableSizeFor } from './seating.ts'
 
 const degrees = (radians: number) => Math.round((radians * 180) / Math.PI)
@@ -55,5 +55,29 @@ describe('camera', () => {
   it('limits how far the head turns', () => {
     expect(clampLook({ yaw: 9, pitch: -9 })).toEqual({ yaw: 1.92, pitch: -0.55 })
     expect(clampLook({ yaw: -9, pitch: 9 })).toEqual({ yaw: -1.92, pitch: 0.45 })
+  })
+})
+
+describe('looking around', () => {
+  const ahead = { yaw: 0, pitch: 0 }
+
+  it('turns with the arrow keys and recentres with Home', () => {
+    expect(lookAfterKey(ahead, 'ArrowLeft')).toEqual({ yaw: 0.2, pitch: 0 })
+    expect(lookAfterKey(ahead, 'ArrowDown')).toEqual({ yaw: 0, pitch: -0.1 })
+    expect(lookAfterKey({ yaw: 1, pitch: 0.2 }, 'Home')).toEqual(ahead)
+  })
+
+  it('leaves every other key alone', () => {
+    expect(lookAfterKey(ahead, 'n')).toBeNull()
+  })
+
+  it('drags the room along with the pointer, within the limits', () => {
+    expect(lookAfterDrag(ahead, 100, 0).yaw).toBeCloseTo(0.4)
+    expect(lookAfterDrag(ahead, 10000, 10000)).toEqual({ yaw: 1.92, pitch: 0.45 })
+  })
+
+  it('leans the head toward the side the pointer is on', () => {
+    expect(parallaxLook(1, 0).yaw).toBeCloseTo(-0.42)
+    expect(parallaxLook(0, 1).pitch).toBeCloseTo(0.09)
   })
 })

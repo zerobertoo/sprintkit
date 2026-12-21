@@ -6,7 +6,7 @@ import {
   type PokerRoomView,
   ROOM_KIND,
 } from '@sprintkit/shared'
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CardNoteStrip } from '../components/poker/card-note-strip.tsx'
 import { DeckStrip } from '../components/poker/deck-strip.tsx'
@@ -18,6 +18,7 @@ import { ResultsPanel } from '../components/poker/results-panel.tsx'
 import { RoomTable } from '../components/poker/room-table.tsx'
 import { RoundEasterEggOverlay } from '../components/poker/round-easter-egg-overlay.tsx'
 import { StatusScreen } from '../components/poker/status-screen.tsx'
+import { Table3dErrorBoundary } from '../components/poker/table3d/table3d-error-boundary.tsx'
 import { RetroRoomScreen } from '../components/retro/retro-room-screen.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { NameField } from '../components/ui/name-field.tsx'
@@ -27,10 +28,12 @@ import {
   useFacilitatorShortcuts,
 } from '../hooks/use-facilitator-shortcuts.ts'
 import { useMotionLevel } from '../hooks/use-motion-level.ts'
+import { usePovStageHeight } from '../hooks/use-pov-stage-height.ts'
 import { usePresenceAnnouncement } from '../hooks/use-presence-announcement.ts'
 import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
 import { useRoomSounds } from '../hooks/use-room-sounds.ts'
 import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
+import { useTablePov } from '../hooks/use-table-pov.ts'
 import { useTimerEndChime } from '../hooks/use-timer-end-chime.ts'
 import { viewerTurnState } from '../lib/group-turn.ts'
 import { turnHintOf } from '../lib/mood-hint.ts'
@@ -38,6 +41,8 @@ import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
 import { findExtremeCards } from '../lib/round.ts'
 import { nobodyVotedInTurn } from '../lib/table-mood.ts'
 import { type RoomStatus, useRoomStore } from '../stores/room-store.ts'
+
+const PovStage = lazy(() => import('../components/poker/table-pov/pov-stage.tsx'))
 
 type CopyState = 'idle' | 'copied' | 'failed'
 
@@ -162,6 +167,8 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   useRoundConfetti(easterEgg, consensus, view.round, revealed, calm, view.participants.length)
   useRoomSounds(view, revealed, easterEgg)
   useTimerEndChime(view.timer)
+  const { headerRef, stageHeight } = usePovStageHeight()
+  const pov = useTablePov(view.participants.length, stageHeight)
   const votedCards = revealedView ? Object.values(revealedView.votes) : []
 
   useEffect(() => {
@@ -192,7 +199,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <div className="relative">
+      <div ref={headerRef} className="relative">
         <PageHeader
           copyState={copyState}
           onCopyLink={() => void copyRoomLink()}
@@ -210,74 +217,85 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
         )}
         {online && <PresenceLine announcement={presence} />}
       </div>
-      <main className="page-width flex flex-1 flex-col">
-        <h1 className="sr-only">{copy.room.title}</h1>
-        <div className="flex flex-1 flex-col gap-6 pt-6 min-[800px]:pt-[clamp(1.5rem,7svh,5rem)] pb-8">
-          <CardNoteStrip
-            note={view.cardNote}
-            isFacilitator={isFacilitator}
-            onSave={(note) => void setCardNote(note)}
-          />
-          <GroupControls
-            view={view}
-            isFacilitator={isFacilitator}
-            resetShortcutActive={
-              countdown === null && facilitatorShortcutFor('n', view.phase, false) === 'reset'
+      {pov.active ? (
+        <main>
+          <h1 className="sr-only">{copy.room.title}</h1>
+          <Table3dErrorBoundary>
+            <Suspense fallback={null}>
+              <PovStage view={view} height={stageHeight} />
+            </Suspense>
+          </Table3dErrorBoundary>
+        </main>
+      ) : (
+        <main className="page-width flex flex-1 flex-col">
+          <h1 className="sr-only">{copy.room.title}</h1>
+          <div className="flex flex-1 flex-col gap-6 pt-6 min-[800px]:pt-[clamp(1.5rem,7svh,5rem)] pb-8">
+            <CardNoteStrip
+              note={view.cardNote}
+              isFacilitator={isFacilitator}
+              onSave={(note) => void setCardNote(note)}
+            />
+            <GroupControls
+              view={view}
+              isFacilitator={isFacilitator}
+              resetShortcutActive={
+                countdown === null && facilitatorShortcutFor('n', view.phase, false) === 'reset'
+              }
+              onSetGroups={(groups) => void setGroups(groups)}
+              onPickOwnGroup={(groupId) => void setParticipantGroup(groupId)}
+              onOpenTurn={(groupId) => void setGroupTurn(groupId)}
+              onVoteAgain={() => void reset()}
+              onNewCard={() => void startNextCard()}
+              onSetTotalEnabled={(enabled) => void setTotalEnabled(enabled)}
+            />
+            <RoomTable
+              view={view}
+              revealed={revealed}
+              countdown={countdown}
+              consensus={consensus}
+              extremes={extremes}
+              onReveal={() => void reveal()}
+              onReset={() => void reset()}
+              onStartTimer={(seconds) => void startTimer(seconds)}
+              onStopTimer={() => void stopTimer()}
+              onTransferFacilitator={(participantId) => void transferFacilitator(participantId)}
+              onRemoveParticipant={(participantId) => void removeParticipant(participantId)}
+              onSetLocked={(locked) => void setLocked(locked)}
+              onRegenerateAvatar={() => void regenerateAvatar()}
+              onSetGroups={(groups) => void setGroups(groups)}
+              onMoveParticipantToGroup={(participantId, groupId) =>
+                void setParticipantGroup(groupId, participantId)
+              }
+            />
+            <GroupResults
+              view={view}
+              isFacilitator={isFacilitator}
+              onSetFinal={(groupId, card) => void setGroupFinal(groupId, card)}
+            />
+            <ResultsPanel view={revealedView} revealed={revealed} />
+          </div>
+          <DeckStrip
+            deck={view.deck}
+            cards={view.cards}
+            phase={view.phase}
+            turnState={viewerTurnState(view)}
+            turnNotice={turnHintOf(view, copy)}
+            selected={view.viewerVote}
+            onVote={(card) => void vote(card)}
+            reactionsEnabled={view.reactionsEnabled}
+            throwsEnabled={view.throwsEnabled}
+            signal={
+              view.participants.find((participant) => participant.id === view.viewerId)?.signal ??
+              null
             }
-            onSetGroups={(groups) => void setGroups(groups)}
-            onPickOwnGroup={(groupId) => void setParticipantGroup(groupId)}
-            onOpenTurn={(groupId) => void setGroupTurn(groupId)}
-            onVoteAgain={() => void reset()}
-            onNewCard={() => void startNextCard()}
-            onSetTotalEnabled={(enabled) => void setTotalEnabled(enabled)}
-          />
-          <RoomTable
-            view={view}
-            revealed={revealed}
-            countdown={countdown}
-            consensus={consensus}
-            extremes={extremes}
-            onReveal={() => void reveal()}
-            onReset={() => void reset()}
-            onStartTimer={(seconds) => void startTimer(seconds)}
-            onStopTimer={() => void stopTimer()}
-            onTransferFacilitator={(participantId) => void transferFacilitator(participantId)}
-            onRemoveParticipant={(participantId) => void removeParticipant(participantId)}
-            onSetLocked={(locked) => void setLocked(locked)}
-            onRegenerateAvatar={() => void regenerateAvatar()}
-            onSetGroups={(groups) => void setGroups(groups)}
-            onMoveParticipantToGroup={(participantId, groupId) =>
-              void setParticipantGroup(groupId, participantId)
-            }
-          />
-          <GroupResults
-            view={view}
             isFacilitator={isFacilitator}
-            onSetFinal={(groupId, card) => void setGroupFinal(groupId, card)}
+            onReact={sendReaction}
+            onSignal={(signal) => void setSignal(signal)}
+            onToggleReactions={(enabled) => void setReactionsEnabled(enabled)}
+            onToggleThrows={(enabled) => void setThrowsEnabled(enabled)}
           />
-          <ResultsPanel view={revealedView} revealed={revealed} />
-        </div>
-        <DeckStrip
-          deck={view.deck}
-          cards={view.cards}
-          phase={view.phase}
-          turnState={viewerTurnState(view)}
-          turnNotice={turnHintOf(view, copy)}
-          selected={view.viewerVote}
-          onVote={(card) => void vote(card)}
-          reactionsEnabled={view.reactionsEnabled}
-          throwsEnabled={view.throwsEnabled}
-          signal={
-            view.participants.find((participant) => participant.id === view.viewerId)?.signal ??
-            null
-          }
-          isFacilitator={isFacilitator}
-          onReact={sendReaction}
-          onSignal={(signal) => void setSignal(signal)}
-          onToggleReactions={(enabled) => void setReactionsEnabled(enabled)}
-          onToggleThrows={(enabled) => void setThrowsEnabled(enabled)}
-        />
-      </main>
+        </main>
+      )}
       <RoundEasterEggOverlay
         easterEgg={easterEgg}
         round={view.round}

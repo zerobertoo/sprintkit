@@ -5,6 +5,10 @@ import type { Copy } from './en.ts'
 
 export const ptBR: Copy = {
   brand: 'SprintKit',
+  pov: {
+    stage: 'Mesa vista do seu lugar. As setas olham ao redor, Home olha para a frente.',
+    recentre: 'Olhar para a frente',
+  },
   brandLabel: 'Página inicial do SprintKit',
   home: {
     eyebrow: 'Planning poker para times',
