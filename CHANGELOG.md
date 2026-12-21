@@ -21,6 +21,8 @@ The project is named SprintKit: planning poker is its first module, and a sprint
 - On the retro canvas everyone can arrange by default, like on a shared whiteboard; the facilitator can restrict it to themselves. Live cursors now start switched off, and the facilitator can switch them on even while everyone arranges.
 - Reaction bar under each canvas note, shown on hover or focus, with the most used reactions on the note face.
 
+- Poker throws: aim a paper plane, a paper ball, confetti or a tomato at the table or at a seat. Anonymous by default, never stored, rate limited, switchable by the facilitator and shown as a fade in calm mode. The throw engine is shared with the retrospective and plays its flights with transform keyframes, so the paper plane no longer stutters.
+
 - Rooms with a facilitator, a connected-participants list and hidden votes until the reveal.
 - Decks: Fibonacci, modified Fibonacci, powers of two, T-shirt and custom cards.
 - Reveal with distribution, average, median, consensus and the lowest and highest cards.
