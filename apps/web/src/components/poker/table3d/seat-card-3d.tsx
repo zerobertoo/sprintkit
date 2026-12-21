@@ -169,7 +169,7 @@ export function SeatCard3d({
               }}
               map={textures.back()}
               transparent
-              alphaTest={0.5}
+              alphaTest={0.02}
               roughness={0.75}
               metalness={0}
             />
@@ -182,7 +182,7 @@ export function SeatCard3d({
               }}
               map={faceTexture}
               transparent
-              alphaTest={0.5}
+              alphaTest={0.02}
               roughness={0.75}
               metalness={0}
             />

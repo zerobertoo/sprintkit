@@ -45,8 +45,8 @@ import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
 import { nobodyVotedInTurn, TABLE_MOOD, tableMoodOf, turnVoteCounts } from '../../lib/table-mood.ts'
 import {
   SEAT_CARD_WIDTH,
+  seatCardPlan,
   seatCardPositions,
-  seatCardWidthFor,
 } from '../../lib/table3d/seat-card-layout.ts'
 import {
   TABLE3D_CONTROL_BAR_GAP,
@@ -519,15 +519,17 @@ export function RoomTable({
           }),
     [layoutWidth, viewportHeight, viewerFirst.length, withGroups],
   )
-  const table3dLayoutFits = table3dScene?.fits ?? false
-  const table3d = useTable3d(viewerFirst.length, table3dLayoutFits)
-  const table3dCardWidth = useMemo(
-    () =>
-      table3d.active && table3dScene
-        ? (seatCardWidthFor(table3dScene.box, withGroups) ?? SEAT_CARD_WIDTH.min)
-        : SEAT_CARD_WIDTH.min,
-    [table3d.active, table3dScene, withGroups],
+  const table3dBox = table3dScene?.box ?? null
+  const table3dCardPlan = useMemo(
+    () => (table3dBox ? seatCardPlan(table3dBox, withGroups) : null),
+    [table3dBox, withGroups],
   )
+  const table3dLayoutFits =
+    (table3dScene?.fits ?? false) &&
+    table3dCardPlan !== null &&
+    viewerFirst.length <= table3dCardPlan.capacity
+  const table3d = useTable3d(viewerFirst.length, table3dLayoutFits)
+  const table3dCardWidth = table3dCardPlan?.width ?? SEAT_CARD_WIDTH.min
   const publishTable3dLayoutFits = useTable3dStore((state) => state.setLayoutFits)
   // Before paint, so the header toggle never shows a stale reason for a frame.
   useLayoutEffect(() => {

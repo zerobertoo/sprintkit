@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  SEAT_CARD_MIN_PIXEL_WIDTH,
   SEAT_CARD_WIDTH,
   seatCardDepth,
   seatCardFootprint,
+  seatCardPixelWidth,
+  seatCardPlan,
   seatCardPositions,
   seatCardScreenRect,
-  seatCardWidthFor,
 } from './seat-card-layout.ts'
 import { seatRingPositions } from './seat-ring.ts'
 import {
@@ -40,9 +42,8 @@ function* layoutsWithCards() {
     for (let viewportHeight = 700; viewportHeight <= 1400; viewportHeight += 50) {
       for (const withGroups of [false, true]) {
         const box = table3dBoxSize(columnWidth, viewportHeight, withGroups)
-        const width = seatCardWidthFor(box, withGroups)
-        if (width === null) continue
-        for (let seatCount = 1; seatCount <= 18; seatCount += 1) {
+        const { width, capacity } = seatCardPlan(box, withGroups)
+        for (let seatCount = 1; seatCount <= capacity; seatCount += 1) {
           const layout = table3dLayout({ seatCount, box, withGroups })
           if (layout.fits) {
             yield {
@@ -60,25 +61,46 @@ function* layoutsWithCards() {
 
 const roomyLayout = table3dLayout({
   seatCount: 9,
-  box: table3dBoxSize(1200, 1000, false),
+  box: table3dBoxSize(1200, 1200, false),
   withGroups: false,
 })
 
-describe('seatCardWidthFor', () => {
+describe('seatCardPlan', () => {
   it('picks one width per box, inside the allowed range', () => {
-    const width = seatCardWidthFor(roomyLayout.box, false)
-    expect(width).not.toBeNull()
+    const { width, capacity } = seatCardPlan(roomyLayout.box, false)
+    expect(capacity).toBeGreaterThanOrEqual(9)
     expect(width).toBeLessThanOrEqual(SEAT_CARD_WIDTH.max)
     expect(width).toBeGreaterThanOrEqual(SEAT_CARD_WIDTH.min)
   })
 
-  it('has no width for a box that holds no seat', () => {
-    expect(seatCardWidthFor(table3dBoxSize(1200, 500, false), false)).toBeNull()
+  it('holds no seat in a box too short for any', () => {
+    expect(seatCardPlan(table3dBoxSize(1200, 500, false), false).capacity).toBe(0)
+  })
+
+  it('offers no 3D card where even the largest clear card is under the floor, as at 800 wide', () => {
+    expect(seatCardPlan(table3dBoxSize(752, 1000, false), false).capacity).toBe(0)
+  })
+
+  it('gives up seats before it shrinks a card under the pixel floor', () => {
+    const squeezed = table3dBoxSize(1200, 1000, false)
+    const fittingSeats = Array.from({ length: 18 }, (_unused, index) =>
+      table3dLayout({ seatCount: index + 1, box: squeezed, withGroups: false }),
+    ).filter((layout) => layout.fits).length
+    const { width, capacity } = seatCardPlan(squeezed, false)
+    expect(capacity).toBeGreaterThan(0)
+    expect(fittingSeats).toBeGreaterThan(capacity)
+    for (let seatCount = 1; seatCount <= capacity; seatCount += 1) {
+      const layout = table3dLayout({ seatCount, box: squeezed, withGroups: false })
+      for (const card of seatCardPositions(layout, width)) {
+        expect(seatCardPixelWidth(card, width, layout)).toBeGreaterThanOrEqual(
+          SEAT_CARD_MIN_PIXEL_WIDTH,
+        )
+      }
+    }
   })
 })
-
 describe('seatCardPositions', () => {
-  const width = seatCardWidthFor(roomyLayout.box, false) ?? SEAT_CARD_WIDTH.min
+  const { width } = seatCardPlan(roomyLayout.box, false)
 
   it('gives every seat one card, the viewer first at the bottom centre of the felt', () => {
     const cards = seatCardPositions(roomyLayout, width)

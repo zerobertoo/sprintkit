@@ -40,7 +40,7 @@ interface SeatProps {
   ownVote?: string | null
   bubbles?: readonly Bubble[]
   onBubbleDone?: (id: string) => void
-  // The 3D table draws the vote card on the felt; this one stays for its motion state but is not seen.
+  // The 3D table draws the vote card on the felt; this one stays mounted so the seat's screen reader text and layout do not change.
   voteCardHidden?: boolean
   // Set only on someone else's seat while the viewer is aiming a throw.
   aim?: { label: string; disabled: boolean; onAim: () => void }

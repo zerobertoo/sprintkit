@@ -20,6 +20,9 @@ export const SEAT_CARD_WIDTH = { max: 0.7, min: 0.3, step: 0.02 } as const
 export const SEAT_CARD_REST_HEIGHT = 0.012
 // The 2D extreme outline: 2px plus a 1px offset around the 39px seat card.
 export const SEAT_CARD_OUTLINE_SHARE = 3 / 39
+// Under this a value is no longer easy to read (the 2D seat card is 39px); a table that cannot hold the
+// cards at this width stays in 2D. At this width the 38px DM Mono value stands about 14px tall.
+export const SEAT_CARD_MIN_PIXEL_WIDTH = 34
 const FELT_MARGIN = 0.05
 const RAY_SAMPLES = 32
 const SEAT_COUNTS_CHECKED = 18
@@ -169,20 +172,46 @@ function cardWidths(): number[] {
   return widths
 }
 
+/** The card's width on screen: the span of its resting corners, the near edge being the widest. */
+export function seatCardPixelWidth(
+  card: SeatRingPoint,
+  width: number,
+  layout: Pick<Table3dLayout, 'camera' | 'box'>,
+): number {
+  return seatCardScreenRect(card, width, layout, { reach: false }).width
+}
+function cardsFitAtFloor(layout: CardLayoutInput, width: number): boolean {
+  const cards = placeCards(layout, width)
+  if (!cards) return false
+  return cards.every((card) => seatCardPixelWidth(card, width, layout) >= SEAT_CARD_MIN_PIXEL_WIDTH)
+}
+
 /**
- * The card width for this box: the largest that leaves every card clear of the title, the seats and
- * the other cards for every seat count the box holds. Null when even the smallest does not.
+ * The card width for this box and how many seats it holds: seats whose cards all clear the title, the
+ * seats and each other while staying at least `SEAT_CARD_MIN_PIXEL_WIDTH` wide. One width serves every
+ * count, so the cards do not change size as people join; the width that holds the most seats wins, the
+ * larger one on a tie. Past the capacity the 3D table is not offered: seats give way, not legibility.
  */
-export function seatCardWidthFor(box: Table3dBox, withGroups: boolean): number | null {
-  const fittingLayouts = Array.from({ length: SEAT_COUNTS_CHECKED }, (_unused, index) =>
+export function seatCardPlan(
+  box: Table3dBox,
+  withGroups: boolean,
+): { width: number; capacity: number } {
+  const layouts = Array.from({ length: SEAT_COUNTS_CHECKED }, (_unused, index) =>
     table3dLayout({ seatCount: index + 1, box, withGroups }),
-  ).filter((layout) => layout.fits)
-  if (fittingLayouts.length === 0) return null
-  return (
-    cardWidths().find((width) =>
-      fittingLayouts.every((layout) => placeCards(layout, width) !== null),
-    ) ?? null
   )
+  let best: { width: number; capacity: number } = { width: SEAT_CARD_WIDTH.min, capacity: 0 }
+  for (const width of cardWidths()) {
+    let capacity = 0
+    while (
+      capacity < layouts.length &&
+      layouts[capacity]?.fits &&
+      cardsFitAtFloor(layouts[capacity] as Table3dLayout, width)
+    ) {
+      capacity += 1
+    }
+    if (capacity > best.capacity) best = { width, capacity }
+  }
+  return best
 }
 
 /** Where each seat's card lies on the felt, in seat order (the viewer first). */

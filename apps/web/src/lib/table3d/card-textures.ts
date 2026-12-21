@@ -12,9 +12,9 @@ export const CARD_TEXTURE_SIZE = {
 const CARD_RADIUS = 8
 const CARD_BORDER = 1
 const VALUE_FONT_WEIGHT = 500
-// Larger than the 24px DESIGN.md card value: in 3D the card is about seat-card size on screen, and the
-// 2D seat card writes its value at 18 of 39px, the same share of the width as 29 of 63.
-const VALUE_MAX_FONT_SIZE = 30
+// Larger than the 24px DESIGN.md card value: the 3D card is seat-card size on screen (34px wide at the
+// least), and at that width a 38 of 63 unit value stands 0.7 * 38 * 34 / 63 = 14px tall.
+const VALUE_MAX_FONT_SIZE = 38
 const VALUE_SIDE_PADDING = 4
 const FONT_FAMILY = '"DM Mono", ui-monospace, monospace'
 export const CARD_FACE_FONT = `${VALUE_FONT_WEIGHT} ${VALUE_MAX_FONT_SIZE}px ${FONT_FAMILY}`
