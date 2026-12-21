@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export const EFFECT_KIND = { dust: 'dust' } as const
+export const EFFECT_KIND = { dust: 'dust', table3d: 'table3d' } as const
 export type EffectKind = (typeof EFFECT_KIND)[keyof typeof EFFECT_KIND]
 
 interface EffectsStore {
@@ -13,7 +13,7 @@ interface EffectsStore {
 
 // Not persisted: a slow session says nothing about the next one, which gets another chance.
 export const useEffectsStore = create<EffectsStore>((set) => ({
-  trippedEffects: { [EFFECT_KIND.dust]: false },
+  trippedEffects: { [EFFECT_KIND.dust]: false, [EFFECT_KIND.table3d]: false },
   puffCount: 0,
   requestPuff() {
     set((state) => ({ puffCount: state.puffCount + 1 }))

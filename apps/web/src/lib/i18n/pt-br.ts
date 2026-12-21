@@ -1,4 +1,6 @@
 import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@sprintkit/shared'
+import { MAX_SEATS_AROUND_TABLE_ON_DESKTOP } from '../seat-layout.ts'
+import { TABLE3D_UNAVAILABLE } from '../table3d/availability.ts'
 import type { Copy } from './en.ts'
 
 export const ptBR: Copy = {
@@ -283,6 +285,19 @@ export const ptBR: Copy = {
     calmOn: 'Ativar o modo calmo',
     calmOff: 'Voltar ao movimento completo',
     calmFromSystem: 'Modo calmo (seu sistema pede menos movimento). Voltar ao movimento completo',
+  },
+  table3d: {
+    on: 'Voltar à mesa plana',
+    off: 'Ativar a mesa 3D',
+    unavailable: {
+      [TABLE3D_UNAVAILABLE.noWebgl]: 'A mesa 3D precisa de WebGL, que este navegador não oferece',
+      [TABLE3D_UNAVAILABLE.narrow]: 'A mesa 3D é para telas maiores',
+      [TABLE3D_UNAVAILABLE.tooManySeats]: `A mesa 3D é para salas de até ${MAX_SEATS_AROUND_TABLE_ON_DESKTOP} pessoas`,
+      [TABLE3D_UNAVAILABLE.reducedMotion]:
+        'A mesa 3D fica desligada enquanto seu sistema pede menos movimento',
+      [TABLE3D_UNAVAILABLE.trippedBudget]:
+        'A mesa 3D foi desligada porque este aparelho está lento',
+    },
   },
   sound: { mute: 'Silenciar os sons', unmute: 'Ativar os sons' },
   cardNote: {

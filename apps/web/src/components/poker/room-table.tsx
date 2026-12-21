@@ -1,7 +1,16 @@
 import { hasPhase, PHASE, type PokerRoomView, THROW_AIM } from '@sprintkit/shared'
 import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useAimThrow } from '../../hooks/use-aim-throw.ts'
 import { useArrivals } from '../../hooks/use-arrivals.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
@@ -11,6 +20,7 @@ import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-scree
 import { useReactionBubbles } from '../../hooks/use-reaction-bubbles.ts'
 import { useSound } from '../../hooks/use-sound.ts'
 import { useTabVisible } from '../../hooks/use-tab-visible.ts'
+import { useTable3d } from '../../hooks/use-table3d.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
 import { isSoftwareRendering } from '../../lib/effects/render-capability.ts'
@@ -42,6 +52,8 @@ import { GroupsEditor } from './groups-editor.tsx'
 import { PokerThrowLayer } from './poker-throw-layer.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
+
+const Table3dCanvas = lazy(() => import('./table3d/table3d-canvas.tsx'))
 
 // Width in CSS pixels normalized to a 16px root, so it compares with the rem-based seat sizes.
 function useMeasuredWidth(): [(element: HTMLElement | null) => void, number | null] {
@@ -387,6 +399,7 @@ export function RoomTable({
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const trippedEffects = useEffectsStore((state) => state.trippedEffects)
   const [softwareRendering] = useState(isSoftwareRendering)
+  const table3d = useTable3d(viewerFirst.length)
   const dustOn = ambient && !trippedEffects[EFFECT_KIND.dust] && !softwareRendering
   const reactions = useReactionBubbles()
   const aiming = useAimingStore((state) => state.aiming)
@@ -530,6 +543,11 @@ export function RoomTable({
           data-mood={mood}
           className={`table-surface relative rounded-[2rem] px-3 ${narrow ? 'py-5' : 'py-4'} ${ringClasses}`}
         >
+          {table3d.active && (
+            <Suspense fallback={null}>
+              <Table3dCanvas />
+            </Suspense>
+          )}
           {tableAim && <AimTargetOverlay {...tableAim} />}
           <FeltDust mood={mood} active={dustOn} />
           {showGhostSeats && <GhostSeats />}
@@ -592,6 +610,11 @@ export function RoomTable({
             sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
           }`}
         >
+          {table3d.active && (
+            <Suspense fallback={null}>
+              <Table3dCanvas />
+            </Suspense>
+          )}
           {tableAim && <AimTargetOverlay {...tableAim} />}
           <FeltDust mood={mood} active={dustOn} />
           {center}

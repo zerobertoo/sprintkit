@@ -18,6 +18,10 @@ export function isSoftwareReading(reading: RendererReading): boolean {
   return reading.kind === RENDERER_READING.renderer && isSoftwareRenderer(reading.name)
 }
 
+export function isWebglReading(reading: RendererReading): boolean {
+  return reading.kind === RENDERER_READING.renderer
+}
+
 export function confettiParticleCount(particleCount: number, software: boolean): number {
   return software ? Math.round(particleCount * CONFETTI_PARTICLE_SHARE_IN_SOFTWARE) : particleCount
 }
@@ -33,6 +37,15 @@ export function isSoftwareRendering(): boolean {
   const software = isSoftwareReading(reading)
   if (reading.kind === RENDERER_READING.renderer) cachedSoftwareRendering = software
   return software
+}
+
+let cachedWebglSupport = false
+
+// Only a positive answer is cached, for the same reason as above: a missing context can be passing.
+export function hasWebglSupport(): boolean {
+  if (cachedWebglSupport) return true
+  cachedWebglSupport = isWebglReading(readRenderer())
+  return cachedWebglSupport
 }
 
 function readRenderer(): RendererReading {

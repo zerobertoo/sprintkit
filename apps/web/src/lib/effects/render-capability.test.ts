@@ -4,6 +4,7 @@ import {
   confettiParticleCount,
   isSoftwareReading,
   isSoftwareRenderer,
+  isWebglReading,
   RENDERER_READING,
 } from './render-capability.ts'
 
@@ -41,6 +42,14 @@ describe('confettiParticleCount', () => {
       Math.round(70 * CONFETTI_PARTICLE_SHARE_IN_SOFTWARE),
     )
     expect(confettiParticleCount(70, true)).toBeLessThan(70)
+  })
+})
+
+describe('isWebglReading', () => {
+  it('is false only when no context could be created', () => {
+    expect(isWebglReading({ kind: RENDERER_READING.noWebgl })).toBe(false)
+    expect(isWebglReading({ kind: RENDERER_READING.renderer, name: null })).toBe(true)
+    expect(isWebglReading({ kind: RENDERER_READING.renderer, name: 'Apple M2' })).toBe(true)
   })
 })
 

@@ -138,4 +138,24 @@ describe('resolveTable3dState', () => {
       reason: TABLE3D_UNAVAILABLE.narrow,
     })
   })
+
+  it('is active again once the seat count drops back under the limit', () => {
+    const crowded = resolveTable3dState({
+      ...CAPABLE_INPUT,
+      enabled: true,
+      seatCount: MAX_SEATS_AROUND_TABLE_ON_DESKTOP + 1,
+    })
+    expect(crowded).toEqual({
+      active: false,
+      available: false,
+      reason: TABLE3D_UNAVAILABLE.tooManySeats,
+    })
+    expect(
+      resolveTable3dState({
+        ...CAPABLE_INPUT,
+        enabled: true,
+        seatCount: MAX_SEATS_AROUND_TABLE_ON_DESKTOP,
+      }),
+    ).toEqual({ active: true, available: true, reason: null })
+  })
 })

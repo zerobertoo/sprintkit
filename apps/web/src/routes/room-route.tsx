@@ -198,6 +198,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
           onCopyLink={() => void copyRoomLink()}
           compact
           markOnlyOnPhones
+          table3dSeatCount={view.participants.length}
         />
         {!online && (
           <p
