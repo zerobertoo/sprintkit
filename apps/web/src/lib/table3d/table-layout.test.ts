@@ -269,3 +269,46 @@ describe('table3dLayoutFits', () => {
     ).toBe(false)
   })
 })
+
+describe('table outline', () => {
+  const layout = table3dLayout({ seatCount: 4, box: wideDesktopBox, withGroups: false })
+  const xs = layout.outline.map((point) => point.x)
+  const ys = layout.outline.map((point) => point.y)
+
+  it('runs outside the whole table, not just around the felt', () => {
+    expect(Math.min(...xs)).toBeLessThan(layout.felt.left)
+    expect(Math.max(...xs)).toBeGreaterThan(layout.felt.left + layout.felt.width)
+    expect(Math.min(...ys)).toBeLessThan(layout.felt.top)
+    expect(Math.max(...ys)).toBeGreaterThan(layout.felt.top + layout.felt.height)
+  })
+
+  it('follows the perspective, so the far end is narrower than the near end', () => {
+    const widthOf = (points: typeof layout.outline) => {
+      const sideXs = points.map((point) => point.x)
+      return Math.max(...sideXs) - Math.min(...sideXs)
+    }
+    const flatEndsAt = (edge: number) =>
+      widthOf(layout.outline.filter((point) => Math.abs(point.y - edge) < 1))
+
+    expect(flatEndsAt(Math.min(...ys))).toBeLessThan(flatEndsAt(Math.max(...ys)))
+  })
+
+  it('stays inside the reserved box', () => {
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(0)
+    expect(Math.max(...xs)).toBeLessThanOrEqual(wideDesktopBox.width)
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(0)
+    expect(Math.max(...ys)).toBeLessThanOrEqual(wideDesktopBox.height)
+  })
+
+  it('never crosses itself: every corner turns the same way', () => {
+    const points = layout.outline
+    const turns = points.map((point, index) => {
+      const next = points[(index + 1) % points.length] ?? point
+      const after = points[(index + 2) % points.length] ?? point
+      return Math.sign(
+        (next.x - point.x) * (after.y - next.y) - (next.y - point.y) * (after.x - next.x),
+      )
+    })
+    expect(new Set(turns).size).toBe(1)
+  })
+})

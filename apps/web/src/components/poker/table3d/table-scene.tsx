@@ -4,6 +4,9 @@ import { type PerspectiveCamera, Shape } from 'three'
 import { cardPaletteFor } from '../../../lib/table3d/card-textures.ts'
 import {
   TABLE3D_FELT,
+  TABLE3D_FELT_THICKNESS,
+  TABLE3D_RAIL_BEVEL,
+  TABLE3D_RAIL_HEIGHT,
   TABLE3D_RAIL_WIDTH,
   type Table3dCamera,
 } from '../../../lib/table3d/table-layout.ts'
@@ -12,9 +15,6 @@ import { useThemeStore } from '../../../stores/theme-store.ts'
 import { SeatCard3d, type SeatCard3dProps } from './seat-card-3d.tsx'
 import { useCardTextures } from './use-card-textures.ts'
 
-const FELT_THICKNESS = 0.12
-const RAIL_HEIGHT = 0.22
-const RAIL_BEVEL = 0.08
 // Physically based lights: together they come to about pi, so the felt shows its token colour at the
 // centre. The lamp hangs over the table without falloff, so only its angle dims the edges, as the 2D
 // felt's radial gradient does.
@@ -94,19 +94,21 @@ export function TableScene({
         intensity={LAMP_INTENSITY * colors.light}
       />
       <group rotation={[-Math.PI / 2, 0, 0]}>
-        <mesh position={[0, 0, -FELT_THICKNESS]}>
-          <extrudeGeometry args={[feltShape, { depth: FELT_THICKNESS, bevelEnabled: false }]} />
+        <mesh position={[0, 0, -TABLE3D_FELT_THICKNESS]}>
+          <extrudeGeometry
+            args={[feltShape, { depth: TABLE3D_FELT_THICKNESS, bevelEnabled: false }]}
+          />
           <meshStandardMaterial color={colors.felt} roughness={0.95} metalness={0} />
         </mesh>
-        <mesh position={[0, 0, -FELT_THICKNESS]}>
+        <mesh position={[0, 0, -TABLE3D_FELT_THICKNESS]}>
           <extrudeGeometry
             args={[
               rail,
               {
-                depth: RAIL_HEIGHT,
+                depth: TABLE3D_RAIL_HEIGHT,
                 bevelEnabled: true,
-                bevelSize: RAIL_BEVEL,
-                bevelThickness: RAIL_BEVEL,
+                bevelSize: TABLE3D_RAIL_BEVEL,
+                bevelThickness: TABLE3D_RAIL_BEVEL,
                 bevelSegments: 3,
                 curveSegments: 32,
               },

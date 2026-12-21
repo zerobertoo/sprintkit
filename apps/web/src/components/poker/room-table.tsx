@@ -677,7 +677,7 @@ export function RoomTable({
   if (table3d.active && table3dPlan) {
     const { cardWidth } = table3dPlan
     const table3dScene = table3dPlan.layout
-    const { box, camera, seats, felt } = table3dScene
+    const { box, camera, seats, felt, outline } = table3dScene
     const boxAspect = { aspectRatio: `${box.width} / ${box.height}` }
     const percentOfBox = (point: { x: number; y: number }) => ({
       left: `${(point.x / box.width) * 100}%`,
@@ -730,7 +730,7 @@ export function RoomTable({
             <div
               data-throw-table
               data-mood={mood}
-              className={`absolute rounded-full ${ringClasses}`}
+              className="absolute rounded-full"
               style={{
                 ...percentOfBox({ x: felt.left, y: felt.top }),
                 width: `${(felt.width / box.width) * 100}%`,
@@ -739,6 +739,21 @@ export function RoomTable({
             >
               {tableAim && <AimTargetOverlay {...tableAim} />}
             </div>
+            {consensus && revealed && (
+              <svg
+                aria-hidden="true"
+                data-consensus-outline
+                className="pointer-events-none absolute inset-0 size-full overflow-visible fill-none stroke-primary"
+                viewBox={`0 0 ${box.width} ${box.height}`}
+              >
+                <polygon
+                  points={outline.map(({ x, y }) => `${x},${y}`).join(' ')}
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            )}
             <div
               className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
               style={percentOfBox(table3dScene.center)}
