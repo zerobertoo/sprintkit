@@ -35,6 +35,7 @@ import { Button } from '../ui/button.tsx'
 import { ShortcutKey } from '../ui/shortcut-key.tsx'
 import { FeltDust } from './felt-dust.tsx'
 import { GroupsEditor } from './groups-editor.tsx'
+import { PokerThrowLayer } from './poker-throw-layer.tsx'
 import { type ExtremeKind, Seat } from './seat.tsx'
 import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 
@@ -462,6 +463,7 @@ export function RoomTable({
 
   const reactionStatus = (
     <>
+      <PokerThrowLayer />
       <p key={reactions.latest?.id} role="status" aria-live="polite" className="sr-only">
         {reactions.latest && reactorName
           ? copy.reactions.reacted(reactorName, copy.reactions.names[reactions.latest.kind])
@@ -495,6 +497,7 @@ export function RoomTable({
       <div ref={measureRef} className="w-full">
         {reactionStatus}
         <div
+          data-throw-table
           data-ambient={ambient}
           data-mood={mood}
           className={`table-surface relative rounded-[2rem] px-3 ${narrow ? 'py-5' : 'py-4'} ${ringClasses}`}
@@ -548,6 +551,7 @@ export function RoomTable({
       {reactionStatus}
       <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] items-center justify-center gap-x-4 gap-y-3">
         <div
+          data-throw-table
           data-ambient={ambient}
           data-mood={mood}
           className={`table-surface col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${

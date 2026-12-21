@@ -11,10 +11,11 @@ interface ThrowLayerProps {
   events: RetroThrownEvent[]
   playback: ThrowPlayback
   onDone: (eventId: string) => void
+  onLanded?: (event: RetroThrownEvent) => void
 }
 
 // Covers the viewport without catching clicks. Throws only exist here while they play: nothing is kept afterwards.
-export function ThrowLayer({ events, playback, onDone }: ThrowLayerProps) {
+export function ThrowLayer({ events, playback, onDone, onLanded }: ThrowLayerProps) {
   const copy = useCopy()
   const [playing, setPlaying] = useState<RetroThrownEvent[]>([])
   const [announcement, setAnnouncement] = useState('')
@@ -58,12 +59,13 @@ export function ThrowLayer({ events, playback, onDone }: ThrowLayerProps) {
   }, [playing, playback, onDone])
 
   const finish = useCallback(
-    (eventId: string) => {
-      activeIds.current = releaseThrow(activeIds.current, eventId)
-      setPlaying((current) => current.filter((event) => event.id !== eventId))
-      onDone(eventId)
+    (event: RetroThrownEvent) => {
+      activeIds.current = releaseThrow(activeIds.current, event.id)
+      setPlaying((current) => current.filter(({ id }) => id !== event.id))
+      onLanded?.(event)
+      onDone(event.id)
     },
-    [onDone],
+    [onDone, onLanded],
   )
 
   return (
@@ -79,7 +81,7 @@ export function ThrowLayer({ events, playback, onDone }: ThrowLayerProps) {
               key={event.id}
               event={event}
               playback={playback}
-              onFinished={() => finish(event.id)}
+              onFinished={() => finish(event)}
             />
           ))}
       </div>

@@ -256,7 +256,7 @@ export function Seat({
     >
       <div className={`relative flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
         {cardSlot}
-        <div className="relative size-11">
+        <div className="relative size-11" data-participant-id={participant.id}>
           <ReactionBubbles bubbles={bubbles} onDone={onBubbleDone} />
           {onRegenerateAvatar ? (
             <button
