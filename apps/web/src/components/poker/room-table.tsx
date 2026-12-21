@@ -724,6 +724,7 @@ export function RoomTable({
                 cards={seatCards}
                 cardWidth={table3dCardWidth}
                 calm={calm}
+                deckValues={view.cards}
               />
             </Suspense>
             <div

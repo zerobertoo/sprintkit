@@ -40,7 +40,7 @@ function useCardFontReady(): boolean {
  * Card faces and the back for one theme, drawn once per value and kept until the theme changes, the
  * card font finishes loading (the faces are drawn again in DM Mono) or the scene goes away.
  */
-export function useCardTextures(dark: boolean): CardTextures {
+export function useCardTextures(dark: boolean, deckValues: readonly string[]): CardTextures {
   const fontReady = useCardFontReady()
   const anisotropy = useThree((state) =>
     Math.min(MAX_ANISOTROPY, state.gl.capabilities.getMaxAnisotropy()),
@@ -70,9 +70,16 @@ export function useCardTextures(dark: boolean): CardTextures {
       },
     }
   }, [dark, anisotropy, fontReady])
+  const gl = useThree((state) => state.gl)
   useEffect(() => {
     invalidate()
     return () => cache.dispose()
   }, [cache, invalidate])
+  // Uploading at the reveal stalls the first flip for seconds on a software renderer. A new list
+  // with the same cards only asks three for textures it already has.
+  useEffect(() => {
+    for (const value of deckValues) gl.initTexture(cache.face(value))
+    gl.initTexture(cache.back())
+  }, [cache, deckValues, gl])
   return cache
 }

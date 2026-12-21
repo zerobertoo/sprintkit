@@ -41,6 +41,7 @@ export interface SeatCard3dProps {
   calm: boolean
   textures: CardTextures
   outlineColor: string
+  onAnimatingFrame: () => void
 }
 
 function roundedRectangle(width: number, depth: number, radius: number): Shape {
@@ -79,6 +80,7 @@ export function SeatCard3d({
   calm,
   textures,
   outlineColor,
+  onAnimatingFrame,
 }: SeatCard3dProps) {
   const invalidate = useThree((state) => state.invalidate)
   const motion = useRef(initialSeatCardMotion({ present, revealed }))
@@ -137,7 +139,9 @@ export function SeatCard3d({
       if (material) material.opacity = pose.opacity
     }
     if (outlineMaterial) outlineMaterial.opacity = outlined.current ? pose.opacity : 0
-    if (!pose.settled) invalidate()
+    if (pose.settled) return
+    onAnimatingFrame()
+    invalidate()
   })
 
   // A leaving card keeps showing the value it had while it turns back and goes.

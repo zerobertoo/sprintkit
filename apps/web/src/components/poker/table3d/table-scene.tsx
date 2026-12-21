@@ -57,7 +57,7 @@ function useCameraPose(pose: Table3dCamera) {
 
 export type Table3dSeatCard = Omit<
   SeatCard3dProps,
-  'width' | 'seatCount' | 'calm' | 'textures' | 'outlineColor'
+  'width' | 'seatCount' | 'calm' | 'textures' | 'outlineColor' | 'onAnimatingFrame'
 > & { id: string }
 
 export interface TableSceneProps {
@@ -65,12 +65,21 @@ export interface TableSceneProps {
   cards: readonly Table3dSeatCard[]
   cardWidth: number
   calm: boolean
+  deckValues: readonly string[]
+  onAnimatingFrame: () => void
 }
 
-export function TableScene({ camera, cards, cardWidth, calm }: TableSceneProps) {
+export function TableScene({
+  camera,
+  cards,
+  cardWidth,
+  calm,
+  deckValues,
+  onAnimatingFrame,
+}: TableSceneProps) {
   useCameraPose(camera)
   const dark = useThemeStore((state) => state.dark)
-  const textures = useCardTextures(dark)
+  const textures = useCardTextures(dark, deckValues)
   const outlineColor = cardPaletteFor(dark).outline
   const colors = table3dColorsFor(dark ? TABLE3D_THEME.dark : TABLE3D_THEME.light)
   const feltShape = useMemo(() => stadiumShape(TABLE3D_FELT.halfWidth, TABLE3D_FELT.halfDepth), [])
@@ -115,6 +124,7 @@ export function TableScene({ camera, cards, cardWidth, calm }: TableSceneProps) 
           calm={calm}
           textures={textures}
           outlineColor={outlineColor}
+          onAnimatingFrame={onAnimatingFrame}
         />
       ))}
     </>
