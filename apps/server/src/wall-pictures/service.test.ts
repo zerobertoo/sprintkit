@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -19,6 +19,8 @@ const imageBytes = (url: string) =>
 const catalog = {
   data: [1, 2, 3].map((id) => ({
     id,
+    title: `Painting ${id}`,
+    technique: 'oil on canvas',
     images: {
       web: { url: `${CDN}/${id}.jpg`, width: '900', height: '600', filesize: '1000' },
     },
@@ -52,6 +54,15 @@ function expectedImage(week: number) {
 }
 
 const fileName = (week: number) => `${week}-landscape.jpg`
+const creditName = (week: number) => `${week}-landscape.json`
+const filesOf = (week: number) => [fileName(week), creditName(week)]
+
+const expectedCredit = (week: number) => ({
+  title: `Painting ${(week % 3) + 1}`,
+  artist: null,
+  date: null,
+  url: null,
+})
 
 describe('createWallPictures', () => {
   it('fetches once for concurrent requests', async () => {
@@ -60,10 +71,23 @@ describe('createWallPictures', () => {
     await service.get('landscape')
     const week = weekIndexOf(currentTime)
     for (const result of results) {
-      expect(result).toEqual({ body: expectedImage(week), stale: false })
+      expect(result).toEqual({
+        body: expectedImage(week),
+        credit: expectedCredit(week),
+        stale: false,
+      })
     }
     expect(fakeFetch).toHaveBeenCalledTimes(2)
-    expect(readdirSync(directory)).toEqual([fileName(week)])
+    expect(readdirSync(directory).sort()).toEqual(filesOf(week))
+  })
+
+  it('asks for the catalog once for all the slots of a week', async () => {
+    const service = createService()
+    await Promise.all([service.get('landscape'), service.get('portrait'), service.get('square')])
+    await service.get('panorama')
+    const catalogRequests = fakeFetch.mock.calls.filter(([input]) => !String(input).startsWith(CDN))
+    expect(catalogRequests).toHaveLength(1)
+    expect(String(catalogRequests[0]?.[0])).toContain('medium=oil')
   })
 
   it('refuses redirects and bounds every request with a timeout', async () => {
@@ -78,7 +102,12 @@ describe('createWallPictures', () => {
     await createService().get('landscape')
     fakeFetch.mockClear()
     const result = await createService().get('landscape')
-    expect(result).toEqual({ body: expectedImage(weekIndexOf(currentTime)), stale: false })
+    const week = weekIndexOf(currentTime)
+    expect(result).toEqual({
+      body: expectedImage(week),
+      credit: expectedCredit(week),
+      stale: false,
+    })
     expect(fakeFetch).not.toHaveBeenCalled()
   })
 
@@ -91,11 +120,11 @@ describe('createWallPictures', () => {
     currentTime += 7 * DAY
     const second = await service.get('landscape')
     expect(second?.body).not.toEqual(first?.body)
-    expect(readdirSync(directory)).toContain(fileName(firstWeek))
+    expect(readdirSync(directory)).toEqual(expect.arrayContaining(filesOf(firstWeek)))
     currentTime += 7 * DAY
     await service.get('landscape')
     expect(readdirSync(directory).sort()).toEqual(
-      ['1-unknown.jpg', 'notes.txt', fileName(firstWeek + 1), fileName(firstWeek + 2)].sort(),
+      ['1-unknown.jpg', 'notes.txt', ...filesOf(firstWeek + 1), ...filesOf(firstWeek + 2)].sort(),
     )
   })
 
@@ -111,7 +140,7 @@ describe('createWallPictures', () => {
 
     expect(await service.get('portrait')).toEqual({ body: oldPortrait, stale: true })
     expect(readdirSync(directory).sort()).toEqual(
-      [fileName(week), `${week - 2}-portrait.jpg`].sort(),
+      [...filesOf(week), `${week - 2}-portrait.jpg`].sort(),
     )
   })
 
@@ -121,7 +150,7 @@ describe('createWallPictures', () => {
     museumDown = true
     const onError = vi.fn()
     const result = await createService({ onError }).get('landscape')
-    expect(result).toEqual({ body: first?.body, stale: true })
+    expect(result).toEqual({ body: first?.body, credit: first?.credit, stale: true })
     expect(onError).toHaveBeenCalledOnce()
   })
 
@@ -171,7 +200,41 @@ describe('createWallPictures', () => {
     const first = await service.get('landscape')
     currentTime += 7 * DAY
     museumDown = true
-    expect(await service.get('landscape')).toEqual({ body: first?.body, stale: true })
+    expect(await service.get('landscape')).toEqual({
+      body: first?.body,
+      credit: first?.credit,
+      stale: true,
+    })
+  })
+
+  it('keeps each stale picture with its own credit', async () => {
+    const week = weekIndexOf(currentTime)
+    await createService().get('landscape')
+    currentTime += 7 * DAY
+    museumDown = true
+    const result = await createService().get('landscape')
+    expect(result?.credit).toEqual(expectedCredit(week))
+    expect(JSON.parse(readFileSync(join(directory, creditName(week)), 'utf8'))).toEqual(
+      expectedCredit(week),
+    )
+  })
+
+  it('downloads again a saved picture that has no credit', async () => {
+    const week = weekIndexOf(currentTime)
+    writeFileSync(join(directory, fileName(week)), Buffer.from([0xff, 0xd8, 9]))
+    expect(await createService().get('landscape')).toEqual({
+      body: expectedImage(week),
+      credit: expectedCredit(week),
+      stale: false,
+    })
+    expect(readdirSync(directory).sort()).toEqual(filesOf(week))
+  })
+
+  it('serves a saved picture without a credit when the museum is down', async () => {
+    const body = Buffer.from([0xff, 0xd8, 9])
+    writeFileSync(join(directory, fileName(weekIndexOf(currentTime))), body)
+    museumDown = true
+    expect(await createService().get('landscape')).toEqual({ body, stale: false })
   })
 
   it('ignores a leftover temporary file', async () => {

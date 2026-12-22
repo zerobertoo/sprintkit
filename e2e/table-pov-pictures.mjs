@@ -1,6 +1,7 @@
 // The four wall frames of the first-person room, with a fixed picture, with the route failing and with
 // whatever the server has, in captures of the front, left, right and back of the room. A crowded
-// table on a wide window has the widest lens, the one that reaches the back wall.
+// table on a wide window has the widest lens, the one that reaches the back wall. With the server's
+// pictures, the list of credits is also opened by keyboard, at the width under test and narrower ones.
 // Usage: node e2e/table-pov-pictures.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -62,6 +63,72 @@ async function joinGuest(roomId, name) {
   const answer = await socket.timeout(5000).emitWithAck('room:join', { roomId, name })
   if (!answer.ok) throw new Error(`${name} could not join: ${JSON.stringify(answer)}`)
   sockets.push(socket)
+}
+
+// The list asks for the thumbnails again, so it is only opened where the route is the real one.
+async function captureCredits(page, label) {
+  const stage = page.locator('[data-pov-stage]')
+  const trigger = stage.getByRole('button', { name: 'This week’s artworks' })
+  const list = stage.getByRole('dialog', { name: 'This week’s artworks' })
+  for (const width of [800, 390, 1872, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.waitForTimeout(800)
+    if ((await trigger.count()) === 0) {
+      console.log(`     ${label}: the 3D view is not offered at ${width}px`)
+      continue
+    }
+    const button = await trigger.boundingBox()
+    const covered = await page
+      .locator(
+        '[data-hud-block], [data-hand-card], [data-pov-stage] button[aria-label="Look ahead"]',
+      )
+      .evaluateAll(
+        (elements, own) =>
+          elements
+            .filter((element) => element.getAttribute('aria-label') !== 'This week’s artworks')
+            .map((element) => element.getBoundingClientRect())
+            .filter(
+              (box) =>
+                box.width > 0 &&
+                box.left < own.x + own.width &&
+                own.x < box.right &&
+                box.top < own.y + own.height &&
+                own.y < box.bottom,
+            ).length,
+        button,
+      )
+    check(`${label} ${width}px: the artworks button covers nothing`, covered === 0, `${covered}`)
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    await list.getByRole('listitem').first().waitFor({ timeout: 30_000 })
+    await list
+      .locator('img')
+      .evaluateAll((images) => Promise.all(images.map((image) => image.decode())))
+    const count = await list.getByRole('listitem').count()
+    check(`${label} ${width}px: the four artworks are listed`, count === SLOT_COUNT, `${count}`)
+    const box = await list.boundingBox()
+    check(
+      `${label} ${width}px: the list stays on screen`,
+      box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= 800,
+      JSON.stringify(box),
+    )
+    await page.screenshot({ path: join(outputDir, `${label}-artworks-${width}.png`) })
+    await page.keyboard.press('Tab')
+    check(
+      `${label} ${width}px: Tab reaches a museum link`,
+      await page.evaluate(
+        () =>
+          document.activeElement?.getAttribute('rel') === 'noreferrer' &&
+          document.activeElement.href.startsWith('https://clevelandart.org/'),
+      ),
+    )
+    await page.keyboard.press('Escape')
+    check(
+      `${label} ${width}px: Escape closes the list and returns the focus`,
+      (await list.count()) === 0 &&
+        (await trigger.evaluate((element) => element === document.activeElement)),
+    )
+  }
 }
 
 async function captureRoom({ name, theme, handle, expectedStatus, guests = 0, width = 1280 }) {
@@ -133,6 +200,7 @@ async function captureRoom({ name, theme, handle, expectedStatus, guests = 0, wi
 
   const drawCalls = Number(await stage.getAttribute('data-draw-calls'))
   check(`${label}: ${drawCalls} draw calls`, drawCalls > 0 && drawCalls < MAX_DRAW_CALLS)
+  if (!handle && !guests) await captureCredits(page, label)
   check(`${label}: no console error`, errors.length === 0, errors.join(' | '))
   await context.close()
 }

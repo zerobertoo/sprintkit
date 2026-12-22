@@ -9,6 +9,13 @@ export const ptBR: Copy = {
     stage: 'Mesa vista do seu lugar. As setas olham ao redor, Home olha para a frente.',
     recentre: 'Olhar para a frente',
   },
+  artworks: {
+    title: 'Obras da semana',
+    museum: 'Cleveland Museum of Art',
+    loading: 'Carregando as obras…',
+    failed: 'Não foi possível carregar as obras agora.',
+    newTab: '(abre em nova aba)',
+  },
   brandLabel: 'Página inicial do SprintKit',
   home: {
     eyebrow: 'Planning poker para times',

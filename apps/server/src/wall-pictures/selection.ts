@@ -1,4 +1,5 @@
 import type { WallPictureSlot } from '@sprintkit/shared'
+import { type Credit, creditOfEntry } from './credit.ts'
 
 export const IMAGE_HOST_PREFIX = 'https://openaccess-cdn.clevelandart.org/'
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -7,6 +8,7 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const MAX_ASPECT_RATIO = 3.5
 // Tall scrolls lose most of the painting to the portrait frame's crop.
 const MIN_ASPECT_RATIO = 0.6
+const OIL_TECHNIQUE = /^oil\b/i
 const DAY_MS = 24 * 60 * 60 * 1000
 const WEEK_MS = 7 * DAY_MS
 // The Unix epoch fell on a Thursday: the shift makes weeks turn over on Monday.
@@ -17,6 +19,7 @@ export interface Artwork {
   url: string
   width: number
   height: number
+  credit?: Credit
 }
 
 export function weekIndexOf(now: number): number {
@@ -32,6 +35,7 @@ export function slotOfRatio(ratio: number): WallPictureSlot {
 
 interface CatalogEntry {
   id?: unknown
+  technique?: unknown
   images?: { web?: { url?: unknown; width?: unknown; height?: unknown; filesize?: unknown } } | null
 }
 
@@ -42,11 +46,13 @@ function toArtwork(entry: CatalogEntry | null): Artwork | undefined {
   const width = Number(web?.width)
   const height = Number(web?.height)
   if (typeof id !== 'number' || typeof url !== 'string') return undefined
+  // Screens and scrolls are cataloged as paintings too, and framed they look like repeated strips.
+  if (!OIL_TECHNIQUE.test(String(entry?.technique))) return undefined
   if (!url.startsWith(IMAGE_HOST_PREFIX) || !(width > 0) || !(height > 0)) return undefined
   if (Number(web?.filesize) > MAX_IMAGE_BYTES) return undefined
   const ratio = width / height
   if (ratio < MIN_ASPECT_RATIO || ratio > MAX_ASPECT_RATIO) return undefined
-  return { id, url, width, height }
+  return { id, url, width, height, credit: creditOfEntry(entry) }
 }
 
 export function parseArtworks(body: unknown): Artwork[] {

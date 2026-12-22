@@ -15,8 +15,7 @@ import { WallClock } from './wall-clock.tsx'
 const BRASS = '#c49a3f'
 const BOARD_Z = -0.9
 const PICTURE_HEIGHT = 1.9
-const CLOCK_HEIGHT = 2.45
-const clockDepthOf = (rz: number) => rz + 0.1
+const CLOCK_HEIGHT = 2.62
 const doorDepthOf = (rz: number) => rz + 1.1
 
 export interface DecorProps {
@@ -47,7 +46,7 @@ function skirtingParts({ wall, halfWidth, dark }: DecorProps): BufferGeometry[] 
   ])
 }
 
-/** The credenza under the shelves and the bookcase frame around them. */
+/** A cupboard with its open shelves on top, as one piece low enough for the clock above. */
 function bookcaseParts({ wall, dark }: DecorProps): BufferGeometry[] {
   const wood = dark ? '#6b4a32' : '#80583a'
   return [
@@ -61,9 +60,10 @@ function bookcaseParts({ wall, dark }: DecorProps): BufferGeometry[] {
         placed([x - Math.sign(x) * 0.26, 0.42, wall + 0.49]),
       ),
     ]),
-    ...[-0.69, 0.69].map((x) => box([0.06, 1.55, 0.28], [x, 1.85, wall + 0.14], wood, 0.015)),
-    box([1.5, 0.07, 0.3], [0, 2.63, wall + 0.15], wood, 0.02),
-    box([1.4, 1.55, 0.02], [0, 1.845, wall + 0.012], '#5a3d29'),
+    ...[-0.75, 0.75].map((x) => box([0.06, 1.4, 0.32], [x, 1.45, wall + 0.16], wood, 0.015)),
+    box([1.66, 0.07, 0.36], [0, 2.17, wall + 0.18], wood, 0.02),
+    // the back stands proud of the chair rail, which would otherwise cross the shelves
+    box([1.5, 1.4, 0.02], [0, 1.45, wall + 0.035], '#5a3d29'),
   ]
 }
 
@@ -276,7 +276,7 @@ export function Decor(props: DecorProps) {
           <meshStandardMaterial map={wallPictureTexture(slot)} roughness={0.6} />
         </mesh>
       ))}
-      <WallClock position={[halfWidth, CLOCK_HEIGHT, clockDepthOf(rz)]} dark={dark} />
+      <WallClock position={[0, CLOCK_HEIGHT, wall]} dark={dark} />
       {/* the border of the rug */}
       <mesh
         position={[0, 0.008, 0]}
