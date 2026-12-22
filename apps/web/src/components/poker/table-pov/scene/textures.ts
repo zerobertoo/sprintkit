@@ -132,6 +132,54 @@ export function faceTexture(seed: string, onPainted: () => void): CanvasTexture 
   })
 }
 
+export function boardTexture(): CanvasTexture {
+  return canvasTexture('board', 768, 448, (context) => {
+    const notes = ['#f6d86b', '#9fd3c2', '#f2b5a0', '#c7bfee']
+    context.fillStyle = '#f4f2ea'
+    context.fillRect(0, 0, 768, 448)
+    context.font = '600 34px "DM Sans", sans-serif'
+    const columns = [
+      { title: 'To do', rows: 3 },
+      { title: 'Doing', rows: 2 },
+      { title: 'Done', rows: 3 },
+    ]
+    columns.forEach(({ title, rows }, column) => {
+      context.fillStyle = '#3c5248'
+      context.fillText(title, 40 + column * 256, 56)
+      context.fillRect(40 + column * 256, 72, 180, 3)
+      for (let row = 0; row < rows; row += 1) {
+        for (let note = 0; note < ((row + column) % 2) + 1; note += 1) {
+          const left = 36 + column * 256 + note * 104
+          context.fillStyle = notes[(row * 2 + column + note) % notes.length] ?? '#f6d86b'
+          context.fillRect(left, 100 + row * 110, 92, 88)
+          context.fillStyle = 'rgba(0,0,0,0.35)'
+          for (let line = 0; line < 3; line += 1)
+            context.fillRect(left + 12, 122 + row * 110 + line * 18, 68 - line * 12, 5)
+        }
+      }
+    })
+  })
+}
+
+export function posterTexture(sky: string, hill: string, sun: string): CanvasTexture {
+  return canvasTexture(`poster:${sky}`, 256, 320, (context) => {
+    context.fillStyle = sky
+    context.fillRect(0, 0, 256, 320)
+    context.fillStyle = sun
+    context.beginPath()
+    context.arc(170, 100, 44, 0, Math.PI * 2)
+    context.fill()
+    context.fillStyle = hill
+    context.beginPath()
+    context.moveTo(0, 320)
+    context.lineTo(0, 220)
+    context.quadraticCurveTo(80, 130, 160, 230)
+    context.quadraticCurveTo(210, 180, 256, 210)
+    context.lineTo(256, 320)
+    context.fill()
+  })
+}
+
 export function skyTexture(dark: boolean): CanvasTexture {
   return canvasTexture(`sky:${dark}`, 512, 384, (context) => {
     const gradient = context.createLinearGradient(0, 0, 0, 384)
