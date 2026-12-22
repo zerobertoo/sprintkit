@@ -57,7 +57,7 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
 
       <div
         data-hud-block
-        className="absolute top-3 left-4 w-[min(20rem,calc(50%-12rem))] cursor-default select-text"
+        className="absolute top-3 left-4 w-[min(20rem,calc(50%-12rem))] cursor-default select-text [&_span.font-mono]:sr-only"
       >
         <CardNoteStrip
           note={view.cardNote}
@@ -94,7 +94,9 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
             </div>
           )}
           <div className="pointer-events-auto">
+            {/* A new round starts with the drawer closed. */}
             <ResultsDrawer
+              key={view.round}
               view={view}
               revealed={revealed}
               isFacilitator={isFacilitator}
@@ -102,23 +104,21 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
             />
           </div>
         </div>
-        {view.groups.length > 0 && (
-          <GroupsDisclosure>
-            <GroupControls
-              view={view}
-              isFacilitator={isFacilitator}
-              resetShortcutActive={
-                !counting && facilitatorShortcutFor('n', view.phase, false) === 'reset'
-              }
-              {...actions}
-            />
-          </GroupsDisclosure>
-        )}
+        <GroupsDisclosure hasGroups={view.groups.length > 0}>
+          <GroupControls
+            view={view}
+            isFacilitator={isFacilitator}
+            resetShortcutActive={
+              !counting && facilitatorShortcutFor('n', view.phase, false) === 'reset'
+            }
+            {...actions}
+          />
+        </GroupsDisclosure>
       </div>
 
       <div
         data-hud-block
-        className={`absolute right-4 bottom-(--hand-clearance) border border-border bg-surface text-foreground shadow-small-card [--on-table-muted:var(--muted-foreground)] [--on-table-primary:var(--primary)] flex w-56 cursor-default flex-col items-center gap-2 rounded-2xl p-2 ${
+        className={`absolute right-4 bottom-(--hand-clearance) border border-border bg-surface text-foreground shadow-small-card [--on-table-muted:var(--muted-foreground)] [--on-table-primary:var(--primary)] flex w-56 cursor-default [&_fieldset]:right-0 [&_fieldset]:left-auto flex-col items-center gap-2 rounded-2xl p-2 ${
           counting ? 'invisible' : ''
         } ${isFacilitator || view.locked ? '' : 'hidden'}`}
       >

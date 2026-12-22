@@ -51,6 +51,7 @@ for (const [theme, width, height, grouped] of [
   ['dark', 800, 600, true],
   ['light', 1872, 1000, true],
   ['dark', 1872, 1000, false],
+  ['light', 1280, 600, true],
 ]) {
   const label = `${width}-${theme}${grouped ? '-groups' : ''}`
   const context = await browser.newContext({ viewport: { width, height } })
@@ -81,6 +82,26 @@ for (const [theme, width, height, grouped] of [
 
   // On a narrow stage the group controls sit behind a button.
   const groupsToggle = stage.locator('[data-groups-toggle]')
+  await stage.getByRole('button', { name: 'Add the card link' }).click()
+  await stage.getByRole('textbox').first().fill('https://tracker.example.com/browse/CARD-1234')
+  await page.keyboard.press('Enter')
+  const link = await stage.locator('a[target="_blank"]').boundingBox()
+  const remove = await stage.getByRole('button', { name: 'Clear the card link' }).boundingBox()
+  const plaque = await stage.locator('h2').first().locator('xpath=../..').boundingBox()
+  check(
+    `${label}: the card note fits its column`,
+    link.width >= 40 && remove.x + remove.width <= plaque.x,
+    `link ${Math.round(link.width)}, remove ends ${Math.round(remove.x + remove.width)}, plaque ${Math.round(plaque.x)}`,
+  )
+
+  await stage.getByRole('button', { name: 'Timer', exact: true }).click()
+  const presets = await stage.getByRole('group', { name: /timer/i }).boundingBox()
+  check(
+    `${label}: the timer presets are on screen`,
+    presets.x >= 0 && presets.x + presets.width <= width,
+  )
+  await stage.getByRole('button', { name: 'Timer', exact: true }).click()
+
   if (grouped) {
     await stage.getByRole('button', { name: 'Add groups' }).click()
     await page.getByRole('button', { name: 'Add a group' }).click()
@@ -89,6 +110,11 @@ for (const [theme, width, height, grouped] of [
       .last()
       .fill('Dev')
     await page.getByRole('button', { name: 'Done', exact: true }).click()
+    await page.waitForTimeout(500)
+    check(
+      `${label}: adding groups keeps the focus somewhere`,
+      await page.evaluate(() => document.activeElement !== document.body),
+    )
     if (width < 1200) await groupsToggle.click()
     await stage.getByRole('button', { name: /^(Open a turn|Turn:)/ }).click()
     await page.getByRole('button', { name: 'Dev', exact: true }).last().click()
@@ -132,9 +158,35 @@ for (const [theme, width, height, grouped] of [
       (await toggle.evaluate((button) => button === document.activeElement)),
   )
 
+  if (grouped) {
+    await toggle.click()
+    const drawer = stage.locator('[data-results-drawer]')
+    await drawer.getByRole('button', { name: /final value/i }).click()
+    await page.keyboard.press('Escape')
+    check(`${label}: Escape in the value picker keeps the drawer`, (await drawer.count()) === 1)
+    if ((await drawer.count()) === 0) await toggle.click()
+    const box = await drawer.boundingBox()
+    check(`${label}: the drawer stays on screen`, box.y + box.height <= height)
+  } else {
+    await toggle.click()
+  }
+
+  // Left open on purpose: the next round must start with it closed.
+  await stage.focus()
   await page.keyboard.press('n')
   await stage.getByRole('button', { name: 'Reveal cards' }).waitFor({ timeout: 5000 })
   check(`${label}: a new round starts`, true)
+  if (grouped) await guest.timeout(5000).emitWithAck('vote:cast', { card: '3' })
+  await stage.getByRole('button', { name: 'Vote 8', exact: true }).click()
+  await page.waitForTimeout(500)
+  await page.keyboard.press('r')
+  await page.waitForTimeout(6000)
+  check(
+    `${label}: the drawer is closed on the next reveal`,
+    (await stage.locator('[data-results-drawer]').count()) === 0,
+  )
+  await page.keyboard.press('n')
+  await stage.getByRole('button', { name: 'Reveal cards' }).waitFor({ timeout: 5000 })
 
   await stage.getByRole('button', { name: 'Reactions and signals' }).click()
   await page.waitForTimeout(400)

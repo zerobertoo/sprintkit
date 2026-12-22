@@ -12,6 +12,14 @@ import { HistoryPanel } from './history-panel.tsx'
 
 const VOTE_AGAIN_BUTTON_ID = 'vote-again-button'
 
+// The target can sit in a closed panel, where it cannot take the focus: the panel's button takes it.
+function focusControl(id: string) {
+  document.getElementById(id)?.focus()
+  if (document.activeElement === document.body) {
+    document.querySelector<HTMLElement>('[data-groups-toggle]')?.focus()
+  }
+}
+
 export interface GroupControlActions {
   onSetGroups: (groups: { id: string | null; name: string }[]) => void
   onPickOwnGroup: (groupId: string | null) => void
@@ -209,7 +217,7 @@ export function GroupControls({
     // The felt's "Add groups" button unmounts when the first group appears, taking the focus with it.
     const focusWasLost = document.activeElement === document.body
     if (hadNoGroups.current && isFacilitator && focusWasLost) {
-      document.getElementById(GROUPS_EDITOR_TRIGGER_ID)?.focus()
+      focusControl(GROUPS_EDITOR_TRIGGER_ID)
     }
     hadNoGroups.current = false
   }, [hasGroups, isFacilitator])
@@ -220,7 +228,7 @@ export function GroupControls({
     wasRevealed.current = isRevealed
     // The focused Reveal button is replaced by a placeholder, so the focus would fall to the page.
     if (justRevealed && isFacilitator && document.activeElement === document.body) {
-      document.getElementById(VOTE_AGAIN_BUTTON_ID)?.focus()
+      focusControl(VOTE_AGAIN_BUTTON_ID)
     }
   }, [isRevealed, isFacilitator])
   if (!hasGroups) return null

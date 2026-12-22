@@ -198,6 +198,7 @@ export default function PovStage({
       style={
         {
           height,
+          '--stage-height': `${height}px`,
           '--hand-clearance': `${layout.cardWidthPx * HAND_CARD_ASPECT * 1.2 + 28}px`,
         } as CSSProperties
       }
