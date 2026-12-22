@@ -15,6 +15,7 @@ import { createGpuCache } from '../../../../lib/table-pov/gpu-cache.ts'
 import type { PovSeat } from '../../../../lib/table-pov/seating.ts'
 import {
   bodyGeometry,
+  CARD_STAND_DEPTH,
   faceGeometry,
   HEAD_HEIGHT,
   headGeometry,
@@ -149,7 +150,7 @@ export function Character({
       {thinking && (
         <mesh
           geometry={heldCardsGeometry}
-          position={[0, TABLE_HEIGHT + 0.17, 0.42]}
+          position={[0, TABLE_HEIGHT + 0.095, CARD_STAND_DEPTH]}
           rotation={[0.2, 0, 0]}
           castShadow
         >
