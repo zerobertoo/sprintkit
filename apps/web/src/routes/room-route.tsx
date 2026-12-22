@@ -226,7 +226,9 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
                 view={view}
                 revealed={revealed}
                 height={stageHeight}
+                extremes={consensus ? null : extremes}
                 actions={{
+                  onVote: (card) => void vote(card),
                   onRegenerateAvatar: () => void regenerateAvatar(),
                   onTransferFacilitator: (participantId) => void transferFacilitator(participantId),
                   onRemoveParticipant: (participantId) => void removeParticipant(participantId),

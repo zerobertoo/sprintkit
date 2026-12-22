@@ -6,6 +6,16 @@ export interface ExtremeCards {
 }
 
 // Only meaningful cards count: "?" and the coffee break say nothing about size.
+export function extremeKindOf(
+  vote: string | undefined,
+  extremes: ExtremeCards | null,
+): 'lowest' | 'highest' | null {
+  if (!vote || !extremes) return null
+  if (vote === extremes.lowest) return 'lowest'
+  if (vote === extremes.highest) return 'highest'
+  return null
+}
+
 export function findExtremeCards(
   order: readonly string[],
   votes: Record<string, string>,
