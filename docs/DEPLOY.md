@@ -23,7 +23,7 @@ There are two ways to deploy, and both run the same image. Pick **Docker Compose
 2. Under **Build Type** choose **Dockerfile** and set:
    - Dockerfile path: `docker/Dockerfile`
    - Docker context path: `.` (the repository root, because the build needs the whole monorepo)
-3. Under **Advanced → Volumes** add a volume mounted on `/data`. Without it the database is created inside the container and disappears with it, so teams are lost on every deploy.
+3. Under **Advanced → Volumes** add a volume mounted on `/data`. Without it the database is created inside the container and disappears with it, so teams are lost on every deploy. The same volume keeps the weekly wall pictures.
 4. Under **Environment** you can leave everything unset. The defaults are `PORT=3000` and `HOST=0.0.0.0`.
 5. Under **Domains** add your domain, container port `3000`, and enable HTTPS.
 6. Deploy.
@@ -33,6 +33,7 @@ There are two ways to deploy, and both run the same image. Pick **Docker Compose
 - **WebSocket.** Socket.IO falls back to long polling, but real time needs WebSocket. Traefik, which Dokploy uses, proxies it by default. If votes only update after a delay, check that no middleware in front of the app strips the `Upgrade` header.
 - **One replica only.** Room state is per process. Running two instances splits rooms between them, and a participant could reach a room that lives on the other instance. Keep the replica count at 1 until a shared store exists (planned for a later phase).
 - **Client address.** The server trusts `X-Forwarded-For` so the per-address limit on creating rooms (10 a minute) sees real clients behind the proxy. Do not expose the container directly to the internet without a proxy in front of it, or a client could forge that header.
+- **Outbound HTTPS.** The weekly wall pictures of the 3D view are CC0 paintings from the Cleveland Museum of Art, downloaded by the server from `openaccess-api.clevelandart.org` and `openaccess-cdn.clevelandart.org`. Without access to both hosts, the last saved pictures stay on the walls, or the built-in paintings if there are none.
 - **Health check.** `GET /health` answers `{"status":"ok"}`. The image already declares a Docker `HEALTHCHECK` against it.
 - **Auto deploy.** Enable it for the `main` branch if you want each merge to publish. The CI runs on every push, so a red CI is a good reason to hold a deploy.
 
@@ -67,4 +68,5 @@ Put a reverse proxy with HTTPS in front of it and forward WebSocket upgrades. Fo
 | `ACCESS_CODE` | empty | When set, creating a room requires this code, and the home form asks for it. Joining a room by its link stays open. Use it on an instance that should not be open to strangers |
 | `MAX_ROOMS` | `1000` | Most rooms alive at once. New rooms are refused beyond it, which protects the memory of an open instance |
 | `DATABASE_PATH` | empty (`/data/sprintkit.db` in the image) | SQLite file for teams and the song rotation. Rooms stay in memory and vanish on restart; teams persist only if this path is on a mounted volume. Without it, teams live in memory too. Losing the admin link means losing the admin rights: only a hash of it is stored, so it cannot be recovered |
+| `WALL_PICTURES_PATH` | empty (`/data/wall-pictures` in the image) | Folder for the weekly wall pictures. It keeps the current and the previous week, plus the newest picture of each format when that one is older. When empty, pictures are kept in memory only |
 | `WEB_DIST_DIR` | the built `apps/web/dist` | Folder with the built web app. The image sets the layout, so you rarely need this |

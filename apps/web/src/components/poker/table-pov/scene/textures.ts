@@ -1,5 +1,8 @@
+import { invalidate } from '@react-three/fiber'
+import { WALL_PICTURES_ROUTE, type WallPictureSlot } from '@sprintkit/shared'
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three'
 import { avatarFaceUriOf } from '../../../../lib/avatar.ts'
+import { coverCrop } from '../../../../lib/table-pov/cover-crop.ts'
 import { createGpuCache } from '../../../../lib/table-pov/gpu-cache.ts'
 import { paintWhenFontReady } from '../../../../lib/table-pov/paint-when-font-ready.ts'
 
@@ -161,22 +164,46 @@ export function boardTexture(): CanvasTexture {
   })
 }
 
-export function posterTexture(sky: string, hill: string, sun: string): CanvasTexture {
-  return canvasTexture(`poster:${sky}`, 256, 320, (context) => {
-    context.fillStyle = sky
-    context.fillRect(0, 0, 256, 320)
-    context.fillStyle = sun
+const WARM = { sky: '#f2d9b8', hill: '#2f6f5e', sun: '#e2784a' }
+const COOL = { sky: '#b9d8e8', hill: '#4f6a93', sun: '#f6d86b' }
+
+const WALL_PICTURE_CANVASES = {
+  landscape: { width: 768, height: 508, colors: WARM },
+  portrait: { width: 448, height: 576, colors: COOL },
+  square: { width: 576, height: 576, colors: COOL },
+  panorama: { width: 1408, height: 512, colors: WARM },
+}
+
+/** A drawn landscape that stays up until, or unless, the artwork of the week arrives. */
+export function wallPictureTexture(slot: WallPictureSlot): CanvasTexture {
+  const { width, height, colors } = WALL_PICTURE_CANVASES[slot]
+  const key = `wall-picture:${slot}`
+  return canvasTexture(key, width, height, (context) => {
+    context.fillStyle = colors.sky
+    context.fillRect(0, 0, width, height)
+    context.fillStyle = colors.sun
     context.beginPath()
-    context.arc(170, 100, 44, 0, Math.PI * 2)
+    context.arc(width * 0.66, height * 0.31, Math.min(width, height) * 0.14, 0, Math.PI * 2)
     context.fill()
-    context.fillStyle = hill
+    context.fillStyle = colors.hill
     context.beginPath()
-    context.moveTo(0, 320)
-    context.lineTo(0, 220)
-    context.quadraticCurveTo(80, 130, 160, 230)
-    context.quadraticCurveTo(210, 180, 256, 210)
-    context.lineTo(256, 320)
+    context.moveTo(0, height)
+    context.lineTo(0, height * 0.69)
+    context.quadraticCurveTo(width * 0.31, height * 0.41, width * 0.62, height * 0.72)
+    context.quadraticCurveTo(width * 0.82, height * 0.56, width, height * 0.66)
+    context.lineTo(width, height)
     context.fill()
+
+    const image = new Image()
+    image.onload = () => {
+      const crop = coverCrop(image.naturalWidth, image.naturalHeight, width, height)
+      context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height)
+      const texture = cache.peek(key)
+      if (texture) texture.needsUpdate = true
+      // the cache outlives the 3D view, so wake whichever canvas is on screen by then
+      invalidate()
+    }
+    image.src = `${WALL_PICTURES_ROUTE}/${slot}`
   })
 }
 

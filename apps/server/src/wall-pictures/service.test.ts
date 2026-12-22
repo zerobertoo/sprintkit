@@ -1,0 +1,183 @@
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { weekIndexOf } from './selection.ts'
+import { createWallPictures } from './service.ts'
+
+const CDN = 'https://openaccess-cdn.clevelandart.org'
+const DAY = 24 * 60 * 60 * 1000
+const START = Date.parse('2026-12-22T12:00:00Z')
+
+let directory: string
+let currentTime: number
+let museumDown: boolean
+
+const imageBytes = (url: string) =>
+  Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.from(url.slice(CDN.length))])
+
+const catalog = {
+  data: [1, 2, 3].map((id) => ({
+    id,
+    images: {
+      web: { url: `${CDN}/${id}.jpg`, width: '900', height: '600', filesize: '1000' },
+    },
+  })),
+}
+
+const fakeFetch = vi.fn(async (input: string | URL | Request, _init?: RequestInit) => {
+  if (museumDown) return new Response('<!doctype html><title>Maintenance</title>')
+  const url = String(input)
+  if (url.startsWith(CDN)) return new Response(imageBytes(url))
+  return Response.json(catalog)
+})
+
+beforeEach(() => {
+  directory = mkdtempSync(join(tmpdir(), 'sprintkit-wall-'))
+  currentTime = START
+  museumDown = false
+  fakeFetch.mockClear()
+})
+
+afterEach(() => {
+  rmSync(directory, { recursive: true, force: true })
+})
+
+function createService(overrides: { directory?: string; onError?: (error: unknown) => void } = {}) {
+  return createWallPictures({ directory, fetch: fakeFetch, now: () => currentTime, ...overrides })
+}
+
+function expectedImage(week: number) {
+  return imageBytes(`${CDN}/${(week % 3) + 1}.jpg`)
+}
+
+const fileName = (week: number) => `${week}-landscape.jpg`
+
+describe('createWallPictures', () => {
+  it('fetches once for concurrent requests', async () => {
+    const service = createService()
+    const results = await Promise.all([service.get('landscape'), service.get('landscape')])
+    await service.get('landscape')
+    const week = weekIndexOf(currentTime)
+    for (const result of results) {
+      expect(result).toEqual({ body: expectedImage(week), stale: false })
+    }
+    expect(fakeFetch).toHaveBeenCalledTimes(2)
+    expect(readdirSync(directory)).toEqual([fileName(week)])
+  })
+
+  it('refuses redirects and bounds every request with a timeout', async () => {
+    await createService().get('landscape')
+    for (const [, init] of fakeFetch.mock.calls) {
+      expect(init?.redirect).toBe('error')
+      expect(init?.signal).toBeInstanceOf(AbortSignal)
+    }
+  })
+
+  it('serves the saved file after a restart without calling the museum', async () => {
+    await createService().get('landscape')
+    fakeFetch.mockClear()
+    const result = await createService().get('landscape')
+    expect(result).toEqual({ body: expectedImage(weekIndexOf(currentTime)), stale: false })
+    expect(fakeFetch).not.toHaveBeenCalled()
+  })
+
+  it('moves to another artwork on the next week and removes files older than the previous one', async () => {
+    const service = createService()
+    const firstWeek = weekIndexOf(currentTime)
+    const first = await service.get('landscape')
+    writeFileSync(join(directory, 'notes.txt'), 'keep')
+    writeFileSync(join(directory, '1-unknown.jpg'), 'keep')
+    currentTime += 7 * DAY
+    const second = await service.get('landscape')
+    expect(second?.body).not.toEqual(first?.body)
+    expect(readdirSync(directory)).toContain(fileName(firstWeek))
+    currentTime += 7 * DAY
+    await service.get('landscape')
+    expect(readdirSync(directory).sort()).toEqual(
+      ['1-unknown.jpg', 'notes.txt', fileName(firstWeek + 1), fileName(firstWeek + 2)].sort(),
+    )
+  })
+
+  it('keeps the newest saved picture of every slot when another slot prunes', async () => {
+    const week = weekIndexOf(currentTime)
+    const oldPortrait = Buffer.from([0xff, 0xd8, 1])
+    writeFileSync(join(directory, `${week - 2}-landscape.jpg`), Buffer.from([0xff, 0xd8, 2]))
+    writeFileSync(join(directory, `${week - 2}-portrait.jpg`), oldPortrait)
+    const service = createService()
+
+    await service.get('landscape')
+    museumDown = true
+
+    expect(await service.get('portrait')).toEqual({ body: oldPortrait, stale: true })
+    expect(readdirSync(directory).sort()).toEqual(
+      [fileName(week), `${week - 2}-portrait.jpg`].sort(),
+    )
+  })
+
+  it('falls back to the last saved picture, marked stale, when the museum fails', async () => {
+    const first = await createService().get('landscape')
+    currentTime += 7 * DAY
+    museumDown = true
+    const onError = vi.fn()
+    const result = await createService({ onError }).get('landscape')
+    expect(result).toEqual({ body: first?.body, stale: true })
+    expect(onError).toHaveBeenCalledOnce()
+  })
+
+  it('returns undefined when there is nothing saved and the museum answers HTML', async () => {
+    museumDown = true
+    expect(await createService().get('landscape')).toBeUndefined()
+  })
+
+  it.each([
+    ['is not a JPEG', new Uint8Array([0x89, 0x50])],
+    ['is larger than 5 MB', Buffer.alloc(5 * 1024 * 1024 + 1, 0xff).fill(0xd8, 1, 2)],
+  ])('rejects an image that %s', async (_reason, bytes) => {
+    const fetch = vi.fn(async (input: string | URL | Request) =>
+      String(input).startsWith(CDN) ? new Response(bytes) : Response.json(catalog),
+    )
+    const service = createWallPictures({ directory, fetch, now: () => currentTime })
+    expect(await service.get('landscape')).toBeUndefined()
+    expect(readdirSync(directory)).toEqual([])
+  })
+
+  it('waits five minutes before trying a failed fetch again', async () => {
+    const service = createService()
+    museumDown = true
+    await service.get('landscape')
+    museumDown = false
+    currentTime += 5 * 60 * 1000 - 1
+    expect(await service.get('landscape')).toBeUndefined()
+    expect(fakeFetch).toHaveBeenCalledTimes(1)
+    currentTime += 1
+    expect(await service.get('landscape')).toMatchObject({ stale: false })
+    expect(fakeFetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('keeps serving from memory when the directory cannot be written', async () => {
+    const blocked = join(directory, 'blocked')
+    writeFileSync(blocked, 'a file where the directory should be')
+    const onError = vi.fn()
+    const service = createService({ directory: blocked, onError })
+    expect(await service.get('landscape')).toMatchObject({ stale: false })
+    expect(await service.get('landscape')).toMatchObject({ stale: false })
+    expect(fakeFetch).toHaveBeenCalledTimes(2)
+    expect(onError).toHaveBeenCalledOnce()
+  })
+
+  it('works only in memory without a directory', async () => {
+    const service = createWallPictures({ fetch: fakeFetch, now: () => currentTime })
+    const first = await service.get('landscape')
+    currentTime += 7 * DAY
+    museumDown = true
+    expect(await service.get('landscape')).toEqual({ body: first?.body, stale: true })
+  })
+
+  it('ignores a leftover temporary file', async () => {
+    const week = weekIndexOf(currentTime)
+    writeFileSync(join(directory, `${fileName(week)}.tmp`), Buffer.from([0xff, 0xd8]))
+    museumDown = true
+    expect(await createService().get('landscape')).toBeUndefined()
+  })
+})

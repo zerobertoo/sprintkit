@@ -7,18 +7,17 @@ import {
   Vector3,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { wallFramesFor } from '../../../../lib/table-pov/wall-frames.ts'
 import { merged, type Point, painted, placed, rod, turned } from './geometry-parts.ts'
-import { boardTexture, posterTexture } from './textures.ts'
+import { boardTexture, wallPictureTexture } from './textures.ts'
 import { WallClock } from './wall-clock.tsx'
 
 const BRASS = '#c49a3f'
 const BOARD_Z = -0.9
-const PRINT_HEIGHT = 1.9
+const PICTURE_HEIGHT = 1.9
 const CLOCK_HEIGHT = 2.45
 const clockDepthOf = (rz: number) => rz + 0.1
 const doorDepthOf = (rz: number) => rz + 1.1
-const WARM = { sky: '#f2d9b8', hill: '#2f6f5e', sun: '#e2784a' } as const
-const COOL = { sky: '#b9d8e8', hill: '#4f6a93', sun: '#f6d86b' } as const
 
 export interface DecorProps {
   rx: number
@@ -32,21 +31,6 @@ export interface DecorProps {
 function box(size: Point, position: Point, color: string, radius = 0.012): BufferGeometry {
   const rounded = new RoundedBoxGeometry(...size, 3, Math.min(radius, Math.min(...size) / 2.1))
   return painted(rounded, color, placed(position))
-}
-
-/** Framed prints, each facing into the room: `yaw` turns it away from the wall it hangs on. */
-function printsOf({ rz, wall, halfWidth }: DecorProps) {
-  const right = { x: halfWidth, yaw: -Math.PI / 2 }
-  const left = { x: -halfWidth, yaw: Math.PI / 2 }
-  const back = { z: -wall, yaw: Math.PI }
-  return [
-    { ...right, z: -1.55, ...WARM },
-    { ...right, z: -0.25, ...COOL },
-    { ...left, z: rz, ...COOL },
-    { ...left, z: rz + 1, ...WARM },
-    { ...back, x: -halfWidth * 0.5, ...WARM },
-    { ...back, x: halfWidth * 0.5, ...COOL },
-  ]
 }
 
 function skirtingParts({ wall, halfWidth, dark }: DecorProps): BufferGeometry[] {
@@ -120,12 +104,12 @@ function frameParts(props: DecorProps): BufferGeometry[] {
   const wood = dark ? '#6b4a32' : '#80583a'
   return [
     box([0.05, 1.52, 2.52], [-halfWidth + 0.03, 1.85, BOARD_Z], wood),
-    ...printsOf(props).map(({ x, z, yaw }) =>
+    ...wallFramesFor(props).map(({ x, z, yaw, width, height }) =>
       painted(
-        new RoundedBoxGeometry(0.86, 1.06, 0.04, 3, 0.012),
+        new RoundedBoxGeometry(width + 0.1, height + 0.1, 0.04, 3, 0.012),
         wood,
         turned(
-          [x + Math.sin(yaw) * 0.025, PRINT_HEIGHT, z + Math.cos(yaw) * 0.025],
+          [x + Math.sin(yaw) * 0.025, PICTURE_HEIGHT, z + Math.cos(yaw) * 0.025],
           new Vector3(0, 1, 0),
           yaw,
         ),
@@ -282,14 +266,14 @@ export function Decor(props: DecorProps) {
         <planeGeometry args={[2.4, 1.4]} />
         <meshStandardMaterial map={boardTexture()} roughness={0.6} />
       </mesh>
-      {printsOf(props).map(({ x, z, yaw, sky, hill, sun }) => (
+      {wallFramesFor(props).map(({ slot, x, z, yaw, width, height }) => (
         <mesh
-          key={`${x}:${z}`}
-          position={[x + Math.sin(yaw) * 0.05, PRINT_HEIGHT, z + Math.cos(yaw) * 0.05]}
+          key={slot}
+          position={[x + Math.sin(yaw) * 0.05, PICTURE_HEIGHT, z + Math.cos(yaw) * 0.05]}
           rotation={[0, yaw, 0]}
         >
-          <planeGeometry args={[0.76, 0.96]} />
-          <meshStandardMaterial map={posterTexture(sky, hill, sun)} roughness={0.6} />
+          <planeGeometry args={[width, height]} />
+          <meshStandardMaterial map={wallPictureTexture(slot)} roughness={0.6} />
         </mesh>
       ))}
       <WallClock position={[halfWidth, CLOCK_HEIGHT, clockDepthOf(rz)]} dark={dark} />
