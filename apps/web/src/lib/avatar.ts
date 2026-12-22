@@ -49,6 +49,13 @@ export const avatarFaceUriOf = cached((seed) => {
   const { eyesColor, mouthColor } = avatarOf(seed).toJson().extra
   return createAvatar(thumbs, {
     seed,
+    // Thumbs shifts and tilts the face per seed, which would slide it under glasses and hats.
+    faceOffsetX: [0],
+    faceOffsetY: [0],
+    faceRotation: [0],
+    shapeOffsetX: [0],
+    shapeOffsetY: [0],
+    shapeRotation: [0],
     backgroundColor: ['transparent'],
     shapeColor: ['transparent'],
     eyesColor: [String(eyesColor).replace('#', '')],

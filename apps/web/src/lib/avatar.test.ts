@@ -47,4 +47,11 @@ describe('avatarFaceUriOf', () => {
       expect(face).not.toContain(bodyColor)
     }
   })
+
+  it('keeps the face centred, so accessories in the 3D table fit over it', () => {
+    for (const seed of SEEDS) {
+      const face = decodeURIComponent(avatarFaceUriOf(seed))
+      expect(face).not.toContain('rotate(')
+    }
+  })
 })
