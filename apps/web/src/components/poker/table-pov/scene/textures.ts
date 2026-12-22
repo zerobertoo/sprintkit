@@ -1,0 +1,112 @@
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three'
+
+const cache = new Map<string, CanvasTexture>()
+
+// A fixed sequence, so the grain looks the same on every visit.
+function sequence(seed: number): () => number {
+  let state = seed
+  return () => {
+    state = (state * 16807) % 2147483647
+    return state / 2147483647
+  }
+}
+
+function canvasTexture(
+  key: string,
+  width: number,
+  height: number,
+  paint: (context: CanvasRenderingContext2D) => void,
+): CanvasTexture {
+  const cached = cache.get(key)
+  if (cached) return cached
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (context) paint(context)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.anisotropy = 8
+  cache.set(key, texture)
+  return texture
+}
+
+export function feltTexture(color: string, brand: string, dark: boolean): CanvasTexture {
+  // Cream ink disappears into the light theme's pale felt.
+  const ink = dark ? '245,238,215' : '35,66,50'
+  return canvasTexture(`felt:${color}`, 1024, 1024, (context) => {
+    const random = sequence(7)
+    context.fillStyle = color
+    context.fillRect(0, 0, 1024, 1024)
+    for (let speck = 0; speck < 50000; speck += 1) {
+      context.fillStyle = random() > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)'
+      context.fillRect(random() * 1024, random() * 1024, 2, 2)
+    }
+    context.strokeStyle = `rgba(${ink},0.3)`
+    context.lineWidth = 5
+    context.beginPath()
+    context.arc(512, 512, 372, 0, Math.PI * 2)
+    context.stroke()
+    context.fillStyle = `rgba(${ink},0.2)`
+    context.font = '600 74px "DM Sans", sans-serif'
+    context.textAlign = 'center'
+    context.fillText(brand, 512, 536)
+  })
+}
+
+export function woodTexture(color: string, repeat: number, planks = 0): CanvasTexture {
+  const texture = canvasTexture(`wood:${color}:${repeat}:${planks}`, 512, 512, (context) => {
+    const random = sequence(11)
+    context.fillStyle = color
+    context.fillRect(0, 0, 512, 512)
+    context.strokeStyle = '#1c1008'
+    for (let streak = 0; streak < 150; streak += 1) {
+      const y = random() * 512
+      context.globalAlpha = 0.08 + random() * 0.2
+      context.lineWidth = 1 + random() * 3
+      context.beginPath()
+      context.moveTo(0, y)
+      context.bezierCurveTo(170, y + random() * 16 - 8, 340, y + random() * 16 - 8, 512, y)
+      context.stroke()
+    }
+    context.globalAlpha = 0.45
+    context.lineWidth = 3
+    for (let plank = 0; plank < planks; plank += 1) {
+      const y = (plank * 512) / planks
+      context.beginPath()
+      context.moveTo(0, y)
+      context.lineTo(512, y)
+      context.moveTo((plank * 197) % 512, y)
+      context.lineTo((plank * 197) % 512, y + 512 / planks)
+      context.stroke()
+    }
+  })
+  texture.wrapS = RepeatWrapping
+  texture.wrapT = RepeatWrapping
+  texture.repeat.set(repeat, repeat)
+  return texture
+}
+
+// The city outside: day in the light theme, night in the dark one.
+export function skyTexture(dark: boolean): CanvasTexture {
+  return canvasTexture(`sky:${dark}`, 512, 384, (context) => {
+    const gradient = context.createLinearGradient(0, 0, 0, 384)
+    gradient.addColorStop(0, dark ? '#0d1630' : '#8fc6ea')
+    gradient.addColorStop(1, dark ? '#2a3358' : '#e8f3f6')
+    context.fillStyle = gradient
+    context.fillRect(0, 0, 512, 384)
+    for (let tower = 0; tower < 12; tower += 1) {
+      const x = tower * 44
+      const height = 90 + ((tower * 73) % 150)
+      context.fillStyle = dark ? '#151b2e' : '#8aa0b4'
+      context.fillRect(x, 384 - height, 40, height)
+      for (let row = 0; row < height - 20; row += 22) {
+        for (let column = 0; column < 2; column += 1) {
+          if ((tower * 7 + row + column * 5) % 3 === 0) continue
+          context.fillStyle = dark ? '#ffd98a' : '#dbe8f0'
+          context.fillRect(x + 8 + column * 16, 384 - height + 12 + row, 8, 10)
+        }
+      }
+    }
+  })
+}
