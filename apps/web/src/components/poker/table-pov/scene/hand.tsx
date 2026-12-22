@@ -1,29 +1,22 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
-import {
-  Euler,
-  type Group,
-  MathUtils,
-  Matrix4,
-  type PerspectiveCamera,
-  Quaternion,
-  Vector3,
-} from 'three'
+import { Euler, type Group, MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import { type Look, povFov, povPose } from '../../../../lib/table-pov/camera.ts'
 import { MAX_ANIMATION_STEP_SECONDS } from '../../../../lib/table-pov/frame-policy.ts'
 import {
   HAND_CARD_ASPECT,
   type HandLayout,
+  handLift,
+  OFF_STAGE,
   stagePointToCameraSpace,
 } from '../../../../lib/table-pov/hand-layout.ts'
+import { projectToStage } from '../../../../lib/table-pov/project-to-stage.ts'
 import type { CardTextures } from '../../table3d/use-card-textures.ts'
 import { viewerHandGeometry } from './character-geometry.ts'
 import type { MotionFlag } from './frame-driver.tsx'
 
 // Near enough to clear the table rail.
 const HAND_DISTANCE = 0.6
-const LIFT_PX = { raised: 18, selected: 28 } as const
-const LOWERED_SHARE = 0.5
 const DAMPING = 14
 const SETTLED = 0.3
 const HAND_GEOMETRY_WIDTH = 0.13
@@ -104,9 +97,13 @@ export function Hand({
       const card = cards[index]
       const mesh = meshes.current[index]
       if (card === undefined || !mesh) return
-      let target = card === selected ? LIFT_PX.selected : 0
-      if (index === raised && enabled) target += LIFT_PX.raised
-      if (lowered) target = -layout.cardWidthPx * HAND_CARD_ASPECT * LOWERED_SHARE
+      const target = handLift({
+        rows: layout.rows,
+        cardWidthPx: layout.cardWidthPx,
+        chosen: card === selected,
+        raised: index === raised && enabled,
+        lowered,
+      })
       const lift = calm
         ? target
         : MathUtils.damp(
@@ -122,10 +119,15 @@ export function Hand({
 
       const button = buttons.get(card)
       if (!button) return
-      const screen = mesh.getWorldPosition(projected.current).project(camera as PerspectiveCamera)
-      const x = ((screen.x + 1) / 2) * size.width
-      const y = ((1 - screen.y) / 2) * size.height
-      button.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${spot.rotation}rad)`
+      const { x, y, behind } = projectToStage(
+        mesh.getWorldPosition(projected.current),
+        camera,
+        size,
+      )
+      // Behind the head the projection is mirrored; the button leaves the stage but keeps the focus.
+      button.style.transform = behind
+        ? OFF_STAGE
+        : `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${spot.rotation}rad)`
     })
     if (moving) {
       motion.moving = true

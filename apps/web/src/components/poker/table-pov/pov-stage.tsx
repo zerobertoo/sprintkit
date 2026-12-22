@@ -35,6 +35,7 @@ import {
   RECENTRE_KEY,
 } from '../../../lib/table-pov/camera.ts'
 import { FRAME_RATE, frameRateFor } from '../../../lib/table-pov/frame-policy.ts'
+import { disposeGpuCaches } from '../../../lib/table-pov/gpu-cache.ts'
 import { HAND_CARD_ASPECT, handLayout } from '../../../lib/table-pov/hand-layout.ts'
 import { type PovSeat, povSeats } from '../../../lib/table-pov/seating.ts'
 import { isAiming } from '../../../lib/throws/aiming.ts'
@@ -133,6 +134,7 @@ export default function PovStage({
   const feltTarget = useRef<HTMLDivElement>(null)
   const aimContext = { aiming, viewerId: view.viewerId, copy: copy.throws, onThrow: throwAt }
   const layout = handLayout(view.cards.length, { width: stageWidth, height })
+  const handClearancePx = layout.cardWidthPx * HAND_CARD_ASPECT * 1.2 + 28
   let notice: string | null = null
   if (!open) notice = copy.deck.closed
   else if (!cardsEnabled) notice = turnHintOf(view, copy)
@@ -147,11 +149,13 @@ export default function PovStage({
     return () => observer.disconnect()
   }, [])
   const stage = useRef<HTMLElement>(null)
+  // The next stage builds its own renderer, which would otherwise keep this one alive.
+  useEffect(() => disposeGpuCaches, [])
   // A slow device gets a lighter scene before it loses the stage.
   const [reduced, setReduced] = useState(false)
   const [motion] = useState<MotionFlag>(() => ({ moving: false }))
   const idle = !calm && !reduced && count <= MAX_AMBIENT_SEATS
-  const frameRate = frameRateFor({ moving: false, idle, calm, tabVisible })
+  const frameRate = frameRateFor({ idle, calm, tabVisible })
   const dragFrom = useRef<{ x: number; y: number } | null>(null)
   // The attribute lets the browser test read the turn of the head without comparing pixels only.
   const [controls] = useState(() =>
@@ -224,7 +228,7 @@ export default function PovStage({
           {
             height,
             '--stage-height': `${height}px`,
-            '--hand-clearance': `${layout.cardWidthPx * HAND_CARD_ASPECT * 1.2 + 28}px`,
+            '--hand-clearance': `${handClearancePx}px`,
             // The aim bar floats above this.
             '--deck-height': 'var(--hand-clearance)',
             // Between the viewer chip and the facilitator's controls, which sit at the same height.
@@ -261,6 +265,7 @@ export default function PovStage({
             {colleagues.map((participant, index) => (
               <Character
                 key={participant.id}
+                participantId={participant.id}
                 // Seat 0 is the viewer's own, which the camera occupies.
                 seat={seats[index + 1] as PovSeat}
                 seed={participant.avatarSeed}
@@ -297,7 +302,7 @@ export default function PovStage({
               />
             )}
             <DrawCallProbe stage={stage} />
-            <FeltProjector count={count} target={feltTarget} />
+            <FeltProjector count={count} target={feltTarget} bottomInset={handClearancePx} />
             <TagProjector
               seats={colleagues.map(({ id }, index) => ({ id, seat: seats[index + 1] as PovSeat }))}
               elements={tagElements}
@@ -307,7 +312,7 @@ export default function PovStage({
         <div
           ref={feltTarget}
           data-throw-table
-          className="pointer-events-none absolute top-0 left-0 isolate z-0 rounded-full"
+          className="pointer-events-none absolute top-0 left-0 isolate z-0 rounded-[50%]"
         >
           {isAiming(aiming) && (
             <AimTargetOverlay

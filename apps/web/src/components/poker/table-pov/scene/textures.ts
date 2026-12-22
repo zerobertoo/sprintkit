@@ -1,7 +1,11 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three'
 import { avatarFaceUriOf } from '../../../../lib/avatar.ts'
+import { createGpuCache } from '../../../../lib/table-pov/gpu-cache.ts'
+import { paintWhenFontReady } from '../../../../lib/table-pov/paint-when-font-ready.ts'
 
-const cache = new Map<string, CanvasTexture>()
+const cache = createGpuCache<CanvasTexture>()
+
+const BRAND_FONT = '600 74px "DM Sans", sans-serif'
 
 // A fixed sequence, so the grain looks the same on every visit.
 function sequence(seed: number): () => number {
@@ -18,40 +22,51 @@ function canvasTexture(
   height: number,
   paint: (context: CanvasRenderingContext2D) => void,
 ): CanvasTexture {
-  const cached = cache.get(key)
-  if (cached) return cached
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const context = canvas.getContext('2d')
-  if (context) paint(context)
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  texture.anisotropy = 8
-  cache.set(key, texture)
-  return texture
+  return cache.get(key, () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext('2d')
+    if (context) paint(context)
+    const texture = new CanvasTexture(canvas)
+    texture.colorSpace = SRGBColorSpace
+    texture.anisotropy = 8
+    return texture
+  })
 }
 
-export function feltTexture(color: string, brand: string, dark: boolean): CanvasTexture {
+export function feltTexture(
+  color: string,
+  brand: string,
+  dark: boolean,
+  onRepainted: () => void,
+): CanvasTexture {
   // Cream ink disappears into the light theme's pale felt.
   const ink = dark ? '245,238,215' : '35,66,50'
   return canvasTexture(`felt:${color}`, 1024, 1024, (context) => {
-    const random = sequence(7)
-    context.fillStyle = color
-    context.fillRect(0, 0, 1024, 1024)
-    for (let speck = 0; speck < 50000; speck += 1) {
-      context.fillStyle = random() > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)'
-      context.fillRect(random() * 1024, random() * 1024, 2, 2)
+    const paint = () => {
+      const random = sequence(7)
+      context.fillStyle = color
+      context.fillRect(0, 0, 1024, 1024)
+      for (let speck = 0; speck < 50000; speck += 1) {
+        context.fillStyle = random() > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)'
+        context.fillRect(random() * 1024, random() * 1024, 2, 2)
+      }
+      context.strokeStyle = `rgba(${ink},0.3)`
+      context.lineWidth = 5
+      context.beginPath()
+      context.arc(512, 512, 372, 0, Math.PI * 2)
+      context.stroke()
+      context.fillStyle = `rgba(${ink},0.2)`
+      context.font = BRAND_FONT
+      context.textAlign = 'center'
+      context.fillText(brand, 512, 536)
     }
-    context.strokeStyle = `rgba(${ink},0.3)`
-    context.lineWidth = 5
-    context.beginPath()
-    context.arc(512, 512, 372, 0, Math.PI * 2)
-    context.stroke()
-    context.fillStyle = `rgba(${ink},0.2)`
-    context.font = '600 74px "DM Sans", sans-serif'
-    context.textAlign = 'center'
-    context.fillText(brand, 512, 536)
+    paintWhenFontReady(document.fonts, BRAND_FONT, paint, () => {
+      const texture = cache.peek(`felt:${color}`)
+      if (texture) texture.needsUpdate = true
+      onRepainted()
+    })
   })
 }
 
@@ -109,7 +124,7 @@ export function faceTexture(seed: string, onPainted: () => void): CanvasTexture 
     image.onload = () => {
       // The face sits in the middle of the avatar; the margin around it is cut away.
       context.drawImage(image, -96, -96, 448, 448)
-      const texture = cache.get(`face:${seed}`)
+      const texture = cache.peek(`face:${seed}`)
       if (texture) texture.needsUpdate = true
       onPainted()
     }

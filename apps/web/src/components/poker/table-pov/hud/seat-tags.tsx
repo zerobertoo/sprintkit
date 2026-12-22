@@ -9,6 +9,7 @@ import {
   type SeatAim,
   seatActionsOf,
 } from '../../../../lib/seat-actions.ts'
+import { SEAT_STATUS_TEXT, seatStatusOf } from '../../../../lib/seat-status.ts'
 import { Avatar } from '../../../ui/avatar.tsx'
 import { AimTargetOverlay } from '../../aim-target-overlay.tsx'
 import { ReactionBubbles } from '../../reaction-bubbles.tsx'
@@ -49,11 +50,7 @@ export function SeatTags({ view, colleagues, votes, actions, register, aimOf }: 
           actions,
         )
         const voted = participant.hasVoted && inTurn
-        let status: string = voted ? copy.seat.voted : copy.seat.thinking
-        if (!inTurn) {
-          status = participant.groupId === null ? copy.groups.observer : copy.groups.notInTurn
-        }
-        if (!participant.connected) status = copy.seat.disconnected
+        const status = SEAT_STATUS_TEXT[seatStatusOf(participant, inTurn)](copy)
         const avatar = (
           <Avatar seed={participant.avatarSeed} size="medium" dimmed={!participant.connected} />
         )
@@ -64,13 +61,26 @@ export function SeatTags({ view, colleagues, votes, actions, register, aimOf }: 
         const aim = aimOf(participant)
 
         return (
+          // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard opens the menu on its button; this only widens the pointer target
           <li
             key={participant.id}
+            // The press outside the avatar already closed an open menu; opening it again would undo that.
+            onPointerDown={(event) => {
+              const trigger = event.currentTarget.querySelector('button[aria-expanded]')
+              event.currentTarget.dataset.menuWasOpen = trigger?.ariaExpanded ?? ''
+            }}
+            onClick={(event) => {
+              const target = event.target as Element
+              // The menu is portaled out of the tag, yet its clicks still arrive here.
+              if (!event.currentTarget.contains(target) || target.closest('button')) return
+              if (event.currentTarget.dataset.menuWasOpen === 'true') return
+              event.currentTarget.querySelector<HTMLButtonElement>('button[aria-expanded]')?.click()
+            }}
             ref={(element) => register(participant.id, element)}
             data-seat-tag
             // Without a menu to focus, the tag itself takes the focus that reveals its details.
             tabIndex={details && !hasMenu ? 0 : undefined}
-            className="group/tag pointer-events-auto absolute top-0 left-0 flex cursor-default items-center gap-1.5 rounded-full border border-border bg-surface pr-2 text-foreground shadow-small-card focus-within:z-20 hover:z-20 focus:z-20 has-[[data-reaction-bubble]]:z-10"
+            className={`group/tag pointer-events-auto absolute top-0 left-0 flex ${hasMenu ? 'cursor-pointer' : 'cursor-default'} items-center gap-1.5 rounded-full border border-border bg-surface pr-2 text-foreground shadow-small-card focus-within:z-20 hover:z-20 focus:z-20 has-[[data-reaction-bubble]]:z-10`}
             style={{ width: TAG_SIZE.width, height: TAG_SIZE.height }}
           >
             {aim && <AimTargetOverlay {...aim} />}

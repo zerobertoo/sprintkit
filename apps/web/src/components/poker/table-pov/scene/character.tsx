@@ -11,6 +11,7 @@ import {
 import { avatarLookOf } from '../../../../lib/avatar.ts'
 import { TABLE_HEIGHT } from '../../../../lib/table-pov/camera.ts'
 import { MAX_ANIMATION_STEP_SECONDS } from '../../../../lib/table-pov/frame-policy.ts'
+import { createGpuCache } from '../../../../lib/table-pov/gpu-cache.ts'
 import type { PovSeat } from '../../../../lib/table-pov/seating.ts'
 import {
   bodyGeometry,
@@ -37,17 +38,17 @@ const away = new MeshStandardMaterial({
   side: DoubleSide,
 })
 
-const geometries = new Map<string, BufferGeometry>()
+const geometries = createGpuCache<BufferGeometry>()
+geometries.get('face', () => faceGeometry)
+geometries.get('held-cards', () => heldCardsGeometry)
+const materials = createGpuCache<MeshStandardMaterial>()
+materials.get('present', () => present)
+materials.get('away', () => away)
 
-function cachedGeometry(key: string, build: () => BufferGeometry): BufferGeometry {
-  const known = geometries.get(key)
-  if (known) return known
-  const geometry = build()
-  geometries.set(key, geometry)
-  return geometry
-}
+export const characterName = (participantId: string) => `character:${participantId}`
 
 export interface CharacterProps {
+  participantId: string
   seat: PovSeat
   seed: string
   connected: boolean
@@ -59,6 +60,7 @@ export interface CharacterProps {
 }
 
 export function Character({
+  participantId,
   seat,
   seed,
   connected,
@@ -75,10 +77,10 @@ export function Character({
   const { bodyColor, inkColor, accessory } = avatarLookOf(seed)
   const phase = seat.angle * 3
   const material = connected ? present : away
-  const body = cachedGeometry(`body:${bodyColor}:${thinking}:${dark}`, () =>
+  const body = geometries.get(`body:${bodyColor}:${thinking}:${dark}`, () =>
     bodyGeometry(bodyColor, thinking, dark),
   )
-  const headShape = cachedGeometry(`head:${bodyColor}:${accessory}`, () =>
+  const headShape = geometries.get(`head:${bodyColor}:${accessory}`, () =>
     headGeometry(bodyColor, accessory),
   )
 
@@ -124,7 +126,12 @@ export function Character({
   })
 
   return (
-    <group ref={root} position={initialSeat.body} rotation={[0, initialSeat.facing, 0]}>
+    <group
+      ref={root}
+      name={characterName(participantId)}
+      position={initialSeat.body}
+      rotation={[0, initialSeat.facing, 0]}
+    >
       <mesh geometry={body} material={material} castShadow />
       <group ref={head} position={[0, HEAD_HEIGHT, -0.06]}>
         <mesh geometry={headShape} material={material} castShadow />

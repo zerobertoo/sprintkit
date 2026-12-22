@@ -1,5 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useState } from 'react'
+import { displayFrameMs } from '../../../../lib/table-pov/display-rate.ts'
 import {
   createPovBudget,
   FRAME_RATE,
@@ -25,21 +26,10 @@ export function FrameDriver({
   onReduce: () => void
 }) {
   const invalidate = useThree((state) => state.invalidate)
-  const canvas = useThree((state) => state.gl.domElement)
-  const [budget] = useState(createPovBudget)
+  const [budget] = useState(() => createPovBudget(displayFrameMs))
 
-  // The tags are placed frame by frame, so anything that changes the page around them needs one.
+  // The tags are placed frame by frame, so a new rate or a new view needs one.
   useEffect(() => invalidate())
-  useEffect(() => {
-    const stage = canvas.closest('[data-pov-stage]')
-    const refresh = () => requestAnimationFrame(() => invalidate())
-    stage?.addEventListener('click', refresh)
-    stage?.addEventListener('keyup', refresh)
-    return () => {
-      stage?.removeEventListener('click', refresh)
-      stage?.removeEventListener('keyup', refresh)
-    }
-  }, [canvas, invalidate])
 
   useEffect(() => {
     if (rate !== FRAME_RATE.idle) return

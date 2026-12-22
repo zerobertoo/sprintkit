@@ -83,12 +83,13 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
           {counting && <CountdownOverlay countdown={countdown} />}
         </div>
         {/* Reserved even while empty, so the reveal moves nothing. */}
-        <div data-hud-summary className="pointer-events-none! flex h-11 items-center gap-3">
+        <div
+          data-hud-summary
+          data-hud-block
+          className="pointer-events-none! flex h-11 w-[20rem] items-center justify-center gap-3"
+        >
           {revealed && revealedView && deckIsNumeric(view.cards) && (
-            <div
-              data-hud-block
-              className="flex h-11 items-center gap-4 rounded-md border border-border bg-surface px-3 [&_.w-16]:w-auto [&_.text-3xl]:text-xl"
-            >
+            <div className="flex h-11 items-center gap-4 rounded-md border border-border bg-surface px-3 [&_.w-16]:w-auto [&_.text-3xl]:text-xl">
               <Stat label={copy.results.average} value={revealedView.results.average} />
               <Stat label={copy.results.median} value={revealedView.results.median} />
             </div>

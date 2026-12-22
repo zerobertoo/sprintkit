@@ -56,10 +56,10 @@ function isFree(
 ): boolean {
   const covered = blocked.some(
     (area) =>
-      spot.x < area.x + area.width &&
-      spot.x + tag.width > area.x &&
-      spot.y < area.y + area.height &&
-      spot.y + tag.height > area.y,
+      spot.x < area.x + area.width + margin &&
+      spot.x + tag.width > area.x - margin &&
+      spot.y < area.y + area.height + margin &&
+      spot.y + tag.height > area.y - margin,
   )
   if (covered) return false
   return !taken.some(

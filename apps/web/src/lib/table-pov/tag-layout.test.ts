@@ -22,14 +22,6 @@ function overlaps(boxes: { x: number; y: number }[]): boolean {
 }
 
 describe('layoutTags', () => {
-  it('keeps who is on top while two heads cross', () => {
-    const before = layoutTags([anchor('a', 400, 300), anchor('b', 402, 298)], stage, tag)
-    const after = layoutTags([anchor('a', 400, 298), anchor('b', 402, 300)], stage, tag, before)
-    for (const id of ['a', 'b']) {
-      expect(Math.abs((after.get(id)?.y ?? 0) - (before.get(id)?.y ?? 0))).toBeLessThanOrEqual(4)
-    }
-  })
-
   it('goes back above its head once there is clearly room', () => {
     const crowded = layoutTags([anchor('a', 400, 300), anchor('b', 400, 300)], stage, tag)
     const apart = [anchor('a', 400, 300), anchor('b', 650, 300)]
@@ -66,10 +58,11 @@ describe('layoutTags', () => {
     expect(second.get('b')?.shift).toEqual(first.get('b')?.shift)
   })
 
-  it('goes back above its head once there is room', () => {
-    const crowded = layoutTags([anchor('a', 400, 300), anchor('b', 400, 300)], stage, tag)
-    const apart = layoutTags([anchor('a', 200, 300), anchor('b', 600, 300)], stage, tag, crowded)
-    expect(apart.get('b')?.shift).toEqual({ x: 0, y: 0 })
+  it('keeps who is on top while two heads cross', () => {
+    const first = layoutTags([anchor('a', 400, 300), anchor('b', 402, 298)], stage, tag)
+    const second = layoutTags([anchor('a', 400, 298), anchor('b', 402, 300)], stage, tag, first)
+    expect(second.get('a')?.shift).toEqual(first.get('a')?.shift)
+    expect(second.get('b')?.shift).toEqual(first.get('b')?.shift)
   })
 
   it('keeps a crowd on the stage without overlaps', () => {
@@ -86,6 +79,15 @@ describe('layoutTags', () => {
 })
 
 describe('layoutTags around the HUD', () => {
+  it('does not go home while its head only just cleared a blocked area', () => {
+    const block = { x: 300, y: 0, width: 200, height: 160 }
+    const covered = layoutTags([anchor('a', 400, 100)], stage, tag, undefined, [block])
+    const justClear = layoutTags([anchor('a', 565, 100)], stage, tag, covered, [block])
+    expect(justClear.get('a')?.shift).not.toEqual({ x: 0, y: 0 })
+    const clear = layoutTags([anchor('a', 620, 100)], stage, tag, justClear, [block])
+    expect(clear.get('a')?.shift).toEqual({ x: 0, y: 0 })
+  })
+
   it('moves a tag off a blocked area', () => {
     const stage = { width: 800, height: 600 }
     const tag = { width: 100, height: 40 }

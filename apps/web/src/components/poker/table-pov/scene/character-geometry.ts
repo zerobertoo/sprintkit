@@ -17,6 +17,7 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { AVATAR_ACCESSORY, type AvatarAccessory } from '../../../../lib/avatar.ts'
 import { TABLE_HEIGHT } from '../../../../lib/table-pov/camera.ts'
+import { createGpuCache } from '../../../../lib/table-pov/gpu-cache.ts'
 
 export const HEAD_HEIGHT = 1.28
 
@@ -101,19 +102,17 @@ function handParts(position: Point, side: number, color: string): BufferGeometry
   return [palm, thumb, ...fingers].map((part) => part.applyMatrix4(hand))
 }
 
-const viewerHands = new Map<string, BufferGeometry>()
+const viewerHands = createGpuCache<BufferGeometry>()
 
 /** One of the viewer's own hands with its forearm, centred on the palm, fingers toward +z. */
 export function viewerHandGeometry(bodyColor: string, side: number): BufferGeometry {
   const key = `${bodyColor}:${side}`
-  const known = viewerHands.get(key)
-  if (known) return known
-  const geometry = merged([
-    ...handParts([0, 0, 0], side, bodyColor),
-    limb([0, 0, -0.04], [side * 0.14, -0.02, -0.4], 0.05, bodyColor),
-  ])
-  viewerHands.set(key, geometry)
-  return geometry
+  return viewerHands.get(key, () =>
+    merged([
+      ...handParts([0, 0, 0], side, bodyColor),
+      limb([0, 0, -0.04], [side * 0.14, -0.02, -0.4], 0.05, bodyColor),
+    ]),
+  )
 }
 
 const TORSO_PROFILE = [

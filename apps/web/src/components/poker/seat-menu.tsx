@@ -44,19 +44,30 @@ export function SeatMenu({
     triggerRef.current?.focus()
   }, [])
 
-  // Measured after render so the panel is clamped inside the screen whatever column the seat is in.
+  // Measured after render so the panel is clamped inside the screen whatever column the seat is in,
+  // and again every frame because a seat in the first-person view moves under the open menu.
   useLayoutEffect(() => {
-    if (!open || !triggerRef.current || !panelRef.current) return
-    const trigger = triggerRef.current.getBoundingClientRect()
-    const panel = panelRef.current.getBoundingClientRect()
-    const maxLeft = window.innerWidth - panel.width - VIEWPORT_MARGIN
-    const left = Math.max(
-      VIEWPORT_MARGIN,
-      Math.min(trigger.left + trigger.width / 2 - panel.width / 2, maxLeft),
-    )
-    const below = trigger.bottom + TRIGGER_GAP
-    const fitsBelow = below + panel.height <= window.innerHeight - VIEWPORT_MARGIN
-    setPosition({ top: fitsBelow ? below : trigger.top - TRIGGER_GAP - panel.height, left })
+    if (!open) return
+    let frame = 0
+    function place() {
+      frame = requestAnimationFrame(place)
+      if (!triggerRef.current || !panelRef.current) return
+      const trigger = triggerRef.current.getBoundingClientRect()
+      const panel = panelRef.current.getBoundingClientRect()
+      const maxLeft = window.innerWidth - panel.width - VIEWPORT_MARGIN
+      const left = Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(trigger.left + trigger.width / 2 - panel.width / 2, maxLeft),
+      )
+      const below = trigger.bottom + TRIGGER_GAP
+      const fitsBelow = below + panel.height <= window.innerHeight - VIEWPORT_MARGIN
+      const top = fitsBelow ? below : trigger.top - TRIGGER_GAP - panel.height
+      setPosition((current) =>
+        current.top === top && current.left === left ? current : { top, left },
+      )
+    }
+    place()
+    return () => cancelAnimationFrame(frame)
   }, [open, step])
 
   useEffect(() => {

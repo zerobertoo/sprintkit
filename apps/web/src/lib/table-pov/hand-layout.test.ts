@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { handLayout, stagePointToCameraSpace } from './hand-layout.ts'
+import { handLayout, handLift, stagePointToCameraSpace } from './hand-layout.ts'
 
 const wide = { width: 1872, height: 940 }
 const narrow = { width: 800, height: 840 }
@@ -43,5 +43,27 @@ describe('stagePointToCameraSpace', () => {
   it('reaches the top edge of the view at the top of the stage', () => {
     const [, y] = stagePointToCameraSpace(936, 0, wide, 60, 1)
     expect(y).toBeCloseTo(Math.tan(Math.PI / 6))
+  })
+})
+
+describe('handLift', () => {
+  it('leaves 44 px of an upper card to click when the card below is chosen and hovered', () => {
+    for (const count of [16, 17, 20]) {
+      const { cards, cardWidthPx, rows } = handLayout(count, narrow)
+      expect(rows).toBe(2)
+      const lift = handLift({ rows, cardWidthPx, chosen: true, raised: true, lowered: false })
+      const perRow = Math.ceil(count / rows)
+      for (const upper of cards.slice(0, perRow)) {
+        const below = cards
+          .slice(perRow)
+          .filter((lower) => Math.abs(lower.x - upper.x) < cardWidthPx)
+        for (const lower of below) expect(lower.y - lift - upper.y).toBeGreaterThanOrEqual(44)
+      }
+    }
+  })
+
+  it('drops a locked hand below its place', () => {
+    const still = { rows: 1 as const, cardWidthPx: 80, chosen: true, raised: true }
+    expect(handLift({ ...still, lowered: true })).toBeLessThan(0)
   })
 })

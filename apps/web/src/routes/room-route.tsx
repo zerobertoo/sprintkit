@@ -41,10 +41,18 @@ import { turnHintOf } from '../lib/mood-hint.ts'
 import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
 import { findExtremeCards } from '../lib/round.ts'
 import { nobodyVotedInTurn } from '../lib/table-mood.ts'
+import { measureDisplayFrameMs } from '../lib/table-pov/display-rate.ts'
 import { type RoomStatus, useRoomStore } from '../stores/room-store.ts'
 import { useTable3dStore } from '../stores/table3d-store.ts'
 
-const PovStage = lazy(() => import('../components/poker/table-pov/pov-stage.tsx'))
+// The display is sampled while the chunk loads: with the scene drawing, a slow GPU would pass for a slow display.
+const PovStage = lazy(async () => {
+  const [stage] = await Promise.all([
+    import('../components/poker/table-pov/pov-stage.tsx'),
+    measureDisplayFrameMs(),
+  ])
+  return stage
+})
 
 type CopyState = 'idle' | 'copied' | 'failed'
 
