@@ -63,6 +63,11 @@ export function PovTable({
           <extrudeGeometry args={[rail, RAIL_EXTRUSION]} />
           <meshStandardMaterial map={wood} roughness={0.4} />
         </mesh>
+        {/* brass inlay between the felt and the rail */}
+        <mesh position={[0, 0, 0.004]} scale={[rx - 0.015, rz - 0.015, 1]}>
+          <ringGeometry args={[0.985, 1, 128]} />
+          <meshStandardMaterial color="#c49a3f" metalness={0.35} roughness={0.4} />
+        </mesh>
         {consensus && (
           // Just over the rail, and unlit, so it reads as light in both themes.
           <mesh position={[0, 0, 0.078]}>

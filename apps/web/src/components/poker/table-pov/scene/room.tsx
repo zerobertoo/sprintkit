@@ -10,6 +10,7 @@ import {
   Vector3,
 } from 'three'
 import { tableSizeFor } from '../../../../lib/table-pov/seating.ts'
+import { Decor } from './decor.tsx'
 import { skyTexture, woodTexture } from './textures.ts'
 
 const BOOK_COLORS = ['#8c3b3b', '#2f6f5e', '#c49a3f', '#4f6a93', '#e9e3d3']
@@ -142,7 +143,7 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow>
         <planeGeometry args={[2 * halfWidth, 2 * (rz + 3.2)]} />
         <meshStandardMaterial
-          map={woodTexture(dark ? '#3a2a1d' : '#b48d66', 5, 6)}
+          map={woodTexture(dark ? '#5a4330' : '#b48d66', 5, 6)}
           roughness={0.8}
         />
       </mesh>
@@ -153,16 +154,17 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
         receiveShadow
       >
         <circleGeometry args={[1, 64]} />
-        <meshStandardMaterial color={dark ? '#33252f' : '#a8605a'} roughness={1} />
+        <meshStandardMaterial color={dark ? '#5a3d48' : '#a8605a'} roughness={1} />
       </mesh>
       <mesh position={[0, 3.2, 0]}>
         <boxGeometry args={[2 * halfWidth, 6.4, 2 * (rz + 3.25)]} />
-        <meshStandardMaterial color={dark ? '#263a31' : '#dfe7d6'} roughness={1} side={BackSide} />
+        <meshStandardMaterial color={dark ? '#41604f' : '#dfe7d6'} roughness={1} side={BackSide} />
       </mesh>
       <mesh position={[0, 0.5, wall - 0.02]}>
         <planeGeometry args={[2 * halfWidth, 1]} />
-        <meshStandardMaterial color={dark ? '#3a281c' : '#9a7450'} roughness={0.7} />
+        <meshStandardMaterial color={dark ? '#5c4230' : '#9a7450'} roughness={0.7} />
       </mesh>
+      <Decor rx={rx} rz={rz} wall={wall} halfWidth={halfWidth} windowX={windowX} dark={dark} />
       <CityWindow position={[-windowX, 2.05, wall]} dark={dark} />
       <CityWindow position={[windowX, 2.05, wall]} dark={dark} />
       <group position={[0, 1.35, wall + 0.16]} scale={0.8}>
@@ -173,7 +175,7 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
       <group position={[0, 2.85, -rz * 0.15]}>
         <mesh>
           <coneGeometry args={[0.55, 0.34, 40, 1, true]} />
-          <meshStandardMaterial color="#2f6f5e" side={DoubleSide} />
+          <meshStandardMaterial color="#2f6f5e" emissive="#123a2c" side={DoubleSide} />
         </mesh>
         <mesh position={[0, -0.14, 0]}>
           <sphereGeometry args={[0.11, 24, 16]} />

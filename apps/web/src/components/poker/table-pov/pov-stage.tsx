@@ -73,8 +73,8 @@ export interface PovStageActions extends SeatActionHandlers {
 function Lights({ dark, shadows }: { dark: boolean; shadows: boolean }) {
   return (
     <>
-      <hemisphereLight args={['#fff4dc', dark ? '#1a140f' : '#8a7560', dark ? 1.1 : 1.8]} />
-      <directionalLight position={[2, 4, 4]} intensity={dark ? 0.5 : 0.8} />
+      <hemisphereLight args={['#fff4dc', dark ? '#6a5644' : '#8a7560', dark ? 1.7 : 1.8]} />
+      <directionalLight position={[2, 4, 4]} intensity={dark ? 0.9 : 0.8} />
       <spotLight
         position={[0, 2.7, 0]}
         angle={1.2}
