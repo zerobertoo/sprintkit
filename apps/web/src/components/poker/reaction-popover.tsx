@@ -91,15 +91,20 @@ export function ReactionPopover({
   const panelRef = useRef<HTMLDivElement>(null)
 
   // The deck strip scrolls and sits in its own stacking context, so the panel lives in the body, fixed above the trigger.
-  const [anchor, setAnchor] = useState<{ bottom: number; right: number }>({ bottom: 0, right: 0 })
+  const [anchor, setAnchor] = useState({ bottom: 0, right: 0, maxHeight: 0 })
 
   const measureAnchor = useCallback(() => {
     const rect = triggerRef.current?.getBoundingClientRect()
     if (!rect) return
     const bottom = window.innerHeight - rect.top + 8
-    const right = Math.max(8, window.innerWidth - rect.right)
+    // A trigger near the left edge must not push the panel off screen.
+    const room = window.innerWidth - (panelRef.current?.offsetWidth ?? 0) - 8
+    const right = Math.max(8, Math.min(window.innerWidth - rect.right, room))
+    const maxHeight = rect.top - 16
     setAnchor((current) =>
-      current.bottom === bottom && current.right === right ? current : { bottom, right },
+      current.bottom === bottom && current.right === right && current.maxHeight === maxHeight
+        ? current
+        : { bottom, right, maxHeight },
     )
   }, [])
 
@@ -194,7 +199,7 @@ export function ReactionPopover({
             aria-label={copy.reactions.open}
             onKeyDown={keepTabInside}
             style={anchor}
-            className="fixed z-50 w-64 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-surface p-3 shadow-card"
+            className="fixed z-50 w-64 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-border bg-surface p-3 shadow-card"
           >
             <p className="mb-1 text-xs font-medium text-muted-foreground">
               {copy.reactions.reactionsTitle}

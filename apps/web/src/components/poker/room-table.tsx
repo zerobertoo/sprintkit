@@ -13,20 +13,16 @@ import {
   useState,
 } from 'react'
 import { useAimThrow } from '../../hooks/use-aim-throw.ts'
-import { useArrivals } from '../../hooks/use-arrivals.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
-import { useMoodAnnouncement } from '../../hooks/use-mood-announcement.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
-import { useReactionBubbles } from '../../hooks/use-reaction-bubbles.ts'
-import { useSound } from '../../hooks/use-sound.ts'
 import { useTabVisible } from '../../hooks/use-tab-visible.ts'
+import { useTableAnnouncements } from '../../hooks/use-table-announcements.ts'
 import { useTable3d } from '../../hooks/use-table3d.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { isSoftwareRendering } from '../../lib/effects/render-capability.ts'
 import { groupBadgeOf } from '../../lib/group-palette.ts'
 import { isParticipantInTurn } from '../../lib/group-turn.ts'
-import { tableHintOf } from '../../lib/mood-hint.ts'
 import { type ExtremeCards, extremeKindOf } from '../../lib/round.ts'
 import { seatActionsOf } from '../../lib/seat-actions.ts'
 import { seatExitMotion } from '../../lib/seat-exit.ts'
@@ -39,8 +35,7 @@ import {
   tableFitsViewportHeight,
   WIDE_TABLE_MIN_WIDTH,
 } from '../../lib/seat-layout.ts'
-import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
-import { TABLE_MOOD, tableMoodOf } from '../../lib/table-mood.ts'
+import { TABLE_MOOD } from '../../lib/table-mood.ts'
 import { seatCardPositions } from '../../lib/table3d/seat-card-layout.ts'
 import { planTable3d } from '../../lib/table3d/table-plan.ts'
 import { canLandAt, isAiming } from '../../lib/throws/aiming.ts'
@@ -51,6 +46,7 @@ import { AimTargetOverlay } from './aim-target-overlay.tsx'
 import { FeltDust } from './felt-dust.tsx'
 import { PokerThrowLayer } from './poker-throw-layer.tsx'
 import { SEAT_PRESENTATION, Seat, type SeatPresentation } from './seat.tsx'
+import { TableAnnouncements } from './table-announcements.tsx'
 import { Table3dControlBar, Table3dFeltCenter, TableCenter } from './table-center.tsx'
 import { Table3dErrorBoundary } from './table3d/table3d-error-boundary.tsx'
 
@@ -170,11 +166,7 @@ export function RoomTable({
   const compact = viewerFirst.length >= COMPACT_SEATS_FROM
   const extremesVisible = revealed && !consensus ? extremes : null
   const copy = useCopy()
-  const arrivals = useArrivals(view.participants, view.viewerId)
-  const { play } = useSound()
-  useEffect(() => {
-    if (arrivals.size > 0) play(SOUND_CUE.arrival)
-  }, [arrivals, play])
+  const { arrivals, reactions, mood, moodHint, moodAnnouncement } = useTableAnnouncements(view)
   const seatedIds = useMemo(
     () => new Set(view.participants.map((participant) => participant.id)),
     [view.participants],
@@ -186,9 +178,6 @@ export function RoomTable({
     seatCount: viewerFirst.length,
     tabVisible,
   })
-  const mood = tableMoodOf(view)
-  const moodHint = tableHintOf(view, mood, copy)
-  const moodAnnouncement = useMoodAnnouncement(mood, moodHint, view.activeGroupId)
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const trippedEffects = useEffectsStore((state) => state.trippedEffects)
   const [softwareRendering] = useState(isSoftwareRendering)
@@ -219,7 +208,6 @@ export function RoomTable({
   }, [table3dLayoutFits, publishTable3dLayoutFits])
   useLayoutEffect(() => () => publishTable3dLayoutFits(true), [publishTable3dLayoutFits])
   const dustOn = ambient && !trippedEffects[EFFECT_KIND.dust] && !softwareRendering
-  const reactions = useReactionBubbles()
   const aiming = useAimingStore((state) => state.aiming)
   const throwAt = useAimThrow()
   const cancelAiming = useAimingStore((state) => state.dispatch)
@@ -243,9 +231,6 @@ export function RoomTable({
       onAim: () => void throwAt(target),
     }
   }
-  const reactorName = view.participants.find(
-    ({ id }) => id === reactions.latest?.participantId,
-  )?.name
   const renderSeat = (
     participant: (typeof viewerFirst)[number],
     index: number,
@@ -307,14 +292,11 @@ export function RoomTable({
   const reactionStatus = (
     <>
       <PokerThrowLayer viewerId={view.viewerId} />
-      <p key={reactions.latest?.id} role="status" aria-live="polite" className="sr-only">
-        {reactions.latest && reactorName
-          ? copy.reactions.reacted(reactorName, copy.reactions.names[reactions.latest.kind])
-          : ''}
-      </p>
-      <p role="status" aria-live="polite" className="sr-only">
-        {moodAnnouncement}
-      </p>
+      <TableAnnouncements
+        participants={view.participants}
+        reactions={reactions}
+        moodAnnouncement={moodAnnouncement}
+      />
     </>
   )
 

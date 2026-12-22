@@ -18,6 +18,7 @@ import { ResultsPanel } from '../components/poker/results-panel.tsx'
 import { RoomTable } from '../components/poker/room-table.tsx'
 import { RoundEasterEggOverlay } from '../components/poker/round-easter-egg-overlay.tsx'
 import { StatusScreen } from '../components/poker/status-screen.tsx'
+import { PovHud } from '../components/poker/table-pov/hud/hud-layout.tsx'
 import { Table3dErrorBoundary } from '../components/poker/table3d/table3d-error-boundary.tsx'
 import { RetroRoomScreen } from '../components/retro/retro-room-screen.tsx'
 import { Button } from '../components/ui/button.tsx'
@@ -235,7 +236,34 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
                   onMoveParticipantToGroup: (participantId, groupId) =>
                     void setParticipantGroup(groupId, participantId),
                 }}
-              />
+              >
+                <PovHud
+                  view={view}
+                  revealed={revealed}
+                  countdown={countdown}
+                  consensus={consensus}
+                  actions={{
+                    onReveal: () => void reveal(),
+                    onReset: () => void reset(),
+                    onStartTimer: (seconds) => void startTimer(seconds),
+                    onStopTimer: () => void stopTimer(),
+                    onSetLocked: (locked) => void setLocked(locked),
+                    onSetGroups: (groups) => void setGroups(groups),
+                    onSetCardNote: (note) => void setCardNote(note),
+                    onSetFinal: (groupId, card) => void setGroupFinal(groupId, card),
+                    onPickOwnGroup: (groupId) => void setParticipantGroup(groupId),
+                    onOpenTurn: (groupId) => void setGroupTurn(groupId),
+                    onVoteAgain: () => void reset(),
+                    onNewCard: () => void startNextCard(),
+                    onSetTotalEnabled: (enabled) => void setTotalEnabled(enabled),
+                    onRegenerateAvatar: () => void regenerateAvatar(),
+                    onReact: sendReaction,
+                    onSignal: (signal) => void setSignal(signal),
+                    onToggleReactions: (enabled) => void setReactionsEnabled(enabled),
+                    onToggleThrows: (enabled) => void setThrowsEnabled(enabled),
+                  }}
+                />
+              </PovStage>
             </Suspense>
           </Table3dErrorBoundary>
         </main>
