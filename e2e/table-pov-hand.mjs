@@ -101,6 +101,28 @@ for (const [theme, width, height, people] of [
   check(`${label}: every card is reachable`, hittable)
   await page.screenshot({ path: `${outputDir}/hand-${label}.png` })
 
+  // The outline is the focus ring, so the chosen card needs a mark of its own.
+  const eight = stage.getByRole('button', { name: 'Remove vote 8' })
+  check(
+    `${label}: the chosen card does not look focused`,
+    (await eight.evaluate((button) => getComputedStyle(button).outlineStyle)) === 'none' &&
+      (await eight.locator('[data-chosen-mark]').count()) === 1,
+  )
+
+  // Focusing a card with the head turned away must not scroll the stage to reach it.
+  await stage.focus()
+  for (let turn = 0; turn < 8; turn += 1) await page.keyboard.press('ArrowLeft')
+  await page.waitForTimeout(1500)
+  const scrolled = await stage.evaluate((node) => {
+    node.querySelector('[data-hand-card]').focus()
+    return Math.abs(node.scrollLeft) + Math.abs(node.scrollTop)
+  })
+  check(`${label}: focusing a card does not scroll the stage`, scrolled === 0)
+  await page.evaluate(() => document.activeElement?.blur())
+  await stage.focus()
+  await page.keyboard.press('Home')
+  await page.waitForTimeout(1500)
+
   const votes = ['1', '2', '3', '5', '8']
   for (const [index, socket] of sockets.entries()) {
     await socket.timeout(5000).emitWithAck('vote:cast', { card: votes[index % votes.length] })
@@ -114,7 +136,14 @@ for (const [theme, width, height, people] of [
     `${label}: every tag shows its vote`,
     tagTexts.length === people - 1 && tagTexts.every((text) => /[12358]/.test(text.slice(-1))),
   )
-  check(`${label}: the hand is put down`, (await stage.locator('[data-hand-card]').count()) === 0)
+  check(
+    `${label}: the hand is locked after the reveal`,
+    await stage
+      .locator('[data-hand-card]')
+      .evaluateAll(
+        (buttons) => buttons.length === 10 && buttons.every((button) => button.disabled),
+      ),
+  )
   await page.screenshot({ path: `${outputDir}/revealed-${label}.png` })
 
   for (const socket of sockets) socket.disconnect()
@@ -147,6 +176,15 @@ for (const [theme, width, height, people] of [
   check(
     'turn closed: every card is disabled',
     await hand.evaluateAll((buttons) => buttons.every((button) => button.disabled)),
+  )
+  await page.waitForTimeout(1500)
+  check(
+    'turn closed: the hand is lowered',
+    await hand.first().evaluate((button) => {
+      const box = button.getBoundingClientRect()
+      const floor = button.closest('[data-pov-stage]').getBoundingClientRect().bottom
+      return box.top + box.height / 2 > floor - box.height * 0.3
+    }),
   )
   check('turn closed: the hand says why', (await page.locator('[data-turn-notice]').count()) === 1)
   await page.screenshot({ path: `${outputDir}/locked.png` })

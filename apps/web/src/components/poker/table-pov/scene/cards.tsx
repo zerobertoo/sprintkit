@@ -2,14 +2,12 @@ import type { ParticipantView, PokerRoomView } from '@sprintkit/shared'
 import { isParticipantInTurn } from '../../../../lib/group-turn.ts'
 import { type ExtremeCards, extremeKindOf } from '../../../../lib/round.ts'
 import { TABLE_HEIGHT } from '../../../../lib/table-pov/camera.ts'
-import type { PovSeat } from '../../../../lib/table-pov/seating.ts'
+import { type PovSeat, TABLE_CARD_WIDTH } from '../../../../lib/table-pov/seating.ts'
 import { cardPaletteFor } from '../../../../lib/table3d/card-textures.ts'
 import { useThemeStore } from '../../../../stores/theme-store.ts'
 import { SeatCard3d } from '../../table3d/seat-card-3d.tsx'
 import { useCardTextures } from '../../table3d/use-card-textures.ts'
 import { Hand, type HandProps } from './hand.tsx'
-
-const TABLE_CARD_WIDTH = 0.2
 
 // The on-demand stage redraws from the card's own invalidate, so there is nothing to count here.
 const ignoreFrame = () => {}

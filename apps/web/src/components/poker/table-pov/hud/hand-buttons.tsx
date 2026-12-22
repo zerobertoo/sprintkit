@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { useCopy } from '../../../../hooks/use-copy.ts'
 import { shortcutLabelOf } from '../../../../hooks/use-vote-shortcuts.ts'
 import { HAND_CARD_ASPECT } from '../../../../lib/table-pov/hand-layout.ts'
@@ -36,7 +37,7 @@ export function HandButtons({
         <p
           data-turn-notice
           className="pointer-events-none absolute left-1/2 m-0 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full border border-border bg-surface px-4 py-1.5 text-[0.8125rem] font-medium text-foreground shadow-small-card"
-          style={{ bottom: height * 1.9 }}
+          style={{ bottom: height * 0.8 }}
         >
           {notice}
         </p>
@@ -69,11 +70,19 @@ export function HandButtons({
                   if (event.currentTarget.matches(':focus-visible')) onKeyboardFocus()
                 }}
                 onBlur={() => onRaise(null)}
-                className={`pointer-events-auto absolute top-0 left-0 cursor-pointer rounded-md p-0 disabled:cursor-not-allowed ${
-                  chosen ? 'outline-2 outline-offset-2 outline-primary' : ''
-                }`}
+                className="pointer-events-auto absolute top-0 left-0 cursor-pointer rounded-md p-0 disabled:cursor-not-allowed"
                 style={{ width: cardWidth, height }}
               >
+                {chosen && (
+                  // Not an outline: that one means focus.
+                  <span
+                    data-chosen-mark
+                    aria-hidden="true"
+                    className="absolute -top-2.5 left-1/2 flex size-6 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-small-card"
+                  >
+                    <Check className="size-4" />
+                  </span>
+                )}
                 {key && (
                   <span
                     aria-hidden="true"

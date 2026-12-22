@@ -183,7 +183,7 @@ export default function PovStage({ view, revealed, height, extremes, actions }: 
       // biome-ignore lint/a11y/noNoninteractiveTabindex: the stage takes the arrow keys, so it has to be focusable
       tabIndex={0}
       aria-label={copy.pov.stage}
-      className="group relative w-full cursor-grab touch-none overflow-hidden outline-none select-none active:cursor-grabbing"
+      className="group relative w-full cursor-grab touch-none overflow-clip outline-none select-none active:cursor-grabbing"
       style={{ height }}
       onKeyDown={handleKeyDown}
       onPointerDown={(event) => {
@@ -236,7 +236,7 @@ export default function PovStage({ view, revealed, height, extremes, actions }: 
                 layout,
                 raised,
                 enabled: canPlay,
-                lowered: !open,
+                lowered: !canPlay,
                 bodyColor: avatarLookOf(viewer.avatarSeed).bodyColor,
                 buttons: handButtons,
               }}
@@ -260,7 +260,7 @@ export default function PovStage({ view, revealed, height, extremes, actions }: 
         }}
       />
 
-      {cardsVisible && open && (
+      {cardsVisible && (
         <HandButtons
           cards={view.cards}
           cardWidth={layout.cardWidthPx}
@@ -275,14 +275,6 @@ export default function PovStage({ view, revealed, height, extremes, actions }: 
           }}
           buttons={handButtons}
         />
-      )}
-      {!open && (
-        <p
-          data-turn-notice
-          className="pointer-events-none absolute bottom-4 left-1/2 m-0 w-max -translate-x-1/2 rounded-full border border-border bg-surface px-4 py-1.5 text-[0.8125rem] font-medium"
-        >
-          {notice}
-        </p>
       )}
       {/* An outline on the section itself would be painted under the canvas. */}
       <div
