@@ -1,23 +1,18 @@
 import {
-  BoxGeometry,
   type BufferGeometry,
-  CapsuleGeometry,
-  Color,
   CylinderGeometry,
-  Float32BufferAttribute,
   LatheGeometry,
-  Matrix4,
   PlaneGeometry,
-  Quaternion,
   SphereGeometry,
   TorusGeometry,
   Vector2,
   Vector3,
 } from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { AVATAR_ACCESSORY, type AvatarAccessory } from '../../../../lib/avatar.ts'
+import type { AvatarAccessory } from '../../../../lib/avatar.ts'
 import { TABLE_HEIGHT } from '../../../../lib/table-pov/camera.ts'
 import { createGpuCache } from '../../../../lib/table-pov/gpu-cache.ts'
+import { accessoryParts } from './accessory-geometry.ts'
+import { limb, merged, type Point, painted, placed, turned } from './geometry-parts.ts'
 
 export const HEAD_HEIGHT = 1.28
 
@@ -28,51 +23,6 @@ const CHAIR = {
   light: { wood: '#83593a', cushion: '#9c4f48' },
   dark: { wood: '#4a3222', cushion: '#5b2f30' },
 } as const
-const HAIR = ['#2b1d14', '#6b4226', '#b8863b', '#1c1c22', '#8c3b2a']
-
-type Point = [number, number, number]
-
-// Every part of a character is painted per vertex and merged, so a person costs a handful of draw calls.
-function painted(geometry: BufferGeometry, color: string, matrix?: Matrix4): BufferGeometry {
-  if (matrix) geometry.applyMatrix4(matrix)
-  const { r, g, b } = new Color(color)
-  const count = geometry.getAttribute('position').count
-  const colors = new Float32Array(count * 3)
-  for (let vertex = 0; vertex < count; vertex += 1) colors.set([r, g, b], vertex * 3)
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
-  return geometry
-}
-
-function placed(position: Point, scale: Point = [1, 1, 1]): Matrix4 {
-  return new Matrix4().compose(new Vector3(...position), new Quaternion(), new Vector3(...scale))
-}
-
-function turned(position: Point, axis: Vector3, angle: number): Matrix4 {
-  return new Matrix4().compose(
-    new Vector3(...position),
-    new Quaternion().setFromAxisAngle(axis, angle),
-    new Vector3(1, 1, 1),
-  )
-}
-
-function limb(from: Point, to: Point, radius: number, color: string): BufferGeometry {
-  const start = new Vector3(...from)
-  const direction = new Vector3(...to).sub(start)
-  const length = direction.length()
-  const turn = new Quaternion().setFromUnitVectors(UP, direction.clone().normalize())
-  const middle = start.addScaledVector(direction, 0.5)
-  return painted(
-    new CapsuleGeometry(radius, length, 4, 10),
-    color,
-    new Matrix4().compose(middle, turn, new Vector3(1, 1, 1)),
-  )
-}
-
-function merged(parts: BufferGeometry[]): BufferGeometry {
-  const whole = mergeGeometries(parts)
-  for (const part of parts) part.dispose()
-  return whole
-}
 
 function chairParts(dark: boolean): BufferGeometry[] {
   const { wood, cushion } = dark ? CHAIR.dark : CHAIR.light
@@ -155,55 +105,6 @@ export function bodyGeometry(bodyColor: string, thinking: boolean, dark: boolean
     ...legs,
     ...chairParts(dark),
   ])
-}
-
-function accessoryParts(accessory: AvatarAccessory, bodyColor: string): BufferGeometry[] {
-  const depth = new Vector3(0, 0, 1)
-  const across = new Vector3(1, 0, 0)
-  if (accessory === AVATAR_ACCESSORY.headphones) {
-    return [
-      painted(new TorusGeometry(0.215, 0.018, 8, 32, Math.PI), '#1d1d1f'),
-      ...[-1, 1].map((side) =>
-        painted(
-          new CylinderGeometry(0.065, 0.065, 0.05, 20),
-          '#26262a',
-          turned([side * 0.212, 0, 0], depth, Math.PI / 2),
-        ),
-      ),
-    ]
-  }
-  if (accessory === AVATAR_ACCESSORY.glasses) {
-    return [
-      ...[-1, 1].map((side) =>
-        painted(
-          new TorusGeometry(0.055, 0.008, 8, 24),
-          '#2a2118',
-          placed([side * 0.075, 0.03, 0.218]),
-        ),
-      ),
-      painted(new BoxGeometry(0.045, 0.008, 0.008), '#2a2118', placed([0, 0.03, 0.218])),
-    ]
-  }
-  if (accessory === AVATAR_ACCESSORY.cap) {
-    const tilt = new Matrix4().makeRotationX(-0.12).setPosition(0, 0.07, 0)
-    return [
-      painted(new SphereGeometry(0.212, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2.4), bodyColor),
-      painted(
-        new SphereGeometry(0.13, 20, 10),
-        bodyColor,
-        placed([0, 0.085, 0.19], [1, 0.12, 0.8]),
-      ),
-    ].map((part) => part.applyMatrix4(tilt))
-  }
-  if (accessory === AVATAR_ACCESSORY.hair) {
-    const color = HAIR[bodyColor.charCodeAt(1) % HAIR.length] ?? '#2b1d14'
-    const tilt = turned([0, 0.02, -0.015], across, -0.45)
-    return [
-      painted(new SphereGeometry(0.222, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2.5), color),
-      painted(new SphereGeometry(0.075, 16, 12), color, placed([0.02, 0.23, 0])),
-    ].map((part) => part.applyMatrix4(tilt))
-  }
-  return []
 }
 
 /** Head and accessory, centred on the neck pivot so it can turn on its own. */
