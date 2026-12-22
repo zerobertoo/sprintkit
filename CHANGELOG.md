@@ -21,7 +21,7 @@ The project is named SprintKit: planning poker is its first module, and a sprint
 - On the retro canvas everyone can arrange by default, like on a shared whiteboard; the facilitator can restrict it to themselves. Live cursors now start switched off, and the facilitator can switch them on even while everyone arranges.
 - Reaction bar under each canvas note, shown on hover or focus, with the most used reactions on the note face.
 
-- Optional 3D table for poker rooms, off by default: a fixed perspective with compact seats and cards that flip in place, static in calm mode. It is offered only where it fits, and the room goes back to the 2D table if the device cannot keep up with it or loses the WebGL context.
+- Optional 3D view for poker rooms, off by default: you sit at your own place at the table, see your hand up close and your colleagues across from you, look around with the mouse or the arrow keys, and throw things at them. Calm mode keeps it still. It needs a wide and tall enough window, and the room goes back to the 2D table if the device cannot keep up with it or loses the WebGL context.
 
 - Poker throws: aim a paper plane, a paper ball, confetti or a tomato at the table or at a seat. Anonymous by default, never stored, rate limited, switchable by the facilitator and shown as a fade in calm mode. The throw engine is shared with the retrospective and plays its flights with transform keyframes, so the paper plane no longer stutters.
 

@@ -83,7 +83,7 @@ export function requiredTableLayoutWidth(
 const SEAT_HEIGHT = 100
 // With groups: the badge row under each name (16px line plus 2px margin), and the results block (48px) with the 24px gap above it.
 const GROUP_BADGE_ROW_HEIGHT = 18
-export const GROUP_RESULTS_BLOCK_HEIGHT = 72
+const GROUP_RESULTS_BLOCK_HEIGHT = 72
 const SEAT_COLUMN_GAP = 8
 const TABLE_ROW_GAP = 12
 const WIDE_TABLE_MIN_HEIGHT = 208
@@ -93,7 +93,7 @@ const DECK_HEIGHT = 176
 const BOTTOM_GAP = 32
 
 /** Top space of the room, which grows with the screen: clamp(1.5rem, 7svh, 5rem) in pixels. */
-export function roomTopSpace(viewportHeight: number): number {
+function roomTopSpace(viewportHeight: number): number {
   return Math.min(80, Math.max(24, viewportHeight * 0.07))
 }
 
@@ -113,7 +113,7 @@ export function requiredTableLayoutHeight(sides: SeatsBySide, withGroups = false
 }
 
 /** Height left for the table between the header and the pinned deck, in pixels. */
-export function tableAreaHeight(viewportHeight: number): number {
+function tableAreaHeight(viewportHeight: number): number {
   return viewportHeight - HEADER_HEIGHT - roomTopSpace(viewportHeight) - DECK_HEIGHT - BOTTOM_GAP
 }
 

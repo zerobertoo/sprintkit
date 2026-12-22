@@ -1,6 +1,6 @@
 import { MAX_NAME_LENGTH, MAX_PARTICIPANTS_PER_ROOM } from '@sprintkit/shared'
 import { MAX_SEATS_AROUND_TABLE_ON_DESKTOP } from '../seat-layout.ts'
-import { TABLE3D_UNAVAILABLE } from '../table3d/availability.ts'
+import { POV_UNAVAILABLE } from '../table-pov/availability.ts'
 import type { Copy } from './en.ts'
 
 export const ptBR: Copy = {
@@ -293,19 +293,17 @@ export const ptBR: Copy = {
   table3d: {
     label: 'Mesa 3D',
     unavailable: {
-      [TABLE3D_UNAVAILABLE.noWebgl]: 'A mesa 3D precisa de WebGL 2, que este navegador não oferece',
-      [TABLE3D_UNAVAILABLE.softwareRendering]:
+      [POV_UNAVAILABLE.noWebgl]: 'A mesa 3D precisa de WebGL 2, que este navegador não oferece',
+      [POV_UNAVAILABLE.softwareRendering]:
         'A mesa 3D precisa de aceleração de hardware, que está desligada neste navegador',
-      [TABLE3D_UNAVAILABLE.renderingFailed]:
+      [POV_UNAVAILABLE.renderingFailed]:
         'A mesa 3D foi desligada porque parou de funcionar neste aparelho',
-      [TABLE3D_UNAVAILABLE.narrow]: 'A mesa 3D é para telas maiores',
-      [TABLE3D_UNAVAILABLE.tooManySeats]: `A mesa 3D é para salas de até ${MAX_SEATS_AROUND_TABLE_ON_DESKTOP} pessoas`,
-      [TABLE3D_UNAVAILABLE.reducedMotion]:
+      [POV_UNAVAILABLE.narrow]: 'A mesa 3D é para telas maiores',
+      [POV_UNAVAILABLE.tooManySeats]: `A mesa 3D é para salas de até ${MAX_SEATS_AROUND_TABLE_ON_DESKTOP} pessoas`,
+      [POV_UNAVAILABLE.reducedMotion]:
         'A mesa 3D fica desligada enquanto seu sistema pede menos movimento',
-      [TABLE3D_UNAVAILABLE.trippedBudget]:
-        'A mesa 3D foi desligada porque este aparelho está lento',
-      [TABLE3D_UNAVAILABLE.layoutDoesNotFit]:
-        'Não há espaço para todos ao redor da mesa 3D nesta tela',
+      [POV_UNAVAILABLE.trippedBudget]: 'A mesa 3D foi desligada porque este aparelho está lento',
+      [POV_UNAVAILABLE.stageTooShort]: 'A mesa 3D precisa de uma janela mais alta',
     },
   },
   sound: { mute: 'Silenciar os sons', unmute: 'Ativar os sons' },

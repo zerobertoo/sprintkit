@@ -29,7 +29,11 @@ const hideSoftwareRenderer = () => {
   }
 }
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({
+  // The stage is judged on frame times, which software rendering cannot meet.
+  channel: 'chromium',
+  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'],
+})
 
 async function joinAs(roomId, name) {
   const socket = io(baseUrl, { transports: ['websocket'] })
@@ -44,10 +48,9 @@ for (const [theme, width, height, people] of [
   ['dark', 800, 900, 18],
 ]) {
   const label = `${width}-${theme}`
-  const context = await browser.newContext({ viewport: { width, height } })
+  const context = await browser.newContext({ locale: 'en-US', viewport: { width, height } })
   await context.addInitScript(hideSoftwareRenderer)
   await context.addInitScript((mode) => {
-    localStorage.setItem('sprintkit:table-pov', 'enabled')
     localStorage.setItem('sprintkit:table3d', 'enabled')
     localStorage.setItem('sprintkit:theme', mode)
   }, theme)
@@ -160,10 +163,12 @@ for (const [theme, width, height, people] of [
   const { roomId } = created.data
   await host.timeout(5000).emitWithAck('groups:set', { groups: [{ id: null, name: 'Dev' }] })
 
-  const context = await browser.newContext({ viewport: { width: 1872, height: 1000 } })
+  const context = await browser.newContext({
+    locale: 'en-US',
+    viewport: { width: 1872, height: 1000 },
+  })
   await context.addInitScript(hideSoftwareRenderer)
   await context.addInitScript(() => {
-    localStorage.setItem('sprintkit:table-pov', 'enabled')
     localStorage.setItem('sprintkit:table3d', 'enabled')
   })
   const page = await context.newPage()

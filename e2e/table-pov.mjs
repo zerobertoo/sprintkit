@@ -26,14 +26,18 @@ const check = (label, ok) => {
   if (!ok) failures.push(label)
 }
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({
+  // The stage is judged on frame times, which software rendering cannot meet.
+  channel: 'chromium',
+  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'],
+})
 
-async function openRoom({ width, height, language, theme }) {
-  const context = await browser.newContext({ viewport: { width, height } })
+async function openRoom({ width, height, language, theme, prepare }) {
+  const context = await browser.newContext({ locale: 'en-US', viewport: { width, height } })
+  await prepare?.(context)
   await context.addInitScript(hideSoftwareRenderer)
   await context.addInitScript(
     ([lang, mode]) => {
-      localStorage.setItem('sprintkit:table-pov', 'enabled')
       localStorage.setItem('sprintkit:table3d', 'enabled')
       localStorage.setItem('sprintkit:language', lang)
       localStorage.setItem('sprintkit:theme', mode)
@@ -142,6 +146,31 @@ await desktop.setViewportSize({ width: 1280, height: 900 })
 await settle()
 check('a wide window brings the stage back', (await stageCanvas.count()) === 1)
 await desktop.context().close()
+
+let releaseStage
+const stageHeld = new Promise((resolve) => {
+  releaseStage = resolve
+})
+const slow = await openRoom({
+  width: 1280,
+  height: 900,
+  language: 'en',
+  theme: 'light',
+  prepare: (context) =>
+    context.route('**/pov-stage-*.js', async (route) => {
+      await stageHeld
+      await route.continue()
+    }),
+})
+check('loading stage: not up yet', (await slow.locator('[data-pov-stage]').count()) === 0)
+check('loading stage: the 2D deck stays', await slow.getByText('Your deck').isVisible())
+releaseStage()
+await slow.locator('[data-pov-stage] canvas').waitFor()
+check(
+  'loading stage: the stage replaces the 2D table',
+  !(await slow.getByText('Your deck').isVisible()),
+)
+await slow.context().close()
 
 const phone = await openRoom({ width: 390, height: 844, language: 'en', theme: 'light' })
 check('390: stays on the 2D table', (await phone.locator('[data-pov-stage]').count()) === 0)

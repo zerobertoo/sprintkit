@@ -1,7 +1,7 @@
 import { useReducedMotion } from 'motion/react'
 import { useState } from 'react'
 import { hasWebglSupport, isSoftwareRendering } from '../lib/effects/render-capability.ts'
-import { resolveTable3dState } from '../lib/table3d/availability.ts'
+import { povAvailability } from '../lib/table-pov/availability.ts'
 import { EFFECT_KIND, useEffectsStore } from '../stores/effects-store.ts'
 import { useMotionStore } from '../stores/motion-store.ts'
 import { useTable3dStore } from '../stores/table3d-store.ts'
@@ -9,10 +9,10 @@ import { useNarrowScreen } from './use-narrow-screen.ts'
 
 /**
  * Whether the 3D table is on, and why not when it cannot be.
- * @param measuredLayoutFits given by the room table, which measures the column itself; everyone else
- *   reads the value it publishes
+ * @param measuredStageHeight given by the room, which measures the header itself; the header toggle
+ *   reads the value the room publishes
  */
-export function useTable3d(seatCount: number, measuredLayoutFits?: boolean) {
+export function useTable3d(seatCount: number, measuredStageHeight?: number) {
   const [webgl] = useState(hasWebglSupport)
   const [softwareRendering] = useState(isSoftwareRendering)
   const narrow = useNarrowScreen()
@@ -23,9 +23,8 @@ export function useTable3d(seatCount: number, measuredLayoutFits?: boolean) {
     (state) => state.trippedEffects[EFFECT_KIND.table3dFailure],
   )
   const enabled = useTable3dStore((state) => state.enabled)
-  const publishedLayoutFits = useTable3dStore((state) => state.layoutFits)
-  return resolveTable3dState({
-    enabled,
+  const publishedStageHeight = useTable3dStore((state) => state.stageHeight)
+  const availability = povAvailability({
     webgl,
     softwareRendering,
     renderingFailed,
@@ -34,6 +33,11 @@ export function useTable3d(seatCount: number, measuredLayoutFits?: boolean) {
     systemReducedMotion,
     motionChoice,
     budgetTripped,
-    layoutFits: measuredLayoutFits ?? publishedLayoutFits,
+    stageHeight: measuredStageHeight ?? publishedStageHeight,
   })
+  return {
+    active: enabled && availability.available,
+    available: availability.available,
+    reason: availability.available ? null : availability.reason,
+  }
 }

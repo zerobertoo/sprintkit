@@ -7,10 +7,8 @@ import { cardPaletteFor } from '../../../../lib/table3d/card-textures.ts'
 import { useThemeStore } from '../../../../stores/theme-store.ts'
 import { SeatCard3d } from '../../table3d/seat-card-3d.tsx'
 import { useCardTextures } from '../../table3d/use-card-textures.ts'
+import type { MotionFlag } from './frame-driver.tsx'
 import { Hand, type HandProps } from './hand.tsx'
-
-// The on-demand stage redraws from the card's own invalidate, so there is nothing to count here.
-const ignoreFrame = () => {}
 
 export interface CardsProps {
   view: PokerRoomView
@@ -20,11 +18,12 @@ export interface CardsProps {
   votes: Record<string, string> | null
   extremes: ExtremeCards | null
   calm: boolean
-  hand: Omit<HandProps, 'textures' | 'cards' | 'calm' | 'count' | 'selected'>
+  motion: MotionFlag
+  hand: Omit<HandProps, 'textures' | 'cards' | 'calm' | 'motion' | 'count' | 'selected'>
 }
 
 /** Every card of the round: the ones lying on the table and the ones in the viewer's hand. */
-export function Cards({ view, players, seats, votes, extremes, calm, hand }: CardsProps) {
+export function Cards({ view, players, seats, votes, extremes, calm, motion, hand }: CardsProps) {
   const dark = useThemeStore((state) => state.dark)
   const textures = useCardTextures(dark, view.cards)
   const outlineColor = cardPaletteFor(dark).outline
@@ -53,7 +52,9 @@ export function Cards({ view, players, seats, votes, extremes, calm, hand }: Car
               calm={calm}
               textures={textures}
               outlineColor={outlineColor}
-              onAnimatingFrame={ignoreFrame}
+              onAnimatingFrame={() => {
+                motion.moving = true
+              }}
             />
           )
         })}
@@ -64,6 +65,7 @@ export function Cards({ view, players, seats, votes, extremes, calm, hand }: Car
         cards={view.cards}
         selected={view.viewerVote}
         calm={calm}
+        motion={motion}
         textures={textures}
       />
     </>

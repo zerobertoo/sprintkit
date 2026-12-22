@@ -34,6 +34,7 @@ import {
   parallaxLook,
   RECENTRE_KEY,
 } from '../../../lib/table-pov/camera.ts'
+import { FRAME_RATE, frameRateFor } from '../../../lib/table-pov/frame-policy.ts'
 import { HAND_CARD_ASPECT, handLayout } from '../../../lib/table-pov/hand-layout.ts'
 import { type PovSeat, povSeats } from '../../../lib/table-pov/seating.ts'
 import { isAiming } from '../../../lib/throws/aiming.ts'
@@ -50,6 +51,7 @@ import { CameraRig } from './scene/camera-rig.tsx'
 import { Cards } from './scene/cards.tsx'
 import { Character } from './scene/character.tsx'
 import { FeltProjector } from './scene/felt-projector.tsx'
+import { FrameDriver, type MotionFlag } from './scene/frame-driver.tsx'
 import { PovRoom } from './scene/room.tsx'
 import { PovTable } from './scene/table.tsx'
 import { TagProjector } from './scene/tag-projector.tsx'
@@ -69,7 +71,7 @@ export interface PovStageActions extends SeatActionHandlers {
   onVote: (card: string | null) => void
 }
 
-function Lights({ dark }: { dark: boolean }) {
+function Lights({ dark, shadows }: { dark: boolean; shadows: boolean }) {
   return (
     <>
       <hemisphereLight args={['#fff4dc', dark ? '#1a140f' : '#8a7560', dark ? 1.1 : 1.8]} />
@@ -81,7 +83,7 @@ function Lights({ dark }: { dark: boolean }) {
         decay={0}
         intensity={dark ? 2.2 : 0.9}
         color="#ffe3ad"
-        castShadow
+        castShadow={shadows}
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
       />
@@ -145,6 +147,11 @@ export default function PovStage({
     return () => observer.disconnect()
   }, [])
   const stage = useRef<HTMLElement>(null)
+  // A slow device gets a lighter scene before it loses the stage.
+  const [reduced, setReduced] = useState(false)
+  const [motion] = useState<MotionFlag>(() => ({ moving: false }))
+  const idle = !calm && !reduced && count <= MAX_AMBIENT_SEATS
+  const frameRate = frameRateFor({ moving: false, idle, calm, tabVisible })
   const dragFrom = useRef<{ x: number; y: number } | null>(null)
   // The attribute lets the browser test read the turn of the head without comparing pixels only.
   const [controls] = useState(() =>
@@ -236,13 +243,14 @@ export default function PovStage({
         <div aria-hidden="true" className="absolute inset-0">
           <Canvas
             shadows="percentage"
-            dpr={[1, 1.5]}
-            frameloop={calm ? 'demand' : tabVisible ? 'always' : 'never'}
+            dpr={reduced ? 1 : [1, 1.5]}
+            frameloop={frameRate === FRAME_RATE.paused ? 'never' : 'demand'}
             camera={{ near: 0.05, far: 60 }}
           >
             <ContextLossWatch />
-            <CameraRig count={count} controls={controls} calm={calm} />
-            <Lights dark={dark} />
+            <FrameDriver rate={frameRate} motion={motion} onReduce={() => setReduced(true)} />
+            <CameraRig count={count} controls={controls} calm={calm} motion={motion} />
+            <Lights dark={dark} shadows={!reduced} />
             <PovRoom count={count} dark={dark} />
             <PovTable
               count={count}
@@ -263,9 +271,10 @@ export default function PovStage({
                   !participant.hasVoted &&
                   isParticipantInTurn(view, participant)
                 }
-                idle={!calm && count <= MAX_AMBIENT_SEATS}
+                idle={idle}
                 calm={calm}
                 dark={dark}
+                motion={motion}
               />
             ))}
             {viewer && cardsVisible && stageWidth > 0 && (
@@ -276,6 +285,7 @@ export default function PovStage({
                 votes={votes}
                 extremes={extremes}
                 calm={calm}
+                motion={motion}
                 hand={{
                   layout,
                   raised,
