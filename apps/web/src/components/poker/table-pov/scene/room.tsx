@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import {
   BackSide,
   Color,
@@ -11,6 +11,7 @@ import {
 } from 'three'
 import { tableSizeFor } from '../../../../lib/table-pov/seating.ts'
 import { Decor } from './decor.tsx'
+import { plantGeometry } from './plant-geometry.ts'
 import { skyTexture, woodTexture } from './textures.ts'
 
 const BOOK_COLORS = ['#8c3b3b', '#2f6f5e', '#c49a3f', '#4f6a93', '#e9e3d3']
@@ -37,7 +38,7 @@ function instanceAt(
   }
 }
 
-// Books and leaves are many and alike, so each kind is a single draw call.
+// Books are many and alike, so they are a single draw call.
 const BOOKS = SHELF_HEIGHTS.flatMap((height, shelf) =>
   Array.from({ length: 11 }, (_unused, book) => {
     const tall = ((book + shelf) % 3) * 0.04
@@ -47,15 +48,6 @@ const BOOKS = SHELF_HEIGHTS.flatMap((height, shelf) =>
       BOOK_COLORS[(book + shelf * 2) % BOOK_COLORS.length] ?? '#8c3b3b',
     )
   }),
-)
-
-const LEAVES = Array.from({ length: 18 }, (_unused, leaf) =>
-  instanceAt(
-    [Math.cos(leaf * 2.4) * 0.22, 0.65 + leaf * 0.055, Math.sin(leaf * 2.4) * 0.22],
-    [0.13, 0.3, 0.04],
-    leaf % 2 ? '#3f7a4c' : '#55925c',
-    [0.5, leaf * 2.4, 0.6],
-  ),
 )
 
 function useInstances(instances: Instance[]) {
@@ -75,18 +67,12 @@ function useInstances(instances: Instance[]) {
 }
 
 function Plant({ position }: { position: [number, number, number] }) {
-  const leaves = useInstances(LEAVES)
+  const geometry = useMemo(plantGeometry, [])
+  useEffect(() => () => geometry.dispose(), [geometry])
   return (
-    <group position={position}>
-      <mesh position={[0, 0.25, 0]}>
-        <cylinderGeometry args={[0.28, 0.2, 0.5, 24]} />
-        <meshStandardMaterial color="#b0674a" roughness={0.9} />
-      </mesh>
-      <instancedMesh ref={leaves} args={[undefined, undefined, LEAVES.length]}>
-        <sphereGeometry args={[1, 10, 8]} />
-        <meshStandardMaterial roughness={0.8} />
-      </instancedMesh>
-    </group>
+    <mesh position={position} geometry={geometry} castShadow>
+      <meshStandardMaterial vertexColors roughness={0.8} side={DoubleSide} />
+    </mesh>
   )
 }
 
