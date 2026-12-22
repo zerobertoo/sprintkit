@@ -1,0 +1,133 @@
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useRef, useState } from 'react'
+import {
+  type BufferGeometry,
+  DoubleSide,
+  type Group,
+  MathUtils,
+  MeshStandardMaterial,
+  Vector3,
+} from 'three'
+import { avatarLookOf } from '../../../../lib/avatar.ts'
+import { TABLE_HEIGHT } from '../../../../lib/table-pov/camera.ts'
+import type { PovSeat } from '../../../../lib/table-pov/seating.ts'
+import {
+  bodyGeometry,
+  faceGeometry,
+  HEAD_HEIGHT,
+  headGeometry,
+  heldCardsGeometry,
+} from './character-geometry.ts'
+import { cardBackTexture, faceTexture } from './textures.ts'
+
+const NECK_LIMIT = 0.9
+const RESEAT_DAMPING = 6
+
+const present = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: DoubleSide })
+// Someone who dropped stays at the table, faded and drained of colour.
+const away = new MeshStandardMaterial({
+  color: '#8d8d8d',
+  vertexColors: true,
+  roughness: 1,
+  transparent: true,
+  opacity: 0.45,
+  side: DoubleSide,
+})
+
+const geometries = new Map<string, BufferGeometry>()
+
+function cachedGeometry(key: string, build: () => BufferGeometry): BufferGeometry {
+  const known = geometries.get(key)
+  if (known) return known
+  const geometry = build()
+  geometries.set(key, geometry)
+  return geometry
+}
+
+export interface CharacterProps {
+  seat: PovSeat
+  seed: string
+  connected: boolean
+  thinking: boolean
+  idle: boolean
+  calm: boolean
+  dark: boolean
+}
+
+export function Character({ seat, seed, connected, thinking, idle, calm, dark }: CharacterProps) {
+  const invalidate = useThree((state) => state.invalidate)
+  const root = useRef<Group>(null)
+  const head = useRef<Group>(null)
+  const viewer = useRef(new Vector3())
+  const { bodyColor, inkColor, accessory } = avatarLookOf(seed)
+  const phase = seat.angle * 3
+  const material = connected ? present : away
+  const body = cachedGeometry(`body:${bodyColor}:${thinking}:${dark}`, () =>
+    bodyGeometry(bodyColor, thinking, dark),
+  )
+  const headShape = cachedGeometry(`head:${bodyColor}:${accessory}`, () =>
+    headGeometry(bodyColor, accessory),
+  )
+
+  // Set once: later changes of seat are walked to, frame by frame.
+  const [initialSeat] = useState(seat)
+  useEffect(() => invalidate(), [seat, invalidate])
+
+  useFrame(({ camera, clock }, delta) => {
+    const node = root.current
+    const neck = head.current
+    if (!node || !neck?.parent) return
+    const [x, , z] = seat.body
+    const step = calm ? 1 : 1 - Math.exp(-RESEAT_DAMPING * delta)
+    node.position.x = MathUtils.lerp(node.position.x, x, step)
+    node.position.z = MathUtils.lerp(node.position.z, z, step)
+    // The short way round: facing wraps at ±π, right across the table.
+    const offset = seat.facing - node.rotation.y
+    node.rotation.y += Math.atan2(Math.sin(offset), Math.cos(offset)) * step
+
+    const time = clock.elapsedTime
+    const alive = idle && connected
+    const local = neck.parent.worldToLocal(viewer.current.copy(camera.position))
+    const yaw = MathUtils.clamp(Math.atan2(local.x, local.z), -NECK_LIMIT, NECK_LIMIT)
+    const lookingDown = thinking && alive && Math.sin(time * 0.45 + phase) > -0.2
+    const turn = calm ? 1 : Math.min(1, delta * 3)
+    neck.rotation.y += ((lookingDown ? 0 : yaw) - neck.rotation.y) * turn
+    neck.rotation.x += ((lookingDown ? 0.32 : 0.05) - neck.rotation.x) * turn
+    neck.rotation.z = alive ? Math.sin(time * 0.6 + phase) * 0.04 : 0
+    neck.position.y = HEAD_HEIGHT + (alive ? Math.sin(time * 1.5 + phase) * 0.006 : 0)
+  })
+
+  return (
+    <group ref={root} position={initialSeat.body} rotation={[0, initialSeat.facing, 0]}>
+      <mesh geometry={body} material={material} castShadow />
+      <group ref={head} position={[0, HEAD_HEIGHT, -0.06]}>
+        <mesh geometry={headShape} material={material} castShadow />
+        <mesh geometry={faceGeometry}>
+          <meshBasicMaterial
+            map={faceTexture(seed, invalidate)}
+            color={connected ? '#ffffff' : inkColor}
+            transparent
+            opacity={connected ? 1 : 0.45}
+            toneMapped={false}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+      {thinking && (
+        <mesh
+          geometry={heldCardsGeometry}
+          position={[0, TABLE_HEIGHT + 0.17, 0.42]}
+          rotation={[0.2, 0, 0]}
+          castShadow
+        >
+          <meshBasicMaterial
+            map={cardBackTexture(dark)}
+            transparent
+            toneMapped={false}
+            side={DoubleSide}
+          />
+        </mesh>
+      )}
+    </group>
+  )
+}

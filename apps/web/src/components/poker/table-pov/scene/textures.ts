@@ -1,4 +1,5 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three'
+import { avatarFaceUriOf } from '../../../../lib/avatar.ts'
 
 const cache = new Map<string, CanvasTexture>()
 
@@ -85,6 +86,35 @@ export function woodTexture(color: string, repeat: number, planks = 0): CanvasTe
   texture.wrapT = RepeatWrapping
   texture.repeat.set(repeat, repeat)
   return texture
+}
+
+export function cardBackTexture(dark: boolean): CanvasTexture {
+  return canvasTexture(`card-back:${dark}`, 128, 186, (context) => {
+    context.fillStyle = dark ? '#35695a' : '#2f6f5e'
+    context.beginPath()
+    context.roundRect(2, 2, 124, 182, 14)
+    context.fill()
+    context.strokeStyle = 'rgba(245,238,215,0.7)'
+    context.lineWidth = 4
+    context.beginPath()
+    context.roundRect(12, 12, 104, 162, 8)
+    context.stroke()
+  })
+}
+
+/** The avatar's eyes and mouth; the image arrives later, so the caller says how to redraw. */
+export function faceTexture(seed: string, onPainted: () => void): CanvasTexture {
+  return canvasTexture(`face:${seed}`, 256, 256, (context) => {
+    const image = new Image()
+    image.onload = () => {
+      // The face sits in the middle of the avatar; the margin around it is cut away.
+      context.drawImage(image, -96, -96, 448, 448)
+      const texture = cache.get(`face:${seed}`)
+      if (texture) texture.needsUpdate = true
+      onPainted()
+    }
+    image.src = avatarFaceUriOf(seed)
+  })
 }
 
 // The city outside: day in the light theme, night in the dark one.

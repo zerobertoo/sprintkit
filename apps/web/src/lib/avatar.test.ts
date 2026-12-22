@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { avatarDataUriOf } from './avatar.ts'
+import { AVATAR_ACCESSORY, avatarDataUriOf, avatarFaceUriOf, avatarLookOf } from './avatar.ts'
+
+const SEEDS = Array.from({ length: 40 }, (_unused, index) => `seed-${index}`)
 
 describe('avatarDataUriOf', () => {
   it('gives the same face for the same seed', () => {
@@ -12,5 +14,37 @@ describe('avatarDataUriOf', () => {
 
   it('is an inline image, so no request leaves the browser', () => {
     expect(avatarDataUriOf('seed-one').startsWith('data:image/svg+xml')).toBe(true)
+  })
+})
+
+describe('avatarLookOf', () => {
+  it('dresses the character in the colours of its avatar', () => {
+    for (const seed of SEEDS) {
+      const svg = decodeURIComponent(avatarDataUriOf(seed))
+      const { bodyColor, inkColor } = avatarLookOf(seed)
+      expect(bodyColor).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(svg).toContain(bodyColor)
+      expect(svg).toContain(inkColor)
+    }
+  })
+
+  it('always gives a seed the same accessory', () => {
+    expect(avatarLookOf('seed-one').accessory).toBe(avatarLookOf('seed-one').accessory)
+  })
+
+  it('spreads every accessory across the seeds', () => {
+    const worn = new Set(SEEDS.map((seed) => avatarLookOf(seed).accessory))
+    expect(worn).toEqual(new Set(Object.values(AVATAR_ACCESSORY)))
+  })
+})
+
+describe('avatarFaceUriOf', () => {
+  it('draws only the face, over nothing', () => {
+    for (const seed of SEEDS) {
+      const face = decodeURIComponent(avatarFaceUriOf(seed))
+      const { bodyColor, inkColor } = avatarLookOf(seed)
+      expect(face).toContain(inkColor)
+      expect(face).not.toContain(bodyColor)
+    }
   })
 })

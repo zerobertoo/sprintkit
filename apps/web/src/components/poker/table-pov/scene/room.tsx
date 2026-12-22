@@ -1,30 +1,90 @@
-import { BackSide, DoubleSide } from 'three'
+import { useLayoutEffect, useRef } from 'react'
+import {
+  BackSide,
+  Color,
+  DoubleSide,
+  Euler,
+  type InstancedMesh,
+  Matrix4,
+  Quaternion,
+  Vector3,
+} from 'three'
 import { tableSizeFor } from '../../../../lib/table-pov/seating.ts'
 import { skyTexture, woodTexture } from './textures.ts'
 
 const BOOK_COLORS = ['#8c3b3b', '#2f6f5e', '#c49a3f', '#4f6a93', '#e9e3d3']
 const SHELF_HEIGHTS = [0, 0.55, 1.1]
-const BOOKS = Array.from({ length: 11 }, (_unused, book) => book)
-const LEAVES = Array.from({ length: 18 }, (_unused, leaf) => leaf)
+
+interface Instance {
+  matrix: Matrix4
+  color: Color
+}
+
+function instanceAt(
+  position: [number, number, number],
+  scale: [number, number, number],
+  color: string,
+  rotation: [number, number, number] = [0, 0, 0],
+): Instance {
+  return {
+    matrix: new Matrix4().compose(
+      new Vector3(...position),
+      new Quaternion().setFromEuler(new Euler(...rotation)),
+      new Vector3(...scale),
+    ),
+    color: new Color(color),
+  }
+}
+
+// Books and leaves are many and alike, so each kind is a single draw call.
+const BOOKS = SHELF_HEIGHTS.flatMap((height, shelf) =>
+  Array.from({ length: 11 }, (_unused, book) => {
+    const tall = ((book + shelf) % 3) * 0.04
+    return instanceAt(
+      [-0.7 + book * 0.12 + shelf * 0.02, height + 0.17 + tall / 2, 0],
+      [0.08, 0.28 + tall, 0.22],
+      BOOK_COLORS[(book + shelf * 2) % BOOK_COLORS.length] ?? '#8c3b3b',
+    )
+  }),
+)
+
+const LEAVES = Array.from({ length: 18 }, (_unused, leaf) =>
+  instanceAt(
+    [Math.cos(leaf * 2.4) * 0.22, 0.65 + leaf * 0.055, Math.sin(leaf * 2.4) * 0.22],
+    [0.13, 0.3, 0.04],
+    leaf % 2 ? '#3f7a4c' : '#55925c',
+    [0.5, leaf * 2.4, 0.6],
+  ),
+)
+
+function useInstances(instances: Instance[]) {
+  const mesh = useRef<InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const node = mesh.current
+    if (!node) return
+    instances.forEach(({ matrix, color }, index) => {
+      node.setMatrixAt(index, matrix)
+      node.setColorAt(index, color)
+    })
+    node.instanceMatrix.needsUpdate = true
+    if (node.instanceColor) node.instanceColor.needsUpdate = true
+    node.computeBoundingSphere()
+  }, [instances])
+  return mesh
+}
 
 function Plant({ position }: { position: [number, number, number] }) {
+  const leaves = useInstances(LEAVES)
   return (
     <group position={position}>
       <mesh position={[0, 0.25, 0]}>
         <cylinderGeometry args={[0.28, 0.2, 0.5, 24]} />
         <meshStandardMaterial color="#b0674a" roughness={0.9} />
       </mesh>
-      {LEAVES.map((leaf) => (
-        <mesh
-          key={leaf}
-          position={[Math.cos(leaf * 2.4) * 0.22, 0.65 + leaf * 0.055, Math.sin(leaf * 2.4) * 0.22]}
-          rotation={[0.5, leaf * 2.4, 0.6]}
-          scale={[0.13, 0.3, 0.04]}
-        >
-          <sphereGeometry args={[1, 10, 8]} />
-          <meshStandardMaterial color={leaf % 2 ? '#3f7a4c' : '#55925c'} roughness={0.8} />
-        </mesh>
-      ))}
+      <instancedMesh ref={leaves} args={[undefined, undefined, LEAVES.length]}>
+        <sphereGeometry args={[1, 10, 8]} />
+        <meshStandardMaterial roughness={0.8} />
+      </instancedMesh>
     </group>
   )
 }
@@ -53,27 +113,19 @@ function CityWindow({ position, dark }: { position: [number, number, number]; da
 }
 
 function Shelves() {
+  const books = useInstances(BOOKS)
   return (
     <group>
-      {SHELF_HEIGHTS.map((height, shelf) => (
-        <group key={height} position={[0, height, 0]}>
-          <mesh>
-            <boxGeometry args={[1.6, 0.05, 0.3]} />
-            <meshStandardMaterial color="#6b4a32" />
-          </mesh>
-          {BOOKS.map((book) => {
-            const tall = ((book + shelf) % 3) * 0.04
-            return (
-              <mesh key={book} position={[-0.7 + book * 0.12 + shelf * 0.02, 0.17 + tall / 2, 0]}>
-                <boxGeometry args={[0.08, 0.28 + tall, 0.22]} />
-                <meshStandardMaterial
-                  color={BOOK_COLORS[(book + shelf * 2) % BOOK_COLORS.length]}
-                />
-              </mesh>
-            )
-          })}
-        </group>
+      {SHELF_HEIGHTS.map((height) => (
+        <mesh key={height} position={[0, height, 0]}>
+          <boxGeometry args={[1.6, 0.05, 0.3]} />
+          <meshStandardMaterial color="#6b4a32" />
+        </mesh>
       ))}
+      <instancedMesh ref={books} args={[undefined, undefined, BOOKS.length]}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial />
+      </instancedMesh>
     </group>
   )
 }
