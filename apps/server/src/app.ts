@@ -18,6 +18,8 @@ import {
   RETRO_THROW_COOLDOWN_MS,
   REVEAL_COUNTDOWN_MS,
   SIGNAL_COOLDOWN_MS,
+  WALL_PICTURE_SLOTS,
+  WALL_PICTURES_ROUTE,
 } from '@sprintkit/shared'
 import Fastify, { type FastifyReply } from 'fastify'
 import { Server } from 'socket.io'
@@ -34,6 +36,7 @@ import {
   TimerScheduler,
 } from './socket/index.ts'
 import { registerTeamRoutes } from './team-routes.ts'
+import { createWallPictures } from './wall-pictures/service.ts'
 
 export interface AppOptions {
   store?: RoomStore
@@ -61,6 +64,9 @@ export interface AppOptions {
   roomThrowsPerMinute?: number
   personReactionsPerMinute?: number
   roomReactionsPerMinute?: number
+  // Where the weekly wall pictures are kept; in memory only when omitted.
+  wallPicturesDirectory?: string
+  fetch?: typeof fetch
 }
 
 const DEFAULT_MAX_ROOMS = 1_000
@@ -178,6 +184,28 @@ export function buildApp(options: AppOptions = {}) {
   })
 
   app.get('/health', async () => ({ status: 'ok' }))
+
+  const wallPictures = createWallPictures({
+    directory: options.wallPicturesDirectory,
+    fetch: options.fetch ?? globalThis.fetch,
+    now,
+    onError: (error) => app.log.warn({ err: error }, 'Wall picture refresh failed'),
+  })
+  app.get<{ Params: { slot: string } }>(`${WALL_PICTURES_ROUTE}/:slot`, async (request, reply) => {
+    const slot = WALL_PICTURE_SLOTS.find((candidate) => candidate === request.params.slot)
+    if (!slot) return reply.code(404).send({ error: 'Not Found' })
+    const picture = await wallPictures.get(slot)
+    if (!picture) {
+      return reply.code(502).header('cache-control', 'no-store').send({ error: 'Bad Gateway' })
+    }
+    return (
+      reply
+        .type('image/jpeg')
+        // An older picture is only a stand-in, so browsers ask again soon.
+        .header('cache-control', `public, max-age=${picture.stale ? 300 : 3600}`)
+        .send(picture.body)
+    )
+  })
 
   if (options.webRoot) {
     if (!existsSync(join(options.webRoot, 'index.html'))) {

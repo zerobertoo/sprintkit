@@ -23,6 +23,8 @@ The project is named SprintKit: planning poker is its first module, and a sprint
 
 - Optional 3D view for poker rooms, off by default: you sit at your own place at the table, see your hand up close and your colleagues across from you, look around with the mouse or the arrow keys, and throw things at them. Calm mode keeps it still. It needs a wide and tall enough window, and the room goes back to the 2D table if the device cannot keep up with it or loses the WebGL context.
 
+- Weekly wall pictures: the server offers CC0 paintings from the Cleveland Museum of Art, a new set every week, for the walls of the 3D view. Set `WALL_PICTURES_PATH` to keep them across restarts.
+
 - Poker throws: aim a paper plane, a paper ball, confetti or a tomato at the table or at a seat. Anonymous by default, never stored, rate limited, switchable by the facilitator and shown as a fade in calm mode. The throw engine is shared with the retrospective and plays its flights with transform keyframes, so the paper plane no longer stutters.
 
 - Confetti (the round reveal and the throws) now comes from party.js, which replaces canvas-confetti: one particle library, main thread only, so it works under the server's content security policy.

@@ -28,6 +28,7 @@ const { app } = buildApp({
   publicUrl: process.env.PUBLIC_URL,
   accessCode: process.env.ACCESS_CODE,
   maxRooms: numberFromEnvironment('MAX_ROOMS'),
+  wallPicturesDirectory: process.env.WALL_PICTURES_PATH,
 })
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

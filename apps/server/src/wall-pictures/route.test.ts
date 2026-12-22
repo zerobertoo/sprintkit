@@ -1,0 +1,110 @@
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { WALL_PICTURE_SLOTS, WALL_PICTURES_ROUTE } from '@sprintkit/shared'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { type AppOptions, buildApp } from '../app.ts'
+
+const CDN = 'https://openaccess-cdn.clevelandart.org'
+const WEEK = 7 * 24 * 60 * 60 * 1000
+const IMAGE = Buffer.from([0xff, 0xd8, 1, 2, 3])
+
+// One artwork for each slot: landscape, portrait, square and panorama.
+const sizes = [
+  ['900', '600'],
+  ['600', '900'],
+  ['900', '900'],
+  ['900', '300'],
+]
+
+const catalog = {
+  data: sizes.map(([width, height], id) => ({
+    id,
+    images: { web: { url: `${CDN}/${id}.jpg`, width, height, filesize: '1000' } },
+  })),
+}
+
+let currentTime: number
+let museumDown: boolean
+let apps: ReturnType<typeof buildApp>[]
+
+const fakeFetch = vi.fn(async (input: string | URL | Request) => {
+  if (museumDown) return new Response('down', { status: 503 })
+  return String(input).startsWith(CDN) ? new Response(IMAGE) : Response.json(catalog)
+})
+
+beforeEach(() => {
+  currentTime = Date.parse('2026-12-22T12:00:00Z')
+  museumDown = false
+  apps = []
+  fakeFetch.mockClear()
+})
+
+afterEach(async () => {
+  await Promise.all(apps.map(({ app }) => app.close()))
+})
+
+function createApp(options: AppOptions = {}) {
+  const built = buildApp({
+    maintenanceIntervalMs: 0,
+    fetch: fakeFetch,
+    now: () => currentTime,
+    ...options,
+  })
+  apps.push(built)
+  return built.app
+}
+
+const pictureUrl = (slot: string) => `${WALL_PICTURES_ROUTE}/${slot}`
+
+describe('GET /api/wall-pictures/:slot', () => {
+  it.each(WALL_PICTURE_SLOTS)('serves the %s picture of the week', async (slot) => {
+    const response = await createApp().inject(pictureUrl(slot))
+
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['content-type']).toBe('image/jpeg')
+    expect(response.headers['cache-control']).toBe('public, max-age=3600')
+    expect(response.headers['content-security-policy']).toContain("img-src 'self' data:")
+    expect(response.rawPayload).toEqual(IMAGE)
+  })
+
+  it('caches an older picture only briefly when the museum is down', async () => {
+    const app = createApp()
+    await app.inject(pictureUrl('landscape'))
+    currentTime += WEEK
+    museumDown = true
+
+    const response = await app.inject(pictureUrl('landscape'))
+
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['cache-control']).toBe('public, max-age=300')
+    expect(response.rawPayload).toEqual(IMAGE)
+  })
+
+  it('answers 502 without caching when the museum is down and nothing was saved', async () => {
+    museumDown = true
+
+    const response = await createApp().inject(pictureUrl('portrait'))
+
+    expect(response.statusCode).toBe(502)
+    expect(response.headers['cache-control']).toBe('no-store')
+  })
+
+  it('answers 404 for an unknown slot without calling the museum', async () => {
+    const response = await createApp().inject(pictureUrl('ceiling'))
+
+    expect(response.statusCode).toBe(404)
+    expect(fakeFetch).not.toHaveBeenCalled()
+  })
+
+  it('saves the picture in the configured directory', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'sprintkit-wall-route-'))
+    try {
+      await createApp({ wallPicturesDirectory: directory }).inject(pictureUrl('square'))
+
+      expect(readdirSync(directory)).toEqual([expect.stringMatching(/^\d+-square\.jpg$/)])
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+})
