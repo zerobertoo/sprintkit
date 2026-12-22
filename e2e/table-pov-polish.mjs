@@ -97,8 +97,8 @@ async function tagsAndMenu() {
     return { dx: panel.x - tag.x, tagX: tag.x }
   }
   const before = await offset()
-  const box = await stage.boundingBox()
-  await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2)
+  await stage.focus()
+  await page.keyboard.press('ArrowLeft')
   await page.waitForTimeout(1500)
   const after = await offset()
   check(

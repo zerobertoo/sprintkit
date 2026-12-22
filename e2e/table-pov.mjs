@@ -98,9 +98,7 @@ const box = await stage.boundingBox()
 const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 
 await desktop.mouse.move(box.x + box.width - 5, center.y)
-check('pointer near an edge leans the head', (await yaw()) !== '0.00')
-await desktop.mouse.move(box.x + box.width - 5, 10)
-check('leaving the stage straightens the head', (await yaw()) === '0.00')
+check('moving the pointer does not turn the head', (await yaw()) === '0.00')
 
 await desktop.mouse.move(center.x, center.y)
 await stage.focus()
@@ -127,8 +125,7 @@ await desktop.keyboard.press('Alt+ArrowLeft')
 check('browser shortcuts are left alone', (await yaw()) === '0.00')
 
 for (let step = 0; step < 15; step += 1) await desktop.keyboard.press('ArrowLeft')
-await desktop.mouse.move(box.x + 5, center.y)
-check('the lean stays inside the limit', (await yaw()) === '1.92')
+check('the turn stays inside the limit', (await yaw()) === '1.92')
 
 const toggle = desktop.getByRole('button', { name: '3D table' })
 const stageCanvas = desktop.locator('[data-pov-stage] canvas')

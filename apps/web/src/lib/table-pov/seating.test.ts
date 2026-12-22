@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  clampLook,
-  headLook,
-  lookAfterDrag,
-  lookAfterKey,
-  parallaxLook,
-  povFov,
-  povPose,
-} from './camera.ts'
+import { clampLook, lookAfterDrag, lookAfterKey, povFov, povPose } from './camera.ts'
 import { povSeats, tableSizeFor } from './seating.ts'
 
 const degrees = (radians: number) => Math.round((radians * 180) / Math.PI)
@@ -82,18 +74,5 @@ describe('looking around', () => {
   it('drags the room along with the pointer, within the limits', () => {
     expect(lookAfterDrag(ahead, 100, 0).yaw).toBeCloseTo(0.4)
     expect(lookAfterDrag(ahead, 10000, 10000)).toEqual({ yaw: 1.92, pitch: 0.45 })
-  })
-
-  it('keeps the lean inside the look limits', () => {
-    expect(headLook({ yaw: 1.92, pitch: 0.45 }, { yaw: 0.42, pitch: 0.09 })).toEqual({
-      yaw: 1.92,
-      pitch: 0.45,
-    })
-    expect(headLook({ yaw: 1, pitch: 0 }, { yaw: -0.4, pitch: 0.05 }).yaw).toBeCloseTo(0.6)
-  })
-
-  it('leans the head toward the side the pointer is on', () => {
-    expect(parallaxLook(1, 0).yaw).toBeCloseTo(-0.42)
-    expect(parallaxLook(0, 1).pitch).toBeCloseTo(0.09)
   })
 })
