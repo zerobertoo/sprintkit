@@ -26,10 +26,14 @@ const check = (label, ok) => {
   if (!ok) failures.push(label)
 }
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({
+  // The stage is judged on frame times, which software rendering cannot meet.
+  channel: 'chromium',
+  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'],
+})
 
 async function openRoom({ width, height, language, theme }) {
-  const context = await browser.newContext({ viewport: { width, height } })
+  const context = await browser.newContext({ locale: 'en-US', viewport: { width, height } })
   await context.addInitScript(hideSoftwareRenderer)
   await context.addInitScript(
     ([lang, mode]) => {

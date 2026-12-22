@@ -20,7 +20,11 @@ const check = (label, ok, detail = '') => {
   if (!ok) failures.push(label)
 }
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({
+  // The stage is judged on frame times, which software rendering cannot meet.
+  channel: 'chromium',
+  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'],
+})
 
 async function connect() {
   const socket = io(baseUrl, { transports: ['websocket'] })
@@ -54,7 +58,7 @@ for (const [theme, width, height, grouped] of [
   ['light', 1280, 600, true],
 ]) {
   const label = `${width}-${theme}${grouped ? '-groups' : ''}`
-  const context = await browser.newContext({ viewport: { width, height } })
+  const context = await browser.newContext({ locale: 'en-US', viewport: { width, height } })
   await context.addInitScript((mode) => {
     for (const Context of [WebGLRenderingContext, WebGL2RenderingContext]) {
       const original = Context.prototype.getParameter

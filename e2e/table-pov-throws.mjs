@@ -16,7 +16,11 @@ const check = (label, ok, detail = '') => {
   if (!ok) failures.push(label)
 }
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({
+  // The stage is judged on frame times, which software rendering cannot meet.
+  channel: 'chromium',
+  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'],
+})
 
 async function seat(theme, width = 1280) {
   const context = await browser.newContext({

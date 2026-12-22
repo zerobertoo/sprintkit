@@ -33,7 +33,11 @@ const hideSoftwareRenderer = () => {
   }
 }
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({
+  // The stage is judged on frame times, which software rendering cannot meet.
+  channel: 'chromium',
+  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'],
+})
 
 async function join_(roomId, name) {
   const socket = io(baseUrl, { transports: ['websocket'] })
@@ -49,7 +53,7 @@ for (const people of [2, 8, 18]) {
     ['dark', 800, 900],
   ]) {
     const label = `${people}p-${width}-${theme}`
-    const context = await browser.newContext({ viewport: { width, height } })
+    const context = await browser.newContext({ locale: 'en-US', viewport: { width, height } })
     await context.addInitScript(hideSoftwareRenderer)
     await context.addInitScript((mode) => {
       localStorage.setItem('sprintkit:table-pov', 'enabled')
@@ -71,6 +75,23 @@ for (const people of [2, 8, 18]) {
 
     const stage = page.locator('[data-pov-stage]')
     check(`${label}: stage with a canvas`, (await stage.locator('canvas').count()) === 1)
+    // The probe writes the attribute once per frame.
+    const framesPerSecond = await stage.evaluate(
+      (element) =>
+        new Promise((resolve) => {
+          let frames = 0
+          const observer = new MutationObserver((records) => {
+            frames += records.length
+          })
+          observer.observe(element, { attributeFilter: ['data-draw-calls'] })
+          setTimeout(() => {
+            observer.disconnect()
+            resolve(frames / 4)
+          }, 4000)
+        }),
+    )
+    console.log(`     ${label}: ${framesPerSecond} frames per second at rest`)
+    check(` ${label}: no faster than the idle rate at rest`, framesPerSecond <= 35)
     const drawCalls = Number(await stage.getAttribute('data-draw-calls'))
     check(`${label}: ${drawCalls} draw calls`, drawCalls > 0 && drawCalls < MAX_DRAW_CALLS)
     await page.screenshot({ path: `${outputDir}/${label}.png` })

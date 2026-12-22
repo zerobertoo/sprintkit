@@ -10,6 +10,7 @@ import {
 } from 'three'
 import { avatarLookOf } from '../../../../lib/avatar.ts'
 import { TABLE_HEIGHT } from '../../../../lib/table-pov/camera.ts'
+import { MAX_ANIMATION_STEP_SECONDS } from '../../../../lib/table-pov/frame-policy.ts'
 import type { PovSeat } from '../../../../lib/table-pov/seating.ts'
 import {
   bodyGeometry,
@@ -18,10 +19,12 @@ import {
   headGeometry,
   heldCardsGeometry,
 } from './character-geometry.ts'
+import type { MotionFlag } from './frame-driver.tsx'
 import { cardBackTexture, faceTexture } from './textures.ts'
 
 const NECK_LIMIT = 0.9
 const RESEAT_DAMPING = 6
+const SETTLED = 0.005
 
 const present = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: DoubleSide })
 // Someone who dropped stays at the table, faded and drained of colour.
@@ -52,9 +55,19 @@ export interface CharacterProps {
   idle: boolean
   calm: boolean
   dark: boolean
+  motion: MotionFlag
 }
 
-export function Character({ seat, seed, connected, thinking, idle, calm, dark }: CharacterProps) {
+export function Character({
+  seat,
+  seed,
+  connected,
+  thinking,
+  idle,
+  calm,
+  dark,
+  motion,
+}: CharacterProps) {
   const invalidate = useThree((state) => state.invalidate)
   const root = useRef<Group>(null)
   const head = useRef<Group>(null)
@@ -73,10 +86,11 @@ export function Character({ seat, seed, connected, thinking, idle, calm, dark }:
   const [initialSeat] = useState(seat)
   useEffect(() => invalidate(), [seat, invalidate])
 
-  useFrame(({ camera, clock }, delta) => {
+  useFrame(({ camera, clock }, frameSeconds) => {
     const node = root.current
     const neck = head.current
     if (!node || !neck?.parent) return
+    const delta = Math.min(frameSeconds, MAX_ANIMATION_STEP_SECONDS)
     const [x, , z] = seat.body
     const step = calm ? 1 : 1 - Math.exp(-RESEAT_DAMPING * delta)
     node.position.x = MathUtils.lerp(node.position.x, x, step)
@@ -95,6 +109,18 @@ export function Character({ seat, seed, connected, thinking, idle, calm, dark }:
     neck.rotation.x += ((lookingDown ? 0.32 : 0.05) - neck.rotation.x) * turn
     neck.rotation.z = alive ? Math.sin(time * 0.6 + phase) * 0.04 : 0
     neck.position.y = HEAD_HEIGHT + (alive ? Math.sin(time * 1.5 + phase) * 0.006 : 0)
+
+    const reseating =
+      Math.hypot(node.position.x - x, node.position.z - z) > SETTLED ||
+      Math.abs(Math.sin(seat.facing - node.rotation.y)) > SETTLED
+    const neckBehind =
+      Math.abs((lookingDown ? 0 : yaw) - neck.rotation.y) > SETTLED ||
+      Math.abs((lookingDown ? 0.32 : 0.05) - neck.rotation.x) > SETTLED
+    // A living neck is idle motion, which has its own slower beat.
+    if (reseating || (!alive && neckBehind)) {
+      motion.moving = true
+      invalidate()
+    }
   })
 
   return (

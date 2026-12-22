@@ -10,6 +10,7 @@ import {
   Vector3,
 } from 'three'
 import { type Look, povFov, povPose } from '../../../../lib/table-pov/camera.ts'
+import { MAX_ANIMATION_STEP_SECONDS } from '../../../../lib/table-pov/frame-policy.ts'
 import {
   HAND_CARD_ASPECT,
   type HandLayout,
@@ -17,6 +18,7 @@ import {
 } from '../../../../lib/table-pov/hand-layout.ts'
 import type { CardTextures } from '../../table3d/use-card-textures.ts'
 import { viewerHandGeometry } from './character-geometry.ts'
+import type { MotionFlag } from './frame-driver.tsx'
 
 // Near enough to clear the table rail.
 const HAND_DISTANCE = 0.6
@@ -38,6 +40,7 @@ export interface HandProps {
   // Voting is closed: the hand goes down, out of the way of the table.
   lowered: boolean
   calm: boolean
+  motion: MotionFlag
   bodyColor: string
   buttons: Map<string, HTMLElement>
 }
@@ -57,6 +60,7 @@ export function Hand({
   enabled,
   lowered,
   calm,
+  motion,
   bodyColor,
   buttons,
 }: HandProps) {
@@ -105,7 +109,12 @@ export function Hand({
       if (lowered) target = -layout.cardWidthPx * HAND_CARD_ASPECT * LOWERED_SHARE
       const lift = calm
         ? target
-        : MathUtils.damp(lifts.current[index] ?? target, target, DAMPING, delta)
+        : MathUtils.damp(
+            lifts.current[index] ?? target,
+            target,
+            DAMPING,
+            Math.min(delta, MAX_ANIMATION_STEP_SECONDS),
+          )
       lifts.current[index] = lift
       if (Math.abs(lift - target) > SETTLED) moving = true
       // Each card a hair nearer than the one before, so the overlap never flickers.
@@ -118,7 +127,10 @@ export function Hand({
       const y = ((1 - screen.y) / 2) * size.height
       button.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${spot.rotation}rad)`
     })
-    if (moving) invalidate()
+    if (moving) {
+      motion.moving = true
+      invalidate()
+    }
   })
 
   const handScale = (width * 0.9) / HAND_GEOMETRY_WIDTH
