@@ -22,6 +22,11 @@ interface Size {
   height: number
 }
 
+export interface BlockedArea extends Size {
+  x: number
+  y: number
+}
+
 interface Spot {
   x: number
   y: number
@@ -42,7 +47,21 @@ function edgeOf(anchor: TagAnchor, stage: Size): TagEdge {
   return anchor.x > stage.width ? 'right' : null
 }
 
-function isFree(spot: Spot, taken: Spot[], tag: Size, margin = 0): boolean {
+function isFree(
+  spot: Spot,
+  taken: Spot[],
+  tag: Size,
+  blocked: readonly BlockedArea[],
+  margin = 0,
+): boolean {
+  const covered = blocked.some(
+    (area) =>
+      spot.x < area.x + area.width &&
+      spot.x + tag.width > area.x &&
+      spot.y < area.y + area.height &&
+      spot.y + tag.height > area.y,
+  )
+  if (covered) return false
   return !taken.some(
     (other) =>
       Math.abs(other.x - spot.x) < tag.width + margin &&
@@ -50,7 +69,13 @@ function isFree(spot: Spot, taken: Spot[], tag: Size, margin = 0): boolean {
   )
 }
 
-function freeSpotNear(wanted: Spot, taken: Spot[], stage: Size, tag: Size): Spot {
+function freeSpotNear(
+  wanted: Spot,
+  taken: Spot[],
+  stage: Size,
+  tag: Size,
+  blocked: readonly BlockedArea[],
+): Spot {
   const columns = Math.ceil(stage.width / (tag.width + GAP))
   const rows = Math.ceil(stage.height / (tag.height + GAP))
   let best = wanted
@@ -61,7 +86,7 @@ function freeSpotNear(wanted: Spot, taken: Spot[], stage: Size, tag: Size): Spot
       const y = clamp(wanted.y + row * (tag.height + GAP), stage.height - tag.height)
       const dy = y - wanted.y
       const cost = Math.abs(x - wanted.x) + Math.abs(dy) * (dy > 0 ? DOWNWARD_PENALTY : 1)
-      if (cost >= bestCost || !isFree({ x, y }, taken, tag)) continue
+      if (cost >= bestCost || !isFree({ x, y }, taken, tag, blocked)) continue
       best = { x, y }
       bestCost = cost
     }
@@ -81,6 +106,7 @@ export function layoutTags(
   stage: Size,
   tag: Size,
   previous: ReadonlyMap<string, PlacedTag> = new Map(),
+  blocked: readonly BlockedArea[] = [],
 ): Map<string, PlacedTag> {
   const placed = new Map<string, PlacedTag>()
   for (const anchor of anchors) {
@@ -95,12 +121,15 @@ export function layoutTags(
     const shift = previous.get(anchor.id)?.shift
     const moved = shift && (shift.x !== 0 || shift.y !== 0)
     let spot: Spot = home
-    if (!isFree(home, taken, tag, moved ? RETURN_MARGIN : 0)) {
+    if (!isFree(home, taken, tag, blocked, moved ? RETURN_MARGIN : 0)) {
       const kept = moved && {
         x: clamp(home.x + shift.x, stage.width - tag.width),
         y: clamp(home.y + shift.y, stage.height - tag.height),
       }
-      spot = kept && isFree(kept, taken, tag) ? kept : freeSpotNear(kept || home, taken, stage, tag)
+      spot =
+        kept && isFree(kept, taken, tag, blocked)
+          ? kept
+          : freeSpotNear(kept || home, taken, stage, tag, blocked)
     }
     placed.set(anchor.id, { ...spot, edge, shift: { x: spot.x - home.x, y: spot.y - home.y } })
   }

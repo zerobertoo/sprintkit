@@ -26,7 +26,7 @@ export function TagProjector({
   const previous = useRef<Map<string, PlacedTag>>(new Map())
   useEffect(() => invalidate(), [seats, invalidate])
 
-  useFrame(({ camera, size }) => {
+  useFrame(({ camera, size, gl }) => {
     camera.updateMatrixWorld()
     const anchors: TagAnchor[] = seats.map(({ id, seat }) => {
       const view = point.current
@@ -41,7 +41,13 @@ export function TagProjector({
         y: ((1 - screen.y) / 2) * size.height,
       }
     })
-    previous.current = layoutTags(anchors, size, TAG_SIZE, previous.current)
+    const stage = gl.domElement.closest('[data-pov-stage]')
+    const origin = stage?.getBoundingClientRect()
+    const blocked = [...(stage?.querySelectorAll('[data-hud-block]') ?? [])].map((block) => {
+      const { left, top, width, height } = block.getBoundingClientRect()
+      return { x: left - (origin?.left ?? 0), y: top - (origin?.top ?? 0), width, height }
+    })
+    previous.current = layoutTags(anchors, size, TAG_SIZE, previous.current, blocked)
     for (const [id, { x, y, edge }] of previous.current) {
       const element = elements.get(id)
       if (!element) continue

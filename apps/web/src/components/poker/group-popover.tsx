@@ -124,7 +124,17 @@ export function GroupPopover({
   }
 
   return (
-    <div ref={containerRef} className="relative inline-flex">
+    // Escape from the trigger or the portaled panel closes only this popover, not what holds it.
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only catches the key of its own controls
+    <div
+      ref={containerRef}
+      className="relative inline-flex"
+      onKeyDown={(event) => {
+        if (!open || event.key !== 'Escape') return
+        event.preventDefault()
+        close()
+      }}
+    >
       <button
         ref={triggerRef}
         id={triggerId}

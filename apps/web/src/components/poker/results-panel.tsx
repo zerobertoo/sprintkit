@@ -14,7 +14,7 @@ interface ResultsPanelProps {
   revealed: boolean
 }
 
-function Stat({ label, value }: { label: string; value: number | null }) {
+export function Stat({ label, value }: { label: string; value: number | null }) {
   const copy = useCopy()
   const language = useLanguage()
   const { calm } = useMotionLevel()
@@ -33,6 +33,64 @@ function Stat({ label, value }: { label: string; value: number | null }) {
           />
         )}
       </span>
+    </div>
+  )
+}
+
+// The status node stays mounted while empty: screen readers announce changes to a live region, not one that appears already filled.
+export function VerdictAnnouncement({ view }: { view: RevealedRoomView | null }) {
+  const copy = useCopy()
+  const verdict = view ? describeVerdict(view, copy) : null
+  const turnGroup = view ? activeGroup(view) : null
+  return (
+    <p role="status" className="sr-only">
+      {verdict
+        ? `${turnGroup ? `${copy.groups.resultsFor(turnGroup.name)}. ` : ''}${verdict.title}. ${verdict.detail}`
+        : ''}
+    </p>
+  )
+}
+
+export function ResultDistribution({ view }: { view: RevealedRoomView }) {
+  const copy = useCopy()
+  const { calm } = useMotionLevel()
+  const total = Object.keys(view.votes).length
+  const mostVotes = Math.max(...view.results.distribution.map((entry) => entry.count), 0)
+  const mostVoted = view.results.distribution.filter((entry) => entry.count === mostVotes)
+  // A tie has no mode: highlighting every bar would stop meaning anything.
+  const modeCard = mostVoted.length === 1 ? mostVoted[0]?.card : null
+  return (
+    <div>
+      <h3 className="mb-1 text-[0.8125rem] font-medium">{copy.results.distribution}</h3>
+      <ul className="m-0 p-0">
+        {view.results.distribution.map((entry, index) => (
+          <li
+            key={entry.card}
+            className="mt-2 grid list-none grid-cols-[2rem_1fr_1.5rem] items-center gap-3 font-mono text-xs"
+            aria-label={`${entry.card === COFFEE_CARD ? copy.results.coffeeBreak : entry.card}: ${copy.results.voteCount(entry.count)}`}
+          >
+            <span aria-hidden="true">
+              {entry.card === COFFEE_CARD ? (
+                <Coffee className="size-4" strokeWidth={1.5} />
+              ) : (
+                entry.card
+              )}
+            </span>
+            <span className="h-3 overflow-hidden rounded-sm bg-muted">
+              <motion.span
+                className={`block h-full origin-left rounded-sm ${entry.card === modeCard ? 'bg-primary' : 'bg-border-strong'}`}
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: entry.count / Math.max(total, 1) }}
+                transition={{
+                  duration: calm ? 0 : 0.6,
+                  delay: calm ? 0 : 0.8 + index * 0.08,
+                }}
+              />
+            </span>
+            <NumberFlow value={entry.count} animated={!calm} />
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -61,21 +119,9 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
     return () => clearTimeout(timer)
   }, [shown, calm])
 
-  // The status node stays mounted while empty: screen readers announce changes to a live region, not one that appears already filled.
-  const announcement = (
-    <p role="status" className="sr-only">
-      {verdict
-        ? `${turnGroup ? `${copy.groups.resultsFor(turnGroup.name)}. ` : ''}${verdict.title}. ${verdict.detail}`
-        : ''}
-    </p>
-  )
+  const announcement = <VerdictAnnouncement view={shown ? view : null} />
   if (!shown || !verdict) return announcement
 
-  const total = Object.keys(view.votes).length
-  const mostVotes = Math.max(...view.results.distribution.map((entry) => entry.count), 0)
-  const mostVoted = view.results.distribution.filter((entry) => entry.count === mostVotes)
-  // A tie has no mode: highlighting every bar would stop meaning anything.
-  const modeCard = mostVoted.length === 1 ? mostVoted[0]?.card : null
   const numeric = deckIsNumeric(view.cards)
 
   return (
@@ -106,38 +152,7 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
             <Stat label={copy.results.median} value={view.results.median} />
           </div>
         )}
-        <div>
-          <h3 className="mb-1 text-[0.8125rem] font-medium">{copy.results.distribution}</h3>
-          <ul className="m-0 p-0">
-            {view.results.distribution.map((entry, index) => (
-              <li
-                key={entry.card}
-                className="mt-2 grid list-none grid-cols-[2rem_1fr_1.5rem] items-center gap-3 font-mono text-xs"
-                aria-label={`${entry.card === COFFEE_CARD ? copy.results.coffeeBreak : entry.card}: ${copy.results.voteCount(entry.count)}`}
-              >
-                <span aria-hidden="true">
-                  {entry.card === COFFEE_CARD ? (
-                    <Coffee className="size-4" strokeWidth={1.5} />
-                  ) : (
-                    entry.card
-                  )}
-                </span>
-                <span className="h-3 overflow-hidden rounded-sm bg-muted">
-                  <motion.span
-                    className={`block h-full origin-left rounded-sm ${entry.card === modeCard ? 'bg-primary' : 'bg-border-strong'}`}
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: entry.count / Math.max(total, 1) }}
-                    transition={{
-                      duration: calm ? 0 : 0.6,
-                      delay: calm ? 0 : 0.8 + index * 0.08,
-                    }}
-                  />
-                </span>
-                <NumberFlow value={entry.count} animated={!calm} />
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ResultDistribution view={view} />
       </motion.aside>
     </>
   )

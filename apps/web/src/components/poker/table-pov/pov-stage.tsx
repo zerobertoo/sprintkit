@@ -2,8 +2,10 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
 import { LocateFixed } from 'lucide-react'
 import {
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   type RefObject,
   useEffect,
   useLayoutEffect,
@@ -30,7 +32,7 @@ import {
   parallaxLook,
   RECENTRE_KEY,
 } from '../../../lib/table-pov/camera.ts'
-import { handLayout } from '../../../lib/table-pov/hand-layout.ts'
+import { HAND_CARD_ASPECT, handLayout } from '../../../lib/table-pov/hand-layout.ts'
 import { type PovSeat, povSeats } from '../../../lib/table-pov/seating.ts'
 import { useThemeStore } from '../../../stores/theme-store.ts'
 import { Button } from '../../ui/button.tsx'
@@ -51,6 +53,8 @@ export interface PovStageProps {
   height: number
   extremes: ExtremeCards | null
   actions: PovStageActions
+  // The controls laid over the scene.
+  children: ReactNode
 }
 
 export interface PovStageActions extends SeatActionHandlers {
@@ -86,7 +90,14 @@ function DrawCallProbe({ stage }: { stage: RefObject<HTMLElement | null> }) {
 }
 
 // Loaded on demand, like the rest of three: a room that stays in 2D never downloads it.
-export default function PovStage({ view, revealed, height, extremes, actions }: PovStageProps) {
+export default function PovStage({
+  view,
+  revealed,
+  height,
+  extremes,
+  actions,
+  children,
+}: PovStageProps) {
   const copy = useCopy()
   const { calm } = useMotionLevel()
   const tabVisible = useTabVisible()
@@ -183,8 +194,14 @@ export default function PovStage({ view, revealed, height, extremes, actions }: 
       // biome-ignore lint/a11y/noNoninteractiveTabindex: the stage takes the arrow keys, so it has to be focusable
       tabIndex={0}
       aria-label={copy.pov.stage}
-      className="group relative w-full cursor-grab touch-none overflow-clip outline-none select-none active:cursor-grabbing"
-      style={{ height }}
+      className="group @container relative w-full cursor-grab touch-none overflow-clip outline-none select-none active:cursor-grabbing"
+      style={
+        {
+          height,
+          '--stage-height': `${height}px`,
+          '--hand-clearance': `${layout.cardWidthPx * HAND_CARD_ASPECT * 1.2 + 28}px`,
+        } as CSSProperties
+      }
       onKeyDown={handleKeyDown}
       onPointerDown={(event) => {
         if (event.isPrimary && event.button === 0 && event.target instanceof HTMLCanvasElement) {
@@ -276,6 +293,7 @@ export default function PovStage({ view, revealed, height, extremes, actions }: 
           buttons={handButtons}
         />
       )}
+      {children}
       {/* An outline on the section itself would be painted under the canvas. */}
       <div
         aria-hidden="true"

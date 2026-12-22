@@ -1,5 +1,4 @@
 import { hasPhase, PHASE, type PokerRoomView, THROW_AIM } from '@sprintkit/shared'
-import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   type CSSProperties,
@@ -14,21 +13,16 @@ import {
   useState,
 } from 'react'
 import { useAimThrow } from '../../hooks/use-aim-throw.ts'
-import { useArrivals } from '../../hooks/use-arrivals.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
-import { useMoodAnnouncement } from '../../hooks/use-mood-announcement.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
-import { useReactionBubbles } from '../../hooks/use-reaction-bubbles.ts'
-import { useSound } from '../../hooks/use-sound.ts'
 import { useTabVisible } from '../../hooks/use-tab-visible.ts'
+import { useTableAnnouncements } from '../../hooks/use-table-announcements.ts'
 import { useTable3d } from '../../hooks/use-table3d.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
-import { describeVerdict } from '../../lib/describe-verdict.ts'
 import { isSoftwareRendering } from '../../lib/effects/render-capability.ts'
 import { groupBadgeOf } from '../../lib/group-palette.ts'
 import { isParticipantInTurn } from '../../lib/group-turn.ts'
-import { tableHintOf } from '../../lib/mood-hint.ts'
 import { type ExtremeCards, extremeKindOf } from '../../lib/round.ts'
 import { seatActionsOf } from '../../lib/seat-actions.ts'
 import { seatExitMotion } from '../../lib/seat-exit.ts'
@@ -41,28 +35,20 @@ import {
   tableFitsViewportHeight,
   WIDE_TABLE_MIN_WIDTH,
 } from '../../lib/seat-layout.ts'
-import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts'
-import { SOUND_CUE } from '../../lib/sound/sound-cues.ts'
-import { nobodyVotedInTurn, TABLE_MOOD, tableMoodOf, turnVoteCounts } from '../../lib/table-mood.ts'
+import { TABLE_MOOD } from '../../lib/table-mood.ts'
 import { seatCardPositions } from '../../lib/table3d/seat-card-layout.ts'
-import {
-  TABLE3D_CONTROL_BAR_GAP,
-  TABLE3D_CONTROL_BAR_HEIGHT,
-} from '../../lib/table3d/table-layout.ts'
 import { planTable3d } from '../../lib/table3d/table-plan.ts'
 import { canLandAt, isAiming } from '../../lib/throws/aiming.ts'
 import { useAimingStore } from '../../stores/aiming-store.ts'
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
 import { useTable3dStore } from '../../stores/table3d-store.ts'
-import { Button } from '../ui/button.tsx'
-import { ShortcutKey } from '../ui/shortcut-key.tsx'
 import { AimTargetOverlay } from './aim-target-overlay.tsx'
 import { FeltDust } from './felt-dust.tsx'
-import { GroupsEditor } from './groups-editor.tsx'
 import { PokerThrowLayer } from './poker-throw-layer.tsx'
 import { SEAT_PRESENTATION, Seat, type SeatPresentation } from './seat.tsx'
+import { TableAnnouncements } from './table-announcements.tsx'
+import { Table3dControlBar, Table3dFeltCenter, TableCenter } from './table-center.tsx'
 import { Table3dErrorBoundary } from './table3d/table3d-error-boundary.tsx'
-import { TimerDisplay, TimerPicker } from './timer-controls.tsx'
 
 const Table3dCanvas = lazy(() => import('./table3d/table3d-canvas.tsx'))
 
@@ -152,311 +138,6 @@ function GhostSeats() {
   )
 }
 
-function CountdownOverlay({ countdown }: { countdown: number }) {
-  const { calm } = useMotionLevel()
-  return (
-    <div className="absolute inset-0 grid place-items-center">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={countdown}
-          className="font-serif text-7xl leading-none text-primary"
-          initial={{ opacity: 0, scale: calm ? 1 : 0.6 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: calm ? 1 : 1.15 }}
-          transition={{ duration: 0.15 }}
-          role="status"
-        >
-          {countdown}
-        </motion.div>
-      </AnimatePresence>
-    </div>
-  )
-}
-
-type TableCenterProps = Omit<
-  RoomTableProps,
-  | 'extremes'
-  | 'onTransferFacilitator'
-  | 'onRemoveParticipant'
-  | 'onRegenerateAvatar'
-  | 'onMoveParticipantToGroup'
-> & { moodHint: string | null }
-
-function TableTitle({
-  view,
-  revealed,
-  consensus,
-}: Pick<TableCenterProps, 'view' | 'revealed' | 'consensus'>) {
-  const copy = useCopy()
-  const isFacilitator = view.viewerId === view.facilitatorId
-  const everyoneVoted = tableMoodOf(view) === TABLE_MOOD.allVoted
-  const title = revealed
-    ? consensus
-      ? copy.room.consensus
-      : copy.room.divergence
-    : isFacilitator && everyoneVoted
-      ? copy.room.tableTitleAllVoted
-      : view.viewerVote !== null
-        ? copy.room.tableTitleVoted
-        : copy.room.tableTitleVoting
-
-  return (
-    <h2
-      className={`font-serif text-2xl leading-tight ${revealed && consensus ? 'text-on-table-primary' : ''}`}
-    >
-      {title}
-    </h2>
-  )
-}
-
-function TableStatusLine({
-  view,
-  revealed,
-  singleRow = false,
-}: Pick<TableCenterProps, 'view' | 'revealed'> & { singleRow?: boolean }) {
-  const copy = useCopy()
-  const { voted: votedCount, connected: connectedCount } = turnVoteCounts(view)
-  return (
-    <p
-      className={`mt-1 flex items-center justify-center gap-x-2 text-xs text-on-table-muted ${
-        singleRow ? 'whitespace-nowrap' : 'flex-wrap'
-      }`}
-    >
-      <span>
-        {copy.header.round} {String(view.round).padStart(2, '0')}
-      </span>
-      <span aria-hidden="true">·</span>
-      <span className="font-medium text-on-table-primary" aria-live="polite">
-        {revealed ? copy.room.phase.revealed : copy.room.phase.voting}
-      </span>
-      <span aria-hidden="true">·</span>
-      <span className="inline-flex items-center gap-1">
-        <Users className="size-3.5" aria-hidden="true" />
-        {copy.room.votedCount(votedCount, connectedCount)}
-      </span>
-    </p>
-  )
-}
-
-function TableSignalLine({ view }: Pick<TableCenterProps, 'view'>) {
-  const copy = useCopy()
-  const signalSummary = signalSummaryText(summarizeSignals(view.participants), copy)
-  return (
-    <p
-      aria-live="polite"
-      title={signalSummary ?? undefined}
-      className="mt-1 h-4 max-w-[20rem] truncate text-xs text-on-table-primary"
-    >
-      {signalSummary}
-    </p>
-  )
-}
-
-function TableInfoSlot({
-  view,
-  revealed,
-  moodHint,
-}: Pick<TableCenterProps, 'view' | 'revealed' | 'moodHint'>) {
-  const copy = useCopy()
-  const isFacilitator = view.viewerId === view.facilitatorId
-  const facilitatorName =
-    view.participants.find((participant) => participant.id === view.facilitatorId)?.name ?? ''
-  return (
-    <div className="mt-1 flex h-10 items-center">
-      {revealed && hasPhase(view, PHASE.revealed) ? (
-        <p className="max-w-[20rem] text-xs text-balance text-on-table-muted">
-          {describeVerdict(view, copy).detail}
-        </p>
-      ) : view.timer ? (
-        <TimerDisplay timer={view.timer} />
-      ) : moodHint ? (
-        <p
-          title={moodHint}
-          className="line-clamp-2 max-w-[20rem] text-center text-xs text-balance text-on-table-muted"
-        >
-          {moodHint}
-        </p>
-      ) : (
-        !isFacilitator &&
-        hasPhase(view, PHASE.voting) && (
-          <p className="text-xs text-on-table-muted">
-            {copy.room.waitingForFacilitator(facilitatorName)}
-          </p>
-        )
-      )}
-    </div>
-  )
-}
-
-function FacilitatorActions({
-  view,
-  onReveal,
-  onReset,
-  onStartTimer,
-  onStopTimer,
-  onSetLocked,
-  onSetGroups,
-  timerOpensUpward = false,
-}: Pick<
-  TableCenterProps,
-  'view' | 'onReveal' | 'onReset' | 'onStartTimer' | 'onStopTimer' | 'onSetLocked' | 'onSetGroups'
-> & { timerOpensUpward?: boolean }) {
-  const copy = useCopy()
-  const isFacilitator = view.viewerId === view.facilitatorId
-  const nobodyVoted = nobodyVotedInTurn(view)
-  const hasGroups = view.groups.length > 0
-  return (
-    <>
-      {isFacilitator &&
-        (!hasPhase(view, PHASE.voting) ? (
-          hasGroups ? (
-            // "Vote again" in the controls row restarts the round; this slot keeps its height so nothing moves.
-            <div aria-hidden="true" className="h-11" />
-          ) : (
-            <Button
-              variant="primary"
-              onClick={onReset}
-              title={copy.room.newRoundShortcut}
-              aria-keyshortcuts="N"
-            >
-              <RotateCcw className="size-4" aria-hidden="true" />
-              {copy.room.newRound}
-              <ShortcutKey>N</ShortcutKey>
-            </Button>
-          )
-        ) : (
-          <Button
-            variant="primary"
-            onClick={onReveal}
-            disabled={nobodyVoted}
-            title={nobodyVoted ? copy.room.waitingForVotes : copy.room.revealShortcut}
-            aria-keyshortcuts="R"
-          >
-            <Eye className="size-4" aria-hidden="true" />
-            {copy.room.reveal}
-            <ShortcutKey>R</ShortcutKey>
-          </Button>
-        ))}
-      <div className="flex flex-wrap items-center justify-center gap-1">
-        {isFacilitator && (
-          // Kept in place after the reveal (hidden) so the lock button does not slide sideways.
-          <div className={hasPhase(view, PHASE.voting) ? '' : 'invisible'}>
-            <TimerPicker
-              running={view.timer !== null}
-              onStart={onStartTimer}
-              onStop={onStopTimer}
-              opensUpward={timerOpensUpward}
-            />
-          </div>
-        )}
-        {isFacilitator && view.groups.length === 0 && (
-          <GroupsEditor view={view} onSave={onSetGroups} />
-        )}
-        {isFacilitator ? (
-          <button
-            type="button"
-            onClick={() => onSetLocked(!view.locked)}
-            aria-pressed={view.locked}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-[0.8125rem] font-medium text-foreground hover:bg-accent"
-          >
-            {view.locked ? (
-              <LockOpen className="size-4" aria-hidden="true" />
-            ) : (
-              <Lock className="size-4" aria-hidden="true" />
-            )}
-            {view.locked ? copy.lock.unlock : copy.lock.lock}
-          </button>
-        ) : (
-          view.locked && (
-            <p className="flex items-center gap-2 text-xs text-on-table-muted">
-              <Lock className="size-3.5" aria-hidden="true" />
-              {copy.lock.lockedNote}
-            </p>
-          )
-        )}
-      </div>
-    </>
-  )
-}
-
-/**
- * The middle of the table. It keeps the same slots in every state (title, status line, timer, actions),
- * and the 3-2-1 countdown sits over it, so nothing around the table moves when the round changes.
- */
-function TableCenter(props: TableCenterProps & { horizontal: boolean }) {
-  const { view, countdown, horizontal } = props
-  const isFacilitator = view.viewerId === view.facilitatorId
-  const counting = countdown !== null
-
-  return (
-    <div className="relative z-20">
-      <div
-        className={`flex items-center ${horizontal ? 'gap-10' : 'flex-col gap-2'} ${counting ? 'invisible' : ''}`}
-        aria-hidden={counting}
-      >
-        <div className={`flex flex-col items-center text-center ${horizontal ? 'w-[20rem]' : ''}`}>
-          <TableTitle {...props} />
-          <TableStatusLine {...props} />
-          <TableSignalLine {...props} />
-          <TableInfoSlot {...props} />
-        </div>
-        <div
-          className={`flex flex-col items-center justify-center gap-2 ${
-            isFacilitator ? (horizontal ? 'min-h-24 min-w-[15rem]' : 'min-h-24') : ''
-          }`}
-        >
-          <FacilitatorActions {...props} />
-        </div>
-      </div>
-      {counting && <CountdownOverlay countdown={countdown} />}
-    </div>
-  )
-}
-
-/** In 3D only the title and the status line sit on the felt, which is too small for the rest. */
-function Table3dFeltCenter(
-  props: Pick<TableCenterProps, 'view' | 'revealed' | 'consensus' | 'countdown'>,
-) {
-  const counting = props.countdown !== null
-  return (
-    <div className="relative w-[16rem]">
-      <div
-        className={`flex flex-col items-center text-center whitespace-nowrap ${counting ? 'invisible' : ''}`}
-        aria-hidden={counting}
-      >
-        <TableTitle {...props} />
-        <TableStatusLine {...props} singleRow />
-      </div>
-      {props.countdown !== null && <CountdownOverlay countdown={props.countdown} />}
-    </div>
-  )
-}
-
-// The rest of the table centre, under the 3D table. Its height is reserved for guests too, so a
-// change of facilitator moves nothing.
-function Table3dControlBar(props: TableCenterProps) {
-  const counting = props.countdown !== null
-  return (
-    <div
-      className={`flex items-center justify-center gap-10 ${counting ? 'invisible' : ''}`}
-      aria-hidden={counting}
-      style={{
-        height: `${TABLE3D_CONTROL_BAR_HEIGHT / 16}rem`,
-        marginTop: `${TABLE3D_CONTROL_BAR_GAP / 16}rem`,
-      }}
-    >
-      <div className="flex w-[20rem] flex-col items-center text-center">
-        <TableSignalLine {...props} />
-        <TableInfoSlot {...props} />
-      </div>
-      {/* The actions keep one row (the bar's height is fixed); the text column gives up width instead. */}
-      <div className="flex min-w-[15rem] shrink-0 flex-col items-center justify-center gap-2">
-        <FacilitatorActions {...props} timerOpensUpward />
-      </div>
-    </div>
-  )
-}
-
 export function RoomTable({
   view,
   revealed,
@@ -485,11 +166,7 @@ export function RoomTable({
   const compact = viewerFirst.length >= COMPACT_SEATS_FROM
   const extremesVisible = revealed && !consensus ? extremes : null
   const copy = useCopy()
-  const arrivals = useArrivals(view.participants, view.viewerId)
-  const { play } = useSound()
-  useEffect(() => {
-    if (arrivals.size > 0) play(SOUND_CUE.arrival)
-  }, [arrivals, play])
+  const { arrivals, reactions, mood, moodHint, moodAnnouncement } = useTableAnnouncements(view)
   const seatedIds = useMemo(
     () => new Set(view.participants.map((participant) => participant.id)),
     [view.participants],
@@ -501,9 +178,6 @@ export function RoomTable({
     seatCount: viewerFirst.length,
     tabVisible,
   })
-  const mood = tableMoodOf(view)
-  const moodHint = tableHintOf(view, mood, copy)
-  const moodAnnouncement = useMoodAnnouncement(mood, moodHint, view.activeGroupId)
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const trippedEffects = useEffectsStore((state) => state.trippedEffects)
   const [softwareRendering] = useState(isSoftwareRendering)
@@ -534,7 +208,6 @@ export function RoomTable({
   }, [table3dLayoutFits, publishTable3dLayoutFits])
   useLayoutEffect(() => () => publishTable3dLayoutFits(true), [publishTable3dLayoutFits])
   const dustOn = ambient && !trippedEffects[EFFECT_KIND.dust] && !softwareRendering
-  const reactions = useReactionBubbles()
   const aiming = useAimingStore((state) => state.aiming)
   const throwAt = useAimThrow()
   const cancelAiming = useAimingStore((state) => state.dispatch)
@@ -558,9 +231,6 @@ export function RoomTable({
       onAim: () => void throwAt(target),
     }
   }
-  const reactorName = view.participants.find(
-    ({ id }) => id === reactions.latest?.participantId,
-  )?.name
   const renderSeat = (
     participant: (typeof viewerFirst)[number],
     index: number,
@@ -622,14 +292,11 @@ export function RoomTable({
   const reactionStatus = (
     <>
       <PokerThrowLayer viewerId={view.viewerId} />
-      <p key={reactions.latest?.id} role="status" aria-live="polite" className="sr-only">
-        {reactions.latest && reactorName
-          ? copy.reactions.reacted(reactorName, copy.reactions.names[reactions.latest.kind])
-          : ''}
-      </p>
-      <p role="status" aria-live="polite" className="sr-only">
-        {moodAnnouncement}
-      </p>
+      <TableAnnouncements
+        participants={view.participants}
+        reactions={reactions}
+        moodAnnouncement={moodAnnouncement}
+      />
     </>
   )
 

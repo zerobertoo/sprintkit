@@ -84,3 +84,21 @@ describe('layoutTags', () => {
     expect(overlaps(boxes)).toBe(false)
   })
 })
+
+describe('layoutTags around the HUD', () => {
+  it('moves a tag off a blocked area', () => {
+    const stage = { width: 800, height: 600 }
+    const tag = { width: 100, height: 40 }
+    const block = { x: 300, y: 0, width: 200, height: 160 }
+    const placed = layoutTags([{ id: 'a', x: 400, y: 100, behind: false }], stage, tag, undefined, [
+      block,
+    ]).get('a')
+    const overlaps =
+      placed !== undefined &&
+      placed.x < block.x + block.width &&
+      placed.x + tag.width > block.x &&
+      placed.y < block.y + block.height &&
+      placed.y + tag.height > block.y
+    expect(overlaps).toBe(false)
+  })
+})
