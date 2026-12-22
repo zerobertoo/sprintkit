@@ -2,7 +2,7 @@ import { DRINK_KINDS } from '@sprintkit/shared'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { drinkOf, loadDrink, saveDrink } from './drink.ts'
 
-const SEEDS = Array.from({ length: 60 }, (_unused, index) => `seed-${index}`)
+const IDS = Array.from({ length: 60 }, (_unused, index) => `seed-${index}`)
 
 function fakeStorage(entries = new Map<string, string>()) {
   vi.stubGlobal('localStorage', {
@@ -12,16 +12,27 @@ function fakeStorage(entries = new Map<string, string>()) {
   return entries
 }
 
+const person = (id: string, avatarSeed: string) => ({ id, avatarSeed })
+
 afterEach(() => vi.unstubAllGlobals())
 
 describe('drinkOf', () => {
   it('serves what the person picked', () => {
-    expect(drinkOf({ avatarSeed: 'seed-1', drink: 'none' })).toBe('none')
+    expect(drinkOf({ id: 'seed-1', drink: 'none' })).toBe('none')
   })
 
-  it('draws every drink across the seeds, but never an empty spot', () => {
-    const served = new Set(SEEDS.map((avatarSeed) => drinkOf({ avatarSeed })))
+  it('draws every drink across the people, but never an empty spot', () => {
+    const served = new Set(IDS.map((id) => drinkOf({ id })))
     expect(served).toEqual(new Set(DRINK_KINDS.filter((kind) => kind !== 'none')))
+  })
+})
+
+describe('a new face', () => {
+  it('leaves the drink on the table as it was', () => {
+    for (const id of IDS) {
+      const before = drinkOf(person(id, id))
+      expect(drinkOf(person(id, `${id}-shuffled`))).toBe(before)
+    }
   })
 })
 
