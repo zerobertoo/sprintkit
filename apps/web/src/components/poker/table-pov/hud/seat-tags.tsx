@@ -10,13 +10,12 @@ import {
   seatActionsOf,
 } from '../../../../lib/seat-actions.ts'
 import { SEAT_STATUS_TEXT, seatStatusOf } from '../../../../lib/seat-status.ts'
+import { TAG_SIZE } from '../../../../lib/table-pov/tag-layout.ts'
 import { Avatar } from '../../../ui/avatar.tsx'
 import { AimTargetOverlay } from '../../aim-target-overlay.tsx'
 import { ReactionBubbles } from '../../reaction-bubbles.tsx'
 import { SeatMenu } from '../../seat-menu.tsx'
 import { SignalBadge } from '../../signal-badge.tsx'
-
-export const TAG_SIZE = { width: 128, height: 48 } as const
 
 interface SeatTagsProps {
   view: PokerRoomView

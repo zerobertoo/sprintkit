@@ -8,6 +8,7 @@ export const ptBR: Copy = {
   pov: {
     stage: 'Mesa vista do seu lugar. As setas olham ao redor, Home olha para a frente.',
     recentre: 'Olhar para a frente',
+    mirror: 'Espelho',
   },
   artworks: {
     title: 'Obras da semana',

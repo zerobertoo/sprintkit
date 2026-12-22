@@ -32,6 +32,8 @@ interface Spot {
   y: number
 }
 
+export const TAG_SIZE = { width: 128, height: 48 } as const
+
 const GAP = 4
 // Moving a tag down covers the face it names, so it costs more than moving it up.
 const DOWNWARD_PENALTY = 3

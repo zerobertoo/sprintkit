@@ -4,8 +4,12 @@ import { Vector3 } from 'three'
 import { watchHudBlocks } from '../../../../lib/table-pov/hud-blocks.ts'
 import { projectToStage } from '../../../../lib/table-pov/project-to-stage.ts'
 import type { PovSeat } from '../../../../lib/table-pov/seating.ts'
-import { layoutTags, type PlacedTag, type TagAnchor } from '../../../../lib/table-pov/tag-layout.ts'
-import { TAG_SIZE } from '../hud/seat-tags.tsx'
+import {
+  layoutTags,
+  type PlacedTag,
+  TAG_SIZE,
+  type TagAnchor,
+} from '../../../../lib/table-pov/tag-layout.ts'
 import { characterName } from './character.tsx'
 
 // Just above the top of a head.

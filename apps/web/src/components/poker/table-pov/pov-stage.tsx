@@ -1,6 +1,6 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { hasPhase, PHASE, type PokerRoomView, THROW_AIM } from '@sprintkit/shared'
-import { LocateFixed } from 'lucide-react'
+import { LocateFixed, SquareUserRound } from 'lucide-react'
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -52,6 +52,7 @@ import { PovRoom } from './scene/room.tsx'
 import { PovTable } from './scene/table.tsx'
 import { TagProjector } from './scene/tag-projector.tsx'
 import { ViewerDrink } from './scene/viewer-drink.tsx'
+import { ViewerMirror } from './scene/viewer-mirror.tsx'
 
 export interface PovStageProps {
   view: PokerRoomView
@@ -118,6 +119,7 @@ export default function PovStage({
   const players = viewer ? [viewer, ...colleagues] : colleagues
   const [handButtons] = useState(() => new Map<string, HTMLElement>())
   const [raised, setRaised] = useState<number | null>(null)
+  const [mirrorOpen, setMirrorOpen] = useState(false)
   const [stageWidth, setStageWidth] = useState(0)
   const open = view.phase === PHASE.voting
   const { cardsVisible, cardsEnabled } = DECK_ACCESS_BY_TURN_STATE[viewerTurnState(view)]
@@ -283,6 +285,16 @@ export default function PovStage({
               />
             )}
             <DrawCallProbe stage={stage} />
+            {/* After the probe, which would otherwise read the calls of the mirror's picture. */}
+            {viewer && mirrorOpen && (
+              <ViewerMirror
+                count={count}
+                seed={viewer.avatarSeed}
+                dark={dark}
+                deckSize={view.cards.length}
+                stage={stage}
+              />
+            )}
             <FeltProjector count={count} target={feltTarget} bottomInset={handClearancePx} />
             <TagProjector
               seats={colleagues.map(({ id }, index) => ({ id, seat: seats[index + 1] as PovSeat }))}
@@ -333,6 +345,19 @@ export default function PovStage({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 hidden ring-2 ring-primary ring-inset group-focus-visible:block"
         />
+        {/* Above the artworks button: beside it, a narrow stage would put it under the hand. */}
+        <Button
+          data-hud-block
+          variant="outline"
+          size="icon"
+          className="absolute bottom-16 left-4 rounded-full bg-surface aria-pressed:bg-accent"
+          aria-label={copy.pov.mirror}
+          title={copy.pov.mirror}
+          aria-pressed={mirrorOpen}
+          onClick={() => setMirrorOpen((open) => !open)}
+        >
+          <SquareUserRound className="size-4" aria-hidden="true" />
+        </Button>
         <Button
           variant="outline"
           size="icon"
