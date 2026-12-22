@@ -1,64 +1,64 @@
 import { describe, expect, it } from 'vitest'
+import { en } from '../i18n/en.ts'
+import { ptBR } from '../i18n/pt-br.ts'
+import { MOTION_LEVEL } from '../motion/motion-level.ts'
+import { MAX_SEATS_AROUND_TABLE_ON_DESKTOP } from '../seat-layout.ts'
 import { POV_MIN_STAGE_HEIGHT, POV_UNAVAILABLE, povAvailability } from './availability.ts'
-import { readStoredPovFlag } from './preference.ts'
 
 const CAPABLE_INPUT = {
   webgl: true,
+  softwareRendering: false,
   narrow: false,
   seatCount: 6,
   systemReducedMotion: false,
   motionChoice: null,
-  softwareRendering: false,
   renderingFailed: false,
   budgetTripped: false,
   stageHeight: 800,
 }
 
+const reasonFor = (input: Partial<Parameters<typeof povAvailability>[0]>) => {
+  const availability = povAvailability({ ...CAPABLE_INPUT, ...input })
+  return availability.available ? null : availability.reason
+}
+
 describe('povAvailability', () => {
-  it('needs a stage of at least the minimum height', () => {
-    expect(povAvailability({ ...CAPABLE_INPUT, stageHeight: POV_MIN_STAGE_HEIGHT - 1 })).toEqual({
-      available: false,
-      reason: POV_UNAVAILABLE.stageTooShort,
-    })
-    expect(povAvailability({ ...CAPABLE_INPUT, stageHeight: 480 })).toEqual({ available: true })
+  it('is available when nothing blocks it', () => {
+    expect(povAvailability(CAPABLE_INPUT)).toEqual({ available: true })
   })
 
-  it('seats at most 18 people', () => {
-    expect(povAvailability({ ...CAPABLE_INPUT, seatCount: 19 })).toEqual({
-      available: false,
-      reason: POV_UNAVAILABLE.tooManySeats,
-    })
+  it.each([
+    [{ webgl: false }, POV_UNAVAILABLE.noWebgl],
+    [{ softwareRendering: true }, POV_UNAVAILABLE.softwareRendering],
+    [{ seatCount: MAX_SEATS_AROUND_TABLE_ON_DESKTOP + 1 }, POV_UNAVAILABLE.tooManySeats],
+    [{ narrow: true }, POV_UNAVAILABLE.narrow],
+    [{ systemReducedMotion: true }, POV_UNAVAILABLE.reducedMotion],
+    [{ renderingFailed: true }, POV_UNAVAILABLE.renderingFailed],
+    [{ budgetTripped: true }, POV_UNAVAILABLE.trippedBudget],
+    [{ stageHeight: POV_MIN_STAGE_HEIGHT - 1 }, POV_UNAVAILABLE.stageTooShort],
+  ])('is unavailable with %o', (input, reason) => {
+    expect(reasonFor(input)).toBe(reason)
   })
 
-  it('keeps narrow screens on the 2D table', () => {
-    expect(povAvailability({ ...CAPABLE_INPUT, narrow: true })).toEqual({
-      available: false,
-      reason: POV_UNAVAILABLE.narrow,
-    })
+  it('allows the seat limit and the minimum stage height exactly', () => {
+    expect(reasonFor({ seatCount: MAX_SEATS_AROUND_TABLE_ON_DESKTOP })).toBeNull()
+    expect(reasonFor({ stageHeight: POV_MIN_STAGE_HEIGHT })).toBeNull()
+  })
+
+  it('lets an explicit motion choice override the system reduced motion', () => {
+    for (const motionChoice of Object.values(MOTION_LEVEL)) {
+      expect(reasonFor({ systemReducedMotion: true, motionChoice })).toBeNull()
+    }
   })
 
   it('reports a hard limit before the stage height', () => {
-    expect(povAvailability({ ...CAPABLE_INPUT, webgl: false, stageHeight: 0 })).toEqual({
-      available: false,
-      reason: POV_UNAVAILABLE.noWebgl,
-    })
-  })
-})
-
-describe('readStoredPovFlag', () => {
-  it('is on only for the enabled value', () => {
-    expect(readStoredPovFlag({ getItem: () => 'enabled' })).toBe(true)
-    expect(readStoredPovFlag({ getItem: () => null })).toBe(false)
+    expect(reasonFor({ webgl: false, stageHeight: 0 })).toBe(POV_UNAVAILABLE.noWebgl)
   })
 
-  it('is off when storage is unavailable', () => {
-    expect(readStoredPovFlag(null)).toBe(false)
-    expect(
-      readStoredPovFlag({
-        getItem: () => {
-          throw new Error('blocked')
-        },
-      }),
-    ).toBe(false)
+  it('has a text for every reason in both languages', () => {
+    for (const reason of Object.values(POV_UNAVAILABLE)) {
+      expect(en.table3d.unavailable[reason]).toBeTruthy()
+      expect(ptBR.table3d.unavailable[reason]).toBeTruthy()
+    }
   })
 })

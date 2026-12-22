@@ -16,7 +16,6 @@ import {
   SEAT_CARD_REST_HEIGHT,
   seatCardDepth,
 } from '../../../lib/table3d/seat-card-layout.ts'
-import type { SeatRingPoint } from '../../../lib/table3d/seat-ring.ts'
 import { voteWasChanged } from '../../../lib/vote-change.ts'
 import type { CardTextures } from './use-card-textures.ts'
 
@@ -26,7 +25,8 @@ const CARD_CORNER_SHARE = 8 / CARD_UNITS.width
 const HIDDEN_OPACITY = 0.001
 
 export interface SeatCard3dProps {
-  position: SeatRingPoint
+  // On the felt, in table units.
+  position: { x: number; z: number }
   width: number
   // The seat has a card on the table: voted, and in the turn.
   present: boolean

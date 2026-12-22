@@ -6,10 +6,6 @@ import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
 import { signalSummaryText, summarizeSignals } from '../../lib/signal-summary.ts'
 import { nobodyVotedInTurn, TABLE_MOOD, tableMoodOf, turnVoteCounts } from '../../lib/table-mood.ts'
-import {
-  TABLE3D_CONTROL_BAR_GAP,
-  TABLE3D_CONTROL_BAR_HEIGHT,
-} from '../../lib/table3d/table-layout.ts'
 import { Button } from '../ui/button.tsx'
 import { ShortcutKey } from '../ui/shortcut-key.tsx'
 import { GroupsEditor } from './groups-editor.tsx'
@@ -77,19 +73,11 @@ export function TableTitle({
   )
 }
 
-export function TableStatusLine({
-  view,
-  revealed,
-  singleRow = false,
-}: Pick<TableCenterProps, 'view' | 'revealed'> & { singleRow?: boolean }) {
+export function TableStatusLine({ view, revealed }: Pick<TableCenterProps, 'view' | 'revealed'>) {
   const copy = useCopy()
   const { voted: votedCount, connected: connectedCount } = turnVoteCounts(view)
   return (
-    <p
-      className={`mt-1 flex items-center justify-center gap-x-2 text-xs text-on-table-muted ${
-        singleRow ? 'whitespace-nowrap' : 'flex-wrap'
-      }`}
-    >
+    <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-on-table-muted">
       <span>
         {copy.header.round} {String(view.round).padStart(2, '0')}
       </span>
@@ -277,50 +265,6 @@ export function TableCenter(props: TableCenterProps & { horizontal: boolean }) {
         </div>
       </div>
       {counting && <CountdownOverlay countdown={countdown} />}
-    </div>
-  )
-}
-
-/** In 3D only the title and the status line sit on the felt, which is too small for the rest. */
-export function Table3dFeltCenter(
-  props: Pick<TableCenterProps, 'view' | 'revealed' | 'consensus' | 'countdown'>,
-) {
-  const counting = props.countdown !== null
-  return (
-    <div className="relative w-[16rem]">
-      <div
-        className={`flex flex-col items-center text-center whitespace-nowrap ${counting ? 'invisible' : ''}`}
-        aria-hidden={counting}
-      >
-        <TableTitle {...props} />
-        <TableStatusLine {...props} singleRow />
-      </div>
-      {props.countdown !== null && <CountdownOverlay countdown={props.countdown} />}
-    </div>
-  )
-}
-
-// The rest of the table centre, under the 3D table. Its height is reserved for guests too, so a
-// change of facilitator moves nothing.
-export function Table3dControlBar(props: TableCenterProps) {
-  const counting = props.countdown !== null
-  return (
-    <div
-      className={`flex items-center justify-center gap-10 ${counting ? 'invisible' : ''}`}
-      aria-hidden={counting}
-      style={{
-        height: `${TABLE3D_CONTROL_BAR_HEIGHT / 16}rem`,
-        marginTop: `${TABLE3D_CONTROL_BAR_GAP / 16}rem`,
-      }}
-    >
-      <div className="flex w-[20rem] flex-col items-center text-center">
-        <TableSignalLine {...props} />
-        <TableInfoSlot {...props} />
-      </div>
-      {/* The actions keep one row (the bar's height is fixed); the text column gives up width instead. */}
-      <div className="flex min-w-[15rem] shrink-0 flex-col items-center justify-center gap-2">
-        <FacilitatorActions {...props} timerOpensUpward />
-      </div>
     </div>
   )
 }

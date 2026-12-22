@@ -13,11 +13,4 @@ describe('table3dColorsFor', () => {
     expect(colors.felt).toBe('#1a2a20')
     expect(colors.rail).toBe('#4d3c2c')
   })
-
-  it('lights the table at night more softly than by day', () => {
-    expect(table3dColorsFor(TABLE3D_THEME.dark).light).toBeLessThan(
-      table3dColorsFor(TABLE3D_THEME.light).light,
-    )
-    expect(table3dColorsFor(TABLE3D_THEME.dark).light).toBeGreaterThan(0)
-  })
 })

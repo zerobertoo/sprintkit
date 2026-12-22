@@ -6,7 +6,7 @@ import {
   type PokerRoomView,
   ROOM_KIND,
 } from '@sprintkit/shared'
-import { type FormEvent, lazy, Suspense, useEffect, useState } from 'react'
+import { type FormEvent, lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CardNoteStrip } from '../components/poker/card-note-strip.tsx'
 import { DeckStrip } from '../components/poker/deck-strip.tsx'
@@ -34,7 +34,7 @@ import { usePresenceAnnouncement } from '../hooks/use-presence-announcement.ts'
 import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
 import { useRoomSounds } from '../hooks/use-room-sounds.ts'
 import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
-import { useTablePov } from '../hooks/use-table-pov.ts'
+import { useTable3d } from '../hooks/use-table3d.ts'
 import { useTimerEndChime } from '../hooks/use-timer-end-chime.ts'
 import { viewerTurnState } from '../lib/group-turn.ts'
 import { turnHintOf } from '../lib/mood-hint.ts'
@@ -42,6 +42,7 @@ import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
 import { findExtremeCards } from '../lib/round.ts'
 import { nobodyVotedInTurn } from '../lib/table-mood.ts'
 import { type RoomStatus, useRoomStore } from '../stores/room-store.ts'
+import { useTable3dStore } from '../stores/table3d-store.ts'
 
 const PovStage = lazy(() => import('../components/poker/table-pov/pov-stage.tsx'))
 
@@ -169,7 +170,13 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   useRoomSounds(view, revealed, easterEgg)
   useTimerEndChime(view.timer)
   const { headerRef, stageHeight } = usePovStageHeight()
-  const pov = useTablePov(view.participants.length, stageHeight)
+  const table3d = useTable3d(view.participants.length, stageHeight)
+  const publishStageHeight = useTable3dStore((state) => state.setStageHeight)
+  // Before paint, so the header toggle never shows a stale reason for a frame.
+  useLayoutEffect(() => {
+    publishStageHeight(stageHeight)
+    return () => publishStageHeight(Number.POSITIVE_INFINITY)
+  }, [stageHeight, publishStageHeight])
   const votedCards = revealedView ? Object.values(revealedView.votes) : []
 
   useEffect(() => {
@@ -218,7 +225,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
         )}
         {online && <PresenceLine announcement={presence} />}
       </div>
-      {pov.active ? (
+      {table3d.active ? (
         <main>
           <h1 className="sr-only">{copy.room.title}</h1>
           <Table3dErrorBoundary>

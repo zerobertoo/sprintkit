@@ -66,7 +66,6 @@ for (const [theme, width, height, grouped] of [
         return name === 37446 ? 'Test GPU' : original.call(this, name)
       }
     }
-    localStorage.setItem('sprintkit:table-pov', 'enabled')
     localStorage.setItem('sprintkit:table3d', 'enabled')
     localStorage.setItem('sprintkit:theme', mode)
   }, theme)

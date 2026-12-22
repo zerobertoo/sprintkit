@@ -37,7 +37,6 @@ async function openRoom({ width, height, language, theme }) {
   await context.addInitScript(hideSoftwareRenderer)
   await context.addInitScript(
     ([lang, mode]) => {
-      localStorage.setItem('sprintkit:table-pov', 'enabled')
       localStorage.setItem('sprintkit:table3d', 'enabled')
       localStorage.setItem('sprintkit:language', lang)
       localStorage.setItem('sprintkit:theme', mode)

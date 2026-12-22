@@ -1,16 +1,6 @@
 import { hasPhase, PHASE, type PokerRoomView, THROW_AIM } from '@sprintkit/shared'
 import { AnimatePresence, motion } from 'motion/react'
-import {
-  type CSSProperties,
-  lazy,
-  type ReactNode,
-  Suspense,
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { type CSSProperties, type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { useAimThrow } from '../../hooks/use-aim-throw.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useEndAimingWithTable } from '../../hooks/use-end-aiming-with-table.ts'
@@ -18,7 +8,6 @@ import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
 import { useTabVisible } from '../../hooks/use-tab-visible.ts'
 import { useTableAnnouncements } from '../../hooks/use-table-announcements.ts'
-import { useTable3d } from '../../hooks/use-table3d.ts'
 import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { isSoftwareRendering } from '../../lib/effects/render-capability.ts'
 import { groupBadgeOf } from '../../lib/group-palette.ts'
@@ -36,21 +25,15 @@ import {
   WIDE_TABLE_MIN_WIDTH,
 } from '../../lib/seat-layout.ts'
 import { TABLE_MOOD } from '../../lib/table-mood.ts'
-import { seatCardPositions } from '../../lib/table3d/seat-card-layout.ts'
-import { planTable3d } from '../../lib/table3d/table-plan.ts'
 import { isAiming } from '../../lib/throws/aiming.ts'
 import { useAimingStore } from '../../stores/aiming-store.ts'
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
-import { useTable3dStore } from '../../stores/table3d-store.ts'
 import { AimTargetOverlay } from './aim-target-overlay.tsx'
 import { FeltDust } from './felt-dust.tsx'
 import { PokerThrowLayer } from './poker-throw-layer.tsx'
 import { SEAT_PRESENTATION, Seat, type SeatPresentation } from './seat.tsx'
 import { TableAnnouncements } from './table-announcements.tsx'
-import { Table3dControlBar, Table3dFeltCenter, TableCenter } from './table-center.tsx'
-import { Table3dErrorBoundary } from './table3d/table3d-error-boundary.tsx'
-
-const Table3dCanvas = lazy(() => import('./table3d/table3d-canvas.tsx'))
+import { TableCenter } from './table-center.tsx'
 
 // Width in CSS pixels normalized to a 16px root, so it compares with the rem-based seat sizes.
 function useMeasuredWidth(): [(element: HTMLElement | null) => void, number | null] {
@@ -181,32 +164,6 @@ export function RoomTable({
   const showGhostSeats = ambient && mood === TABLE_MOOD.alone
   const trippedEffects = useEffectsStore((state) => state.trippedEffects)
   const [softwareRendering] = useState(isSoftwareRendering)
-  const withGroups = view.groups.length > 0
-  const fittedBefore = useRef(false)
-  const table3dPlan = useMemo(
-    () =>
-      layoutWidth === null
-        ? null
-        : planTable3d({
-            seatCount: viewerFirst.length,
-            columnWidth: layoutWidth,
-            viewportHeight,
-            withGroups,
-            wasFitting: fittedBefore.current,
-          }),
-    [layoutWidth, viewportHeight, viewerFirst.length, withGroups],
-  )
-  const table3dLayoutFits = table3dPlan?.fits ?? false
-  useLayoutEffect(() => {
-    fittedBefore.current = table3dLayoutFits
-  }, [table3dLayoutFits])
-  const table3d = useTable3d(viewerFirst.length, table3dLayoutFits)
-  const publishTable3dLayoutFits = useTable3dStore((state) => state.setLayoutFits)
-  // Before paint, so the header toggle never shows a stale reason for a frame.
-  useLayoutEffect(() => {
-    publishTable3dLayoutFits(table3dLayoutFits)
-  }, [table3dLayoutFits, publishTable3dLayoutFits])
-  useLayoutEffect(() => () => publishTable3dLayoutFits(true), [publishTable3dLayoutFits])
   const dustOn = ambient && !trippedEffects[EFFECT_KIND.dust] && !softwareRendering
   const aiming = useAimingStore((state) => state.aiming)
   const throwAt = useAimThrow()
@@ -300,122 +257,6 @@ export function RoomTable({
       moodHint={moodHint}
     />
   )
-
-  if (table3d.active && table3dPlan) {
-    const { cardWidth } = table3dPlan
-    const table3dScene = table3dPlan.layout
-    const { box, camera, seats, felt, outline } = table3dScene
-    const boxAspect = { aspectRatio: `${box.width} / ${box.height}` }
-    const percentOfBox = (point: { x: number; y: number }) => ({
-      left: `${(point.x / box.width) * 100}%`,
-      top: `${(point.y / box.height) * 100}%`,
-    })
-    const centerProps = {
-      view,
-      revealed,
-      countdown,
-      consensus,
-      onReveal,
-      onReset,
-      onStartTimer,
-      onStopTimer,
-      onSetLocked,
-      onSetGroups,
-      moodHint,
-    }
-    const cardPositions = seatCardPositions(table3dScene, cardWidth)
-    const seatCards = viewerFirst.map((participant, index) => ({
-      id: participant.id,
-      position: cardPositions[index] ?? { x: 0, z: 0 },
-      present: participant.hasVoted && isParticipantInTurn(view, participant),
-      vote: votes[participant.id],
-      revealed,
-      index,
-      extreme: extremeKindOf(votes[participant.id], extremesVisible) !== null,
-      isViewer: participant.id === view.viewerId,
-      ownVote: participant.id === view.viewerId ? view.viewerVote : null,
-    }))
-
-    // Same order as the 2D table: the facilitator reaches "Reveal" (in the bar) before the seats.
-    return (
-      // The box was sized into the room's bottom padding (table3dBoxSize).
-      <div ref={measureRef} className={`w-full ${withGroups || revealed ? '' : '-mb-8'}`}>
-        {reactionStatus}
-        <div className="relative">
-          <div className="relative w-full" style={boxAspect}>
-            <Table3dErrorBoundary>
-              <Suspense fallback={null}>
-                <Table3dCanvas
-                  camera={camera}
-                  cards={seatCards}
-                  cardWidth={cardWidth}
-                  calm={calm}
-                  deckValues={view.cards}
-                />
-              </Suspense>
-            </Table3dErrorBoundary>
-            <div
-              data-throw-table
-              data-mood={mood}
-              className="absolute rounded-full"
-              style={{
-                ...percentOfBox({ x: felt.left, y: felt.top }),
-                width: `${(felt.width / box.width) * 100}%`,
-                height: `${(felt.height / box.height) * 100}%`,
-              }}
-            >
-              {tableAim && <AimTargetOverlay {...tableAim} />}
-            </div>
-            {consensus && revealed && (
-              <svg
-                aria-hidden="true"
-                data-consensus-outline
-                className="pointer-events-none absolute inset-0 size-full overflow-visible fill-none stroke-primary"
-                viewBox={`0 0 ${box.width} ${box.height}`}
-              >
-                <polygon
-                  points={outline.map(({ x, y }) => `${x},${y}`).join(' ')}
-                  strokeWidth={2}
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-            )}
-            <div
-              className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
-              style={percentOfBox(table3dScene.center)}
-            >
-              <Table3dFeltCenter {...centerProps} />
-            </div>
-          </div>
-          <Table3dControlBar {...centerProps} />
-          <ul
-            className={`pointer-events-none absolute inset-x-0 top-0 m-0 list-none p-0 ${
-              isAiming(aiming) ? 'z-40' : 'z-10'
-            }`}
-            style={boxAspect}
-          >
-            <AnimatePresence custom={seatedIds}>
-              {viewerFirst.map((participant, index) => {
-                const seat = seats[index]
-                if (!seat) return null
-                return (
-                  <SeatSlot
-                    key={participant.id}
-                    id={participant.id}
-                    className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2"
-                    style={percentOfBox(seat)}
-                  >
-                    {renderSeat(participant, index, 'bottom', SEAT_PRESENTATION.compact)}
-                  </SeatSlot>
-                )
-              })}
-            </AnimatePresence>
-          </ul>
-        </div>
-      </div>
-    )
-  }
 
   if (!fitsAroundTable) {
     return (

@@ -51,7 +51,6 @@ for (const [theme, width, height, people] of [
   const context = await browser.newContext({ locale: 'en-US', viewport: { width, height } })
   await context.addInitScript(hideSoftwareRenderer)
   await context.addInitScript((mode) => {
-    localStorage.setItem('sprintkit:table-pov', 'enabled')
     localStorage.setItem('sprintkit:table3d', 'enabled')
     localStorage.setItem('sprintkit:theme', mode)
   }, theme)
@@ -170,7 +169,6 @@ for (const [theme, width, height, people] of [
   })
   await context.addInitScript(hideSoftwareRenderer)
   await context.addInitScript(() => {
-    localStorage.setItem('sprintkit:table-pov', 'enabled')
     localStorage.setItem('sprintkit:table3d', 'enabled')
   })
   const page = await context.newPage()

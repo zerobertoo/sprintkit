@@ -34,7 +34,6 @@ async function seat(theme, width = 1280) {
         return name === 37446 ? 'Test GPU' : original.call(this, name)
       }
     }
-    localStorage.setItem('sprintkit:table-pov', 'enabled')
     localStorage.setItem('sprintkit:table3d', 'enabled')
     localStorage.setItem('sprintkit:theme', mode)
   }, theme)
@@ -150,7 +149,33 @@ async function lookingAwayAndNarrow() {
   await bia.context().close()
 }
 
+// Mid round, with a vote cast and a throw aimed, the window shrinks below the stage and comes back.
+async function shrinkAndRestore() {
+  const ana = await seat('light')
+  await ana.goto(baseUrl)
+  await ana.getByLabel('Your name').fill('Ana')
+  await ana.getByRole('button', { name: 'Create a room' }).click()
+  await ana.waitForURL(/\/r\//)
+  const stage = ana.locator('[data-pov-stage]')
+  await stage.getByRole('button', { name: 'Vote 5', exact: true }).click()
+  await pick(ana, 'Paper ball')
+  await ana.setViewportSize({ width: 700, height: 800 })
+  await stage.waitFor({ state: 'detached', timeout: 5000 })
+  check('a narrow window falls back to 2D', (await ana.locator('[data-throw-table]').count()) === 1)
+  // The 2D deck folds away after a vote and names it instead.
+  check('the vote survives the fall back', (await ana.getByText(/Your vote\s*5/).count()) > 0)
+  await ana.setViewportSize({ width: 1280, height: 800 })
+  await stage.waitFor({ timeout: 10_000 })
+  await stage.getByRole('button', { name: /\b5\b/, pressed: true }).waitFor()
+  check(
+    'the stage comes back with the same vote and one throw target',
+    (await ana.locator('[data-throw-table]').count()) === 1,
+  )
+  await ana.context().close()
+}
+
 try {
+  await shrinkAndRestore()
   await lookingAwayAndNarrow()
   for (const theme of ['light', 'dark']) {
     const ana = await seat(theme)

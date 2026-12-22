@@ -56,7 +56,6 @@ for (const people of [2, 8, 18]) {
     const context = await browser.newContext({ locale: 'en-US', viewport: { width, height } })
     await context.addInitScript(hideSoftwareRenderer)
     await context.addInitScript((mode) => {
-      localStorage.setItem('sprintkit:table-pov', 'enabled')
       localStorage.setItem('sprintkit:table3d', 'enabled')
       localStorage.setItem('sprintkit:theme', mode)
     }, theme)

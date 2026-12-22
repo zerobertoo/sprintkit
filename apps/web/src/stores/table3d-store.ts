@@ -12,20 +12,21 @@ function browserStorage(): Storage | null {
 
 interface Table3dStore {
   enabled: boolean
-  // Published by the room table, which is the one that measures the column; the header toggle reads it.
-  layoutFits: boolean
+  // Published by the room, which is the one that measures the header; the header toggle reads it.
+  stageHeight: number
   setEnabled: (enabled: boolean) => void
-  setLayoutFits: (layoutFits: boolean) => void
+  setStageHeight: (stageHeight: number) => void
 }
 
 export const useTable3dStore = create<Table3dStore>((set) => ({
   enabled: readStoredTable3dChoice(browserStorage()),
-  layoutFits: true,
+  // Until a room measures it, nothing is too short.
+  stageHeight: Number.POSITIVE_INFINITY,
   setEnabled(enabled) {
     writeStoredTable3dChoice(browserStorage(), enabled)
     set({ enabled })
   },
-  setLayoutFits(layoutFits) {
-    set({ layoutFits })
+  setStageHeight(stageHeight) {
+    set({ stageHeight })
   },
 }))
