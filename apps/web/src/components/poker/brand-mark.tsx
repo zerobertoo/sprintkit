@@ -31,7 +31,7 @@ export function BrandMark({ className = 'size-8' }: { className?: string }) {
           height="40"
           rx="6"
           transform="rotate(12 41.5 31)"
-          fill="var(--olive)"
+          fill="var(--ochre)"
         />
       </g>
       <rect

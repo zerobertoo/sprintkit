@@ -50,28 +50,28 @@ export interface CardPalette {
   backInk: string
   // The back's diamond lines: the foreground at 18%, as `--card-pattern` mixes it.
   pattern: string
-  // The olive outline on an extreme card.
+  // The ochre outline on an extreme card.
   outline: string
 }
 
 const LIGHT_PALETTE: CardPalette = {
-  surface: '#fdfefb',
-  foreground: '#1a2b20',
-  border: '#cfd6c9',
+  surface: '#fffcf6',
+  foreground: '#2a241c',
+  border: '#e0d5c1',
   back: '#2f6f5e',
   backInk: '#fbfcf8',
-  pattern: 'rgba(26, 43, 32, 0.18)',
-  outline: '#66723a',
+  pattern: 'rgba(42, 36, 28, 0.18)',
+  outline: '#8a5c0a',
 }
 
 const DARK_PALETTE: CardPalette = {
-  surface: '#21201e',
-  foreground: '#ecebe4',
-  border: '#383733',
+  surface: '#2b231c',
+  foreground: '#f4ecdf',
+  border: '#46392d',
   back: '#2d5a49',
   backInk: '#0a1d12',
   pattern: 'rgba(236, 235, 228, 0.18)',
-  outline: '#969e66',
+  outline: '#dcae55',
 }
 
 export function cardPaletteFor(dark: boolean): CardPalette {

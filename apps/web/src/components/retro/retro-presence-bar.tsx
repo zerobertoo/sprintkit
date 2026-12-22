@@ -119,7 +119,7 @@ export function RetroPresenceBar({
                 </span>
                 {person.id === facilitatorId && (
                   <span
-                    className="inline-flex items-center gap-1 font-mono text-xs text-olive"
+                    className="inline-flex items-center gap-1 font-mono text-xs text-ochre"
                     title={copy.seat.facilitator}
                   >
                     <Crown className="size-3.5" aria-hidden="true" />

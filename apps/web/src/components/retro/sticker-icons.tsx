@@ -20,8 +20,8 @@ const ARTWORK: Record<RetroStickerKind, { icon: Icon; color: string }> = {
   agree: { icon: ThumbsUp, color: 'var(--primary)' },
   important: { icon: WarningCircle, color: 'var(--danger)' },
   love: { icon: Heart, color: 'var(--danger)' },
-  funny: { icon: SmileyWink, color: 'var(--olive)' },
-  celebrate: { icon: Confetti, color: 'var(--olive)' },
+  funny: { icon: SmileyWink, color: 'var(--ochre)' },
+  celebrate: { icon: Confetti, color: 'var(--ochre)' },
   confused: { icon: Question, color: 'var(--muted-foreground)' },
   look: { icon: Eyes, color: 'var(--foreground)' },
 }

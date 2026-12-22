@@ -15,7 +15,7 @@ import { RetroStickerStrip } from './retro-sticker-strip.tsx'
 const TONE_ACCENT: Record<RetroColumnTone, string> = {
   positive: 'border-t-primary',
   negative: 'border-t-peach',
-  neutral: 'border-t-olive',
+  neutral: 'border-t-ochre',
 }
 
 interface RetroCardProps {

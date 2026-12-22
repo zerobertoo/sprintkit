@@ -71,7 +71,7 @@ export function RetroPhaseHeader({
         </div>
       </section>
       <p className="flex min-h-13 items-center gap-2 text-[0.8125rem] text-muted-foreground">
-        <Lightbulb className="size-3.5 shrink-0 text-olive" aria-hidden="true" />
+        <Lightbulb className="size-3.5 shrink-0 text-ochre" aria-hidden="true" />
         <span>
           {copy.retro.stageHint[stage]}
           {!isFacilitator && ` ${copy.retro.waitingForFacilitator}`}

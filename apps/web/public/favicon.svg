@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="SprintKit">
   <style>
-    .back-card { fill: #66723a; }
+    .back-card { fill: #8a5c0a; }
     .front-card { fill: #2f6f5e; }
     @media (prefers-color-scheme: dark) {
-      .back-card { fill: #969e66; }
+      .back-card { fill: #dcae55; }
       .front-card { fill: #65b694; }
     }
   </style>

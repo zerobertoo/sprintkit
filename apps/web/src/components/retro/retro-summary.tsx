@@ -55,7 +55,7 @@ function SignalCard({
 }
 
 const TONE_LABEL_CLASSES: Record<RetroColumnTone, string> = {
-  negative: 'text-olive',
+  negative: 'text-ochre',
   positive: 'text-primary',
   neutral: 'text-muted-foreground',
 }

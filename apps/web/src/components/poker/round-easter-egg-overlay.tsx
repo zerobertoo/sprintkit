@@ -175,7 +175,7 @@ function NobodyKnowsScene() {
           animate={{ y: '125vh', rotate: item.rotate + item.spin }}
           transition={{ delay: item.delay, duration: item.duration, ease: 'easeIn' }}
         >
-          <PlayingCard value="?" tone={index % 3 === 0 ? 'olive' : 'paper'} size="seat" />
+          <PlayingCard value="?" tone={index % 3 === 0 ? 'ochre' : 'paper'} size="seat" />
         </motion.div>
       ))}
       <BigCard kind="nobody-knows" card="?" />
