@@ -12,3 +12,8 @@ export function clockHandAngles(date: Date) {
 export function millisecondsToNextMinute(date: Date): number {
   return 60_000 - date.getSeconds() * 1000 - date.getMilliseconds()
 }
+
+export function digitalTimeOf(date: Date): string {
+  const two = (value: number) => String(value).padStart(2, '0')
+  return `${two(date.getHours())}:${two(date.getMinutes())}`
+}

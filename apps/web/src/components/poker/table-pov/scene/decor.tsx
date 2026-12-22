@@ -9,13 +9,12 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { merged, type Point, painted, placed, rod, turned } from './geometry-parts.ts'
 import { boardTexture, posterTexture } from './textures.ts'
-import { WallClockHands } from './wall-clock-hands.tsx'
+import { WallClock } from './wall-clock.tsx'
 
 const BRASS = '#c49a3f'
 const BOARD_Z = -0.9
 const PRINT_HEIGHT = 1.9
-// the clock hangs beside the door, low enough to show without looking up
-const CLOCK_HEIGHT = 1.9
+const CLOCK_HEIGHT = 2.45
 const clockDepthOf = (rz: number) => rz + 0.1
 const doorDepthOf = (rz: number) => rz + 1.1
 const WARM = { sky: '#f2d9b8', hill: '#2f6f5e', sun: '#e2784a' } as const
@@ -256,14 +255,7 @@ function rearParts({ rz, wall, halfWidth, dark }: DecorProps): BufferGeometry[] 
     ]
   })
 
-  const onSideWall = (depth: number) =>
-    turned([halfWidth - depth, CLOCK_HEIGHT, clockDepthOf(rz)], new Vector3(0, 0, 1), Math.PI / 2)
-  const clock = [
-    painted(new CylinderGeometry(0.3, 0.3, 0.07, 40), wood, onSideWall(0.035)),
-    painted(new CylinderGeometry(0.25, 0.25, 0.02, 40), '#f1ede1', onSideWall(0.075)),
-  ]
-
-  return [...door, ...sideboard, ...cooler, ...sofas, ...clock]
+  return [...door, ...sideboard, ...cooler, ...sofas]
 }
 
 /** Furniture and wall pieces, merged into one mesh besides the printed surfaces. */
@@ -300,7 +292,7 @@ export function Decor(props: DecorProps) {
           <meshStandardMaterial map={posterTexture(sky, hill, sun)} roughness={0.6} />
         </mesh>
       ))}
-      <WallClockHands position={[halfWidth - 0.095, CLOCK_HEIGHT, clockDepthOf(rz)]} />
+      <WallClock position={[halfWidth, CLOCK_HEIGHT, clockDepthOf(rz)]} dark={dark} />
       {/* the border of the rug */}
       <mesh
         position={[0, 0.008, 0]}

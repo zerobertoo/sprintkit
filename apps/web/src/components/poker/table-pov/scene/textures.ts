@@ -202,3 +202,21 @@ export function skyTexture(dark: boolean): CanvasTexture {
     }
   })
 }
+
+export function digitalClockTexture(time: string): CanvasTexture {
+  // one texture repainted on each new minute: a key per time would pile up in the cache
+  const texture = canvasTexture('digital-clock', 512, 216, () => {})
+  const context = (texture.image as HTMLCanvasElement).getContext('2d')
+  if (context && texture.userData.time !== time) {
+    context.fillStyle = '#101814'
+    context.fillRect(0, 0, 512, 216)
+    context.fillStyle = '#8df2b4'
+    context.font = 'bold 150px ui-monospace, Consolas, monospace'
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+    context.fillText(time, 256, 116)
+    texture.userData.time = time
+    texture.needsUpdate = true
+  }
+  return texture
+}
