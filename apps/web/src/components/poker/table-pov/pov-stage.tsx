@@ -64,7 +64,6 @@ export interface PovStageProps {
   height: number
   extremes: ExtremeCards | null
   actions: PovStageActions
-  // The controls laid over the scene.
   children: ReactNode
 }
 

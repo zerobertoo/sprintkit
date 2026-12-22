@@ -8,7 +8,6 @@ import { tableSizeFor } from '../../../../lib/table-pov/seating.ts'
 
 const OUTLINE_POINTS = 32
 
-/** Keeps the HTML target for throws over the felt. */
 export function FeltProjector({
   count,
   target,

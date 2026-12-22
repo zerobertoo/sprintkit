@@ -22,7 +22,6 @@ export interface CardsProps {
   hand: Omit<HandProps, 'textures' | 'cards' | 'calm' | 'motion' | 'count' | 'selected'>
 }
 
-/** Every card of the round: the ones lying on the table and the ones in the viewer's hand. */
 export function Cards({ view, players, seats, votes, extremes, calm, motion, hand }: CardsProps) {
   const dark = useThemeStore((state) => state.dark)
   const textures = useCardTextures(dark, view.cards)

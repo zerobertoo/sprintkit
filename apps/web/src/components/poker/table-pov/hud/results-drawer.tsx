@@ -7,7 +7,6 @@ import { Button } from '../../../ui/button.tsx'
 import { GroupResults } from '../../group-results.tsx'
 import { ResultDistribution } from '../../results-panel.tsx'
 
-/** Distribution and group results, out of the way of the cards until asked for. */
 export function ResultsDrawer({
   view,
   revealed,

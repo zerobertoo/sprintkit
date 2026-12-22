@@ -35,7 +35,6 @@ export interface HandLayout {
   cards: HandCardSpot[]
 }
 
-/** Where each card of the viewer's hand sits, fanned along the bottom of the stage. */
 export function handLayout(cardCount: number, stage: Stage): HandLayout {
   const cardWidthPx = Math.min(
     CARD_WIDTH.max,

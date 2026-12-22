@@ -3,7 +3,6 @@ import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'rea
 import { useCopy } from '../../../../hooks/use-copy.ts'
 import { Button } from '../../../ui/button.tsx'
 
-/** In a column on the left of a wide stage, clear of the person across; on a narrow one, where they do not fit, behind a button. */
 export function GroupsDisclosure({
   hasGroups,
   children,

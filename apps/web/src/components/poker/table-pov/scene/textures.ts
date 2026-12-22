@@ -132,7 +132,6 @@ export function faceTexture(seed: string, onPainted: () => void): CanvasTexture 
   })
 }
 
-// The city outside: day in the light theme, night in the dark one.
 export function skyTexture(dark: boolean): CanvasTexture {
   return canvasTexture(`sky:${dark}`, 512, 384, (context) => {
     const gradient = context.createLinearGradient(0, 0, 0, 384)

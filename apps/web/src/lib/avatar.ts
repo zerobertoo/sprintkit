@@ -62,7 +62,6 @@ function hashOf(seed: string): number {
   return hash
 }
 
-/** How the avatar translates to a character: its colours, plus an accessory of its own. */
 export const avatarLookOf = cached((seed): AvatarLook => {
   const { shapeColor, eyesColor } = avatarOf(seed).toJson().extra
   return {

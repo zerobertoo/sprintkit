@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { settledStageHeight } from '../lib/table-pov/availability.ts'
 import { useViewportHeight } from './use-narrow-screen.ts'
 
-/** The window height left under the header, which the first-person stage fills. */
 export function usePovStageHeight() {
   const viewportHeight = useViewportHeight()
   const [header, setHeader] = useState<HTMLElement | null>(null)

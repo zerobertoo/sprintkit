@@ -28,7 +28,6 @@ interface SeatTagsProps {
   aimOf: (participant: ParticipantView) => SeatAim | undefined
 }
 
-/** What the table says about each colleague, in HTML; the stage moves the tags to their heads. */
 export function SeatTags({ view, colleagues, votes, actions, register, aimOf }: SeatTagsProps) {
   const copy = useCopy()
   const reactions = useReactionBubbles()

@@ -1,4 +1,4 @@
-// The first-person stage behind its temporary flag: it fills the window, only turns the head when the
+// The first-person stage: it fills the window, only turns the head when the
 // stage has the focus, and is never offered on a phone.
 // Usage: node e2e/table-pov.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
@@ -10,7 +10,7 @@ const baseUrl = process.argv[2] ?? 'http://127.0.0.1:3000'
 const outputDir = process.argv[3] ?? join(tmpdir(), 'sprintkit-pov-shots')
 mkdirSync(outputDir, { recursive: true })
 
-// Headless Chromium renders on the CPU, which keeps the room in 2D: the renderer name is masked here.
+// The renderer name is masked, or a machine that falls back to the CPU would keep the room in 2D.
 const hideSoftwareRenderer = () => {
   for (const Context of [WebGLRenderingContext, WebGL2RenderingContext]) {
     const original = Context.prototype.getParameter
