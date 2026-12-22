@@ -28,12 +28,7 @@ import {
 import { turnHintOf } from '../../../lib/mood-hint.ts'
 import type { ExtremeCards } from '../../../lib/round.ts'
 import { type SeatActionHandlers, seatAimOf } from '../../../lib/seat-actions.ts'
-import {
-  lookAfterDrag,
-  lookAfterKey,
-  parallaxLook,
-  RECENTRE_KEY,
-} from '../../../lib/table-pov/camera.ts'
+import { lookAfterDrag, lookAfterKey, RECENTRE_KEY } from '../../../lib/table-pov/camera.ts'
 import { FRAME_RATE, frameRateFor } from '../../../lib/table-pov/frame-policy.ts'
 import { disposeGpuCaches } from '../../../lib/table-pov/gpu-cache.ts'
 import { HAND_CARD_ASPECT, handLayout } from '../../../lib/table-pov/hand-layout.ts'
@@ -56,6 +51,7 @@ import { FrameDriver, type MotionFlag } from './scene/frame-driver.tsx'
 import { PovRoom } from './scene/room.tsx'
 import { PovTable } from './scene/table.tsx'
 import { TagProjector } from './scene/tag-projector.tsx'
+import { ViewerDrink } from './scene/viewer-drink.tsx'
 
 export interface PovStageProps {
   view: PokerRoomView
@@ -177,8 +173,6 @@ export default function PovStage({
     }
   }, [])
 
-  const straighten = () => controls.setParallax(parallaxLook(0, 0))
-
   function handleKeyDown(event: KeyboardEvent) {
     // A control inside the stage keeps its own arrow keys.
     if (event.target !== event.currentTarget) return
@@ -193,21 +187,9 @@ export default function PovStage({
     // A context menu can swallow the pointerup.
     if (event.buttons === 0) dragFrom.current = null
     const from = dragFrom.current
-    if (from) {
-      controls.setLook(lookAfterDrag(controls.look, event.clientX - from.x, event.clientY - from.y))
-      dragFrom.current = { x: event.clientX, y: event.clientY }
-      return
-    }
-    if (event.pointerType !== 'mouse') return
-    // Over a control the head holds still, or the tag under the pointer would slide away.
-    if (!(event.target instanceof HTMLCanvasElement)) return
-    const box = event.currentTarget.getBoundingClientRect()
-    controls.setParallax(
-      parallaxLook(
-        ((event.clientX - box.left) / box.width) * 2 - 1,
-        1 - ((event.clientY - box.top) / box.height) * 2,
-      ),
-    )
+    if (!from) return
+    controls.setLook(lookAfterDrag(controls.look, event.clientX - from.x, event.clientY - from.y))
+    dragFrom.current = { x: event.clientX, y: event.clientY }
   }
 
   return (
@@ -241,7 +223,6 @@ export default function PovStage({
           }
         }}
         onPointerMove={handlePointerMove}
-        onPointerLeave={straighten}
       >
         <div aria-hidden="true" className="absolute inset-0">
           <Canvas
@@ -282,6 +263,7 @@ export default function PovStage({
                 motion={motion}
               />
             ))}
+            {viewer && <ViewerDrink count={count} drink={drinkOf(viewer)} dark={dark} />}
             {viewer && cardsVisible && stageWidth > 0 && (
               <Cards
                 view={view}
@@ -341,10 +323,7 @@ export default function PovStage({
             notice={notice}
             onVote={actions.onVote}
             onRaise={setRaised}
-            onKeyboardFocus={() => {
-              straighten()
-              controls.setLook({ yaw: 0, pitch: 0 })
-            }}
+            onKeyboardFocus={() => controls.setLook({ yaw: 0, pitch: 0 })}
             buttons={handButtons}
           />
         )}
@@ -361,7 +340,6 @@ export default function PovStage({
           aria-label={copy.pov.recentre}
           title={copy.pov.recentre}
           onClick={() => {
-            straighten()
             const look = lookAfterKey(controls.look, RECENTRE_KEY)
             if (look) controls.setLook(look)
           }}

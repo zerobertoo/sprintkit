@@ -76,23 +76,6 @@ for (const [theme, width, height, people] of [
   await stage.getByRole('button', { name: 'Remove vote 8' }).waitFor({ timeout: 3000 })
   check(`${label}: a key votes`, true)
 
-  // The lean of the head toward the pointer must not carry the hand along.
-  const spots = []
-  for (const [x, y] of [
-    [width / 2, 80],
-    [20, height - 20],
-  ]) {
-    await page.mouse.move(x, y)
-    await page.waitForTimeout(1200)
-    spots.push(await stage.getByRole('button', { name: 'Remove vote 8' }).boundingBox())
-  }
-  check(
-    `${label}: the hand stays put when the pointer moves`,
-    Math.abs(spots[0].x - spots[1].x) < 2 && Math.abs(spots[0].y - spots[1].y) < 2,
-  )
-  await page.mouse.move(width / 2, 80)
-  await page.waitForTimeout(1200)
-
   // Every card can be hit where it shows: the point at its left part belongs to it.
   const hittable = await stage.locator('[data-hand-card]').evaluateAll((buttons) =>
     buttons.every((button) => {

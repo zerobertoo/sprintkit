@@ -37,8 +37,7 @@ export interface HandProps {
 
 /**
  * The viewer's own cards, fixed to the body rather than to the head: turning to look around
- * leaves them behind, while the small lean toward the pointer does not move them on screen, or they
- * would slip away from the cursor. It also keeps the HTML button of each card on top of its card.
+ * leaves them behind. It also keeps the HTML button of each card on top of its card.
  */
 export function Hand({
   count,
@@ -81,7 +80,7 @@ export function Hand({
     const group = anchor.current
     if (!group) return
     const { position, pitch } = povPose(count)
-    const look: Look = camera.userData.deliberateLook ?? { yaw: 0, pitch: 0 }
+    const look: Look = camera.userData.look ?? { yaw: 0, pitch: 0 }
     const { body, head, angles, turn, seat, scale } = scratch
     seat.set(...position)
     body.compose(seat, turn.setFromEuler(angles.set(pitch, 0, 0)), scale)

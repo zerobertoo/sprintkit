@@ -50,10 +50,6 @@ export function clampLook({ yaw, pitch }: Look): Look {
   }
 }
 
-export function headLook(look: Look, lean: Look): Look {
-  return clampLook({ yaw: look.yaw + lean.yaw, pitch: look.pitch + lean.pitch })
-}
-
 const KEY_STEPS: Partial<Record<string, Look>> = {
   ArrowLeft: { yaw: 0.2, pitch: 0 },
   ArrowRight: { yaw: -0.2, pitch: 0 },
@@ -61,8 +57,6 @@ const KEY_STEPS: Partial<Record<string, Look>> = {
   ArrowDown: { yaw: 0, pitch: -0.1 },
 }
 const DRAG_RADIANS_PER_PIXEL = { yaw: 0.004, pitch: 0.003 } as const
-// Wide enough to lean toward a neighbour and see them.
-const PARALLAX = { yaw: 0.42, pitch: 0.09, x: 0.28, y: 0.12 } as const
 
 export const RECENTRE_KEY = 'Home'
 
@@ -78,14 +72,4 @@ export function lookAfterDrag(look: Look, deltaX: number, deltaY: number): Look 
     yaw: look.yaw + deltaX * DRAG_RADIANS_PER_PIXEL.yaw,
     pitch: look.pitch + deltaY * DRAG_RADIANS_PER_PIXEL.pitch,
   })
-}
-
-/** How the head leans for a pointer at (x, y), each from -1 to 1 across the stage, y upward. */
-export function parallaxLook(x: number, y: number) {
-  return {
-    yaw: -x * PARALLAX.yaw,
-    pitch: y * PARALLAX.pitch,
-    shiftX: x * PARALLAX.x,
-    shiftY: y * PARALLAX.y,
-  }
 }
