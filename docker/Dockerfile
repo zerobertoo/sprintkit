@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
-ARG NODE_VERSION=26.14.0
+ARG NODE_VERSION=26.15.1
 # Keep in sync with "packageManager" in package.json.
-ARG PNPM_VERSION=12.21.0
+ARG PNPM_VERSION=12.28.0
 
 FROM node:${NODE_VERSION}-alpine AS base
 ARG PNPM_VERSION
