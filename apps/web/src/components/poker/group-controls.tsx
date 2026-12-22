@@ -87,7 +87,7 @@ function TotalSwitch({
       role="switch"
       aria-checked={enabled}
       onClick={() => onChange(!enabled)}
-      className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 text-[0.8125rem] font-medium hover:bg-accent"
+      className="inline-flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 text-sm font-medium hover:bg-accent"
     >
       {copy.groups.totalToggle}
       <span
@@ -236,7 +236,7 @@ export function GroupControls({
   return (
     <section
       aria-label={copy.groups.editorTitle}
-      className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1"
+      className="flex min-h-9 pointer-coarse:min-h-11 flex-wrap items-center gap-x-2 gap-y-1"
     >
       <GroupPicker view={view} onPick={onPickOwnGroup} />
       <HistoryPanel history={view.history} />

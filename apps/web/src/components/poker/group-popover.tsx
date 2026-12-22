@@ -148,7 +148,7 @@ export function GroupPopover({
             if (!dirtyRef.current) close()
           } else if (onBeforeOpen?.() !== false) setOpen(true)
         }}
-        className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-[0.8125rem] font-medium text-foreground hover:bg-accent ${triggerClassName}`}
+        className={`inline-flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium text-foreground hover:bg-accent ${triggerClassName}`}
       >
         {triggerLabel}
       </button>

@@ -324,6 +324,7 @@ export const en = {
   cardNote: {
     title: 'In discussion now',
     add: 'Add the card link',
+    addShort: 'Card link',
     edit: 'Edit the card link',
     clear: 'Clear the card link',
     linkLabel: 'Link',
@@ -398,6 +399,10 @@ export const en = {
     copyLink: 'Copy link',
     copied: 'Link copied',
     copyFailed: 'Could not copy',
+    preferences: 'Preferences',
+    sound: 'Sound',
+    motion: 'Motion',
+    theme: 'Theme',
   },
   footer: { back: 'Back to home', note: 'Open source planning poker' },
   join: {

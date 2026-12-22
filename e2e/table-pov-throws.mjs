@@ -121,7 +121,10 @@ async function lookingAwayAndNarrow() {
   await ana.keyboard.press('Escape')
 
   await pick(ana, 'Tomato')
+  await ana.getByRole('button', { name: 'Preferences' }).click()
   await ana.getByRole('button', { name: 'Português (Brasil)', exact: true }).click()
+  // Escape would also cancel the aim, so the menu closes from its own button.
+  await ana.getByRole('button', { name: 'Preferências' }).click()
   await ana.waitForTimeout(500)
   const bar = await ana.locator('[data-pov-stage] [role="status"].fixed > div').boundingBox()
   const covered = await ana.locator('[data-pov-stage] [data-hud-block]').evaluateAll(

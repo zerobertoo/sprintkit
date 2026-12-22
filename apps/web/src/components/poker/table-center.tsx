@@ -50,7 +50,8 @@ export function TableTitle({
   view,
   revealed,
   consensus,
-}: Pick<TableCenterProps, 'view' | 'revealed' | 'consensus'>) {
+  dense = false,
+}: Pick<TableCenterProps, 'view' | 'revealed' | 'consensus'> & { dense?: boolean }) {
   const copy = useCopy()
   const isFacilitator = view.viewerId === view.facilitatorId
   const everyoneVoted = tableMoodOf(view) === TABLE_MOOD.allVoted
@@ -66,7 +67,7 @@ export function TableTitle({
 
   return (
     <h2
-      className={`font-serif text-2xl leading-tight ${revealed && consensus ? 'text-on-table-primary' : ''}`}
+      className={`font-serif leading-tight ${dense ? 'text-lg' : 'text-xl'} ${revealed && consensus ? 'text-on-table-primary' : ''}`}
     >
       {title}
     </h2>
@@ -78,14 +79,18 @@ export function TableStatusLine({ view, revealed }: Pick<TableCenterProps, 'view
   const { voted: votedCount, connected: connectedCount } = turnVoteCounts(view)
   return (
     <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-on-table-muted">
-      <span>
+      <span className="max-[479px]:sr-only">
         {copy.header.round} {String(view.round).padStart(2, '0')}
       </span>
-      <span aria-hidden="true">·</span>
-      <span className="font-medium text-on-table-primary" aria-live="polite">
+      <span aria-hidden="true" className="max-[479px]:hidden">
+        ·
+      </span>
+      <span className="font-medium text-on-table-primary max-[479px]:sr-only" aria-live="polite">
         {revealed ? copy.room.phase.revealed : copy.room.phase.voting}
       </span>
-      <span aria-hidden="true">·</span>
+      <span aria-hidden="true" className="max-[479px]:hidden">
+        ·
+      </span>
       <span className="inline-flex items-center gap-1">
         <Users className="size-3.5" aria-hidden="true" />
         {copy.room.votedCount(votedCount, connectedCount)}
@@ -101,7 +106,7 @@ export function TableSignalLine({ view }: Pick<TableCenterProps, 'view'>) {
     <p
       aria-live="polite"
       title={signalSummary ?? undefined}
-      className="mt-1 h-4 max-w-[20rem] truncate text-xs text-on-table-primary"
+      className="h-4 max-w-[20rem] truncate text-xs text-on-table-primary"
     >
       {signalSummary}
     </p>
@@ -112,19 +117,20 @@ export function TableInfoSlot({
   view,
   revealed,
   moodHint,
-}: Pick<TableCenterProps, 'view' | 'revealed' | 'moodHint'>) {
+  dense = false,
+}: Pick<TableCenterProps, 'view' | 'revealed' | 'moodHint'> & { dense?: boolean }) {
   const copy = useCopy()
   const isFacilitator = view.viewerId === view.facilitatorId
   const facilitatorName =
     view.participants.find((participant) => participant.id === view.facilitatorId)?.name ?? ''
   return (
-    <div className="mt-1 flex h-10 items-center">
+    <div className={`flex items-center ${dense ? 'h-12' : 'h-8'}`}>
       {revealed && hasPhase(view, PHASE.revealed) ? (
         <p className="max-w-[20rem] text-xs text-balance text-on-table-muted">
           {describeVerdict(view, copy).detail}
         </p>
       ) : view.timer ? (
-        <TimerDisplay timer={view.timer} />
+        <TimerDisplay timer={view.timer} dense={dense} />
       ) : moodHint ? (
         <p
           title={moodHint}
@@ -144,19 +150,23 @@ export function TableInfoSlot({
   )
 }
 
-export function FacilitatorActions({
-  view,
-  onReveal,
-  onReset,
-  onStartTimer,
-  onStopTimer,
-  onSetLocked,
-  onSetGroups,
-  timerOpensUpward = false,
-}: Pick<
+type RoundActionProps = Pick<TableCenterProps, 'view' | 'onReveal' | 'onReset'>
+
+type RoomSettingsActionsProps = Pick<
   TableCenterProps,
-  'view' | 'onReveal' | 'onReset' | 'onStartTimer' | 'onStopTimer' | 'onSetLocked' | 'onSetGroups'
-> & { timerOpensUpward?: boolean }) {
+  'view' | 'onStartTimer' | 'onStopTimer' | 'onSetLocked' | 'onSetGroups'
+> & { timerOpensUpward?: boolean }
+
+export function FacilitatorActions(props: RoundActionProps & RoomSettingsActionsProps) {
+  return (
+    <>
+      <RoundAction {...props} />
+      <RoomSettingsActions {...props} />
+    </>
+  )
+}
+
+function RoundAction({ view, onReveal, onReset }: RoundActionProps) {
   const copy = useCopy()
   const isFacilitator = view.viewerId === view.facilitatorId
   const nobodyVoted = nobodyVotedInTurn(view)
@@ -167,7 +177,7 @@ export function FacilitatorActions({
         (!hasPhase(view, PHASE.voting) ? (
           hasGroups ? (
             // "Vote again" in the controls row restarts the round; this slot keeps its height so nothing moves.
-            <div aria-hidden="true" className="h-11" />
+            <div aria-hidden="true" className="h-9 pointer-coarse:h-11" />
           ) : (
             <Button
               variant="primary"
@@ -193,75 +203,89 @@ export function FacilitatorActions({
             <ShortcutKey>R</ShortcutKey>
           </Button>
         ))}
-      <div className="flex flex-wrap items-center justify-center gap-1">
-        {isFacilitator && (
-          // Kept in place after the reveal (hidden) so the lock button does not slide sideways.
-          <div className={hasPhase(view, PHASE.voting) ? '' : 'invisible'}>
-            <TimerPicker
-              running={view.timer !== null}
-              onStart={onStartTimer}
-              onStop={onStopTimer}
-              opensUpward={timerOpensUpward}
-            />
-          </div>
-        )}
-        {isFacilitator && view.groups.length === 0 && (
-          <GroupsEditor view={view} onSave={onSetGroups} />
-        )}
-        {isFacilitator ? (
-          <button
-            type="button"
-            onClick={() => onSetLocked(!view.locked)}
-            aria-pressed={view.locked}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-[0.8125rem] font-medium text-foreground hover:bg-accent"
-          >
-            {view.locked ? (
-              <LockOpen className="size-4" aria-hidden="true" />
-            ) : (
-              <Lock className="size-4" aria-hidden="true" />
-            )}
-            {view.locked ? copy.lock.unlock : copy.lock.lock}
-          </button>
-        ) : (
-          view.locked && (
-            <p className="flex items-center gap-2 text-xs text-on-table-muted">
-              <Lock className="size-3.5" aria-hidden="true" />
-              {copy.lock.lockedNote}
-            </p>
-          )
-        )}
-      </div>
     </>
   )
 }
 
+export function RoomSettingsActions({
+  view,
+  onStartTimer,
+  onStopTimer,
+  onSetLocked,
+  onSetGroups,
+  timerOpensUpward = false,
+}: RoomSettingsActionsProps) {
+  const copy = useCopy()
+  const isFacilitator = view.viewerId === view.facilitatorId
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-1">
+      {isFacilitator && (
+        // Disabled rather than hidden after the reveal: the row neither moves nor shows a hole.
+        <TimerPicker
+          running={view.timer !== null}
+          disabled={!hasPhase(view, PHASE.voting)}
+          onStart={onStartTimer}
+          onStop={onStopTimer}
+          opensUpward={timerOpensUpward}
+        />
+      )}
+      {isFacilitator && view.groups.length === 0 && (
+        <GroupsEditor view={view} onSave={onSetGroups} />
+      )}
+      {isFacilitator ? (
+        <button
+          type="button"
+          onClick={() => onSetLocked(!view.locked)}
+          title={view.locked ? copy.lock.unlock : copy.lock.lock}
+          className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center gap-2 rounded-md px-2 text-sm font-medium text-foreground hover:bg-accent pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+        >
+          {view.locked ? (
+            <LockOpen className="size-4" aria-hidden="true" />
+          ) : (
+            <Lock className="size-4" aria-hidden="true" />
+          )}
+
+          {view.locked ? copy.lock.unlock : copy.lock.lock}
+        </button>
+      ) : (
+        view.locked && (
+          <p
+            title={copy.lock.lockedNote}
+            className="flex items-center gap-2 text-xs text-muted-foreground"
+          >
+            <Lock className="size-3.5" aria-hidden="true" />
+            {copy.lock.lockedNote}
+          </p>
+        )
+      )}
+    </div>
+  )
+}
+
 /**
- * The middle of the table. It keeps the same slots in every state (title, status line, timer, actions),
- * and the 3-2-1 countdown sits over it, so nothing around the table moves when the round changes.
+ * The middle of the table: title, the round's main action and one line of context. The slots keep their
+ * size in every state, and the 3-2-1 countdown sits over them, so nothing around the table moves.
  */
-export function TableCenter(props: TableCenterProps & { horizontal: boolean }) {
-  const { view, countdown, horizontal } = props
+export function TableCenter(props: TableCenterProps & { dense?: boolean }) {
+  const { view, countdown, dense = false } = props
   const isFacilitator = view.viewerId === view.facilitatorId
   const counting = countdown !== null
 
   return (
     <div className="relative z-20">
       <div
-        className={`flex items-center ${horizontal ? 'gap-10' : 'flex-col gap-2'} ${counting ? 'invisible' : ''}`}
+        className={`flex flex-col items-center gap-1.5 text-center ${counting ? 'invisible' : ''}`}
         aria-hidden={counting}
       >
-        <div className={`flex flex-col items-center text-center ${horizontal ? 'w-[20rem]' : ''}`}>
-          <TableTitle {...props} />
-          <TableStatusLine {...props} />
+        <TableTitle {...props} dense={dense} />
+        {isFacilitator && (
+          <div className="flex min-h-9 items-center justify-center pointer-coarse:min-h-11">
+            <RoundAction {...props} />
+          </div>
+        )}
+        <div className="flex flex-col items-center">
+          <TableInfoSlot {...props} dense={dense} />
           <TableSignalLine {...props} />
-          <TableInfoSlot {...props} />
-        </div>
-        <div
-          className={`flex flex-col items-center justify-center gap-2 ${
-            isFacilitator ? (horizontal ? 'min-h-24 min-w-[15rem]' : 'min-h-24') : ''
-          }`}
-        >
-          <FacilitatorActions {...props} />
         </div>
       </div>
       {counting && <CountdownOverlay countdown={countdown} />}

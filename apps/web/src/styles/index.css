@@ -148,7 +148,7 @@
   /* Felt lit from above, inside a padded wooden rail (the border-box layer). */
   .table-surface {
     position: relative;
-    border: 14px solid transparent;
+    border: 9px solid transparent;
     background:
       var(--felt-grain) padding-box,
       radial-gradient(
@@ -172,7 +172,7 @@
   .table-surface::before {
     content: '';
     position: absolute;
-    inset: 14px;
+    inset: 9px;
     border: 1px solid var(--table-line);
     border-radius: inherit;
     pointer-events: none;
@@ -182,7 +182,7 @@
   .table-surface[data-ambient='true']::after {
     content: '';
     position: absolute;
-    inset: 14px;
+    inset: 9px;
     border-radius: inherit;
     pointer-events: none;
     background: radial-gradient(30% 60% at 50% 50%, var(--table-lit), transparent);
@@ -297,5 +297,34 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* The desktop table scales with `zoom`; text is sized back up so it never renders under 12px. */
+[data-table-scale] .text-xs {
+  font-size: max(0.75rem, calc(0.75rem / var(--table-scale)));
+}
+
+[data-table-scale] .text-\[0\.8125rem\] {
+  font-size: max(0.8125rem, calc(0.75rem / var(--table-scale)));
+}
+
+[data-table-scale] .text-sm {
+  font-size: max(0.875rem, calc(0.75rem / var(--table-scale)));
+}
+
+/* A shrunk table keeps 44px touch targets: the hit area grows, the drawing does not.
+   In the base layer, so a button that is already `absolute` stays so. */
+@layer base {
+  @media (pointer: coarse) {
+    [data-table-scale] button {
+      position: relative;
+    }
+
+    [data-table-scale] button::before {
+      content: '';
+      position: absolute;
+      inset: min(0px, calc(1.375rem * (1 - 1 / var(--table-scale))));
+    }
   }
 }

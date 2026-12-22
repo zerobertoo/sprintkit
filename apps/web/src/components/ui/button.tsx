@@ -11,9 +11,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  default: 'min-h-11 px-4',
-  action: 'min-h-13 px-6',
-  icon: 'size-11',
+  default: 'min-h-9 px-3 pointer-coarse:min-h-11',
+  action: 'min-h-10 px-5 pointer-coarse:min-h-12',
+  icon: 'size-9 pointer-coarse:size-11',
 }
 
 interface ButtonProps extends ComponentProps<'button'> {
@@ -31,7 +31,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-md text-[0.8125rem] transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     />
   )

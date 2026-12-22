@@ -98,7 +98,7 @@ components:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.primary-foreground}"
     rounded: "{rounded.md}"
-    height: "44px"
+    height: "36px"
     padding: "0 24px"
   button-primary-hover:
     backgroundColor: "#276050"
@@ -106,13 +106,13 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.foreground}"
     rounded: "{rounded.md}"
-    height: "44px"
+    height: "36px"
     padding: "0 16px"
   button-ghost:
     backgroundColor: "transparent"
     textColor: "{colors.foreground}"
     rounded: "{rounded.md}"
-    height: "44px"
+    height: "36px"
     padding: "0 12px"
   input-text:
     backgroundColor: "{colors.surface}"
@@ -232,7 +232,7 @@ A container up to 1200px with 24px gutters on phones (narrower side margins at i
 - **Breakpoints:** 480, 800 and 1100px.
 
 ### Named Rules
-**The Fingertip Rule.** Every interactive control is at least 44px tall and wide (WCAG 2.5.8 asks for 24px, but this is a phone app used in meetings). The reference has 34px buttons and 49px-wide cards with 7px text.
+**The Fingertip Rule.** Controls are compact for a mouse (36px) and at least 44px tall and wide on touch (`pointer: coarse`). Density follows the pointer, not the screen width, so a phone or tablet keeps finger-sized targets.
 
 ## Elevation & Depth
 
@@ -241,19 +241,19 @@ Hybrid: the page is flat (tonal, with a thin `border`) and only the card gets a 
 ### Shadow Vocabulary
 - **Card** (`box-shadow: 0 18px 38px -12px oklch(0.27 0.03 155 / 0.2), 0 3px 5px oklch(0.27 0.03 155 / 0.06)`; dark `0 18px 38px -12px oklch(0.08 0.02 155 / 0.5)`): large home cards.
 - **Small card** (`box-shadow: 0 4px 12px oklch(0.27 0.03 155 / 0.08)`): deck cards, votes at seats, retrospective cards, the primary button, and the small popovers and floating button that sit above the page (timer, presence list, room menu, throws).
-- **Table** (inset shadow under the rail plus a soft warm drop shadow): the felt sits slightly below a 14px wooden rail, which seats the participants in poker and holds the columns of the retrospective.
+- **Table** (inset shadow under the rail plus a soft warm drop shadow): the felt sits slightly below a 9px wooden rail, which seats the participants in poker and holds the columns of the retrospective.
 
 ### Named Rules
 **The Flat By Default Rule.** Panels, header, fields and results are flat. If it is not a card or the table, it has no shadow.
 
 ## Shapes
 
-Soft, short corners: 4px on badges, 8px on buttons, fields and cards, a full circle only on avatars and the theme button. The table is a stadium shape (125px corners; 4rem when the ends hold more than one seat) with a thin printed line 14px inside the felt. The reference declares `radius-lg` and `radius-xl` as 8px and `radius-md` as 6px, yet mixes 3, 4, 5, 6 and 8px across components; the scale is reduced to three steps (4, 8, full).
+Soft, short corners: 4px on badges, 8px on buttons, fields and cards, a full circle only on avatars and the theme button. The table is a stadium shape (100px corners; 3.5rem when the ends hold more than one seat) with a thin printed line 9px inside the felt. The reference declares `radius-lg` and `radius-xl` as 8px and `radius-md` as 6px, yet mixes 3, 4, 5, 6 and 8px across components; the scale is reduced to three steps (4, 8, full).
 
 ## Components
 
 ### Buttons
-- **Shape:** 8px radius, 44px minimum height (52px for the page's main action).
+- **Shape:** 8px radius, 36px minimum height with a mouse and 44px on touch (40px and 48px for the page's main action).
 - **Primary:** `primary` with `primary-foreground` text, weight 600, small-card shadow; hover darkens slightly (`#276050`).
 - **Outline:** `surface` background, `border-strong` border; hover becomes `accent`.
 - **Ghost:** no background, hover `accent`. Used for back and the wordmark.
@@ -270,22 +270,22 @@ Two side-by-side buttons, 48px, with an icon, deck name and a mono sample. Selec
 
 ### Playing Card (signature component)
 A rectangle with 8px radius, an index in two corners (mono value plus suit) and a central value in serif on large cards or mono on small ones. Tones: paper (default), primary, olive, mist green. The back is `primary` with an 8px inner frame and a 45-degree diamond pattern, with a central medallion carrying the suit.
-- **In the deck:** 63 x 91px on desktop; the selected card turns `primary` and rises 12px with a marker dot below; on phones, a grid that wraps into rows.
+- **In the deck:** 48 x 68px on desktop, with no visible heading: the raised card is the vote. The selected card turns `primary` and rises 12px; on phones, a grid that wraps into rows.
 - **At a seat:** 39 x 56px, face down until reveal, flips on Y (180 degrees) staggered per seat.
 - **Extremes:** in a divergent round, the lowest and highest cards get a 2px olive outline and a short shake. A text label accompanies it so it does not depend on color.
 - **Accessibility:** the visual is `aria-hidden`; each button has an `aria-label` ("Vote 5", "Remove vote 5") and `aria-pressed`.
 
 ### Table & Seats
-A stadium-shaped table with lit felt, a printed line and a wooden rail; at the center, a title, the vote count ("3/5 voted") and the facilitator action (Reveal or New round). Each seat has an avatar with a check badge once voted, a name, a mono status and the voted card. A raised signal ("Wants to talk", "Needs context", "Needs more time") is a small round badge on the avatar's top-left corner with a screen-reader label, and the table center keeps one fixed-height line that sums the signals up in words. Reactions rise from the avatar and never take layout space. Disconnected: reduced opacity plus the text "Disconnected" (the reference uses 0.53 opacity, which gives 1.74:1 and is unreadable; name and status must stay legible).
+A stadium-shaped table with lit felt, a printed line and a wooden rail, with everyone seated around it on every screen. The center holds only a title, the facilitator action (Reveal or New round) and one line of context; round, phase and vote count live in the header. On desktop the same table scales between 75% and 125% to fit the screen. On phones it stands upright with narrow seats (name and card, no written status), up to 12 people; beyond that, and beyond 18 on desktop, the seats gather on the felt. Each seat has an avatar, a name and the voted card; the card is the "voted" state, and only the other states (thinking, observing, disconnected) are written out. The seat menu marker shows on hover or focus; on touch, a tap on the avatar opens the menu. The table sits centered in the free height, and text in a scaled table never renders under 12px. A raised signal ("Wants to talk", "Needs context", "Needs more time") is a small round badge on the avatar's top-left corner with a screen-reader label, and the table center keeps one fixed-height line that sums the signals up in words. Reactions rise from the avatar and never take layout space. Disconnected: reduced opacity plus the text "Disconnected" (the reference uses 0.53 opacity, which gives 1.74:1 and is unreadable; name and status must stay legible).
 
 ### Reaction Popover
-A 44px icon button at the right end of the deck heading (present in every phase) opens a panel above it, rendered in the page body so the scrolling deck never clips it. It holds five reaction stickers, three signal toggles (`aria-pressed`), a "Throw" row with the four items and a "Show my name" switch (off by default) and, for the facilitator only, switches that turn reactions and throws off for the room. Picking an item closes the panel and starts aiming: a pill above the deck says what to do, the table and every other seat become targets, and Escape cancels. With reactions or throws off the matching buttons are disabled and the panel says why. Too many reactions in a row show a short "slow down" line instead of failing silently. It closes on Escape or an outside press and returns focus to its button.
+An icon button at the right end of the deck (present in every phase) opens a panel above it, rendered in the page body so the scrolling deck never clips it. It holds five reaction stickers, three signal toggles (`aria-pressed`), a "Throw" row with the four items and a "Show my name" switch (off by default) and, for the facilitator only, switches that turn reactions and throws off for the room. Picking an item closes the panel and starts aiming: a pill above the deck says what to do, the table and every other seat become targets, and Escape cancels. With reactions or throws off the matching buttons are disabled and the panel says why. Too many reactions in a row show a short "slow down" line instead of failing silently. It closes on Escape or an outside press and returns focus to its button.
 
 ### Results Panel
 Empty: three tilted cards and "Ready when you are". After reveal: a title (consensus or divergence), a description, mean and median in large serif, and a horizontal bar distribution with mono counts. On the T-shirt deck, distribution only. Bars alternate `primary` and `olive`; the value and count are always also shown as text.
 
 ### Navigation / Header
-A header with a serif wordmark and a two-tilted-cards mark, round in mono, a "Copy link" button (icon and text; icon only on phones) and a theme toggle. A footer strip with a back action and a short note.
+A header with a serif wordmark and a two-tilted-cards mark, a "Copy link" button (icon and text; icon only on phones), the 3D table toggle and a preferences menu (language, sound, motion, theme). In a poker room it also carries the room's own bar: round, phase and vote count, the card link, and timer, groups and lock as labeled buttons; it sits inline from 1280px and as a second row below that. A footer strip with a back action and a short note.
 
 ### Phase Badge
 A badge with 4px radius, a status dot and text ("Voting", "Revealing…", "Cards on the table"). The dot pulses only while voting. `aria-live="polite"`.
@@ -321,11 +321,11 @@ Motion has two levels, chosen per browser. **Full** is the default. **Calm** is 
 | Home | Cards float in 4.5 to 6.5s cycles and the art follows the pointer (soft spring parallax); off on touch and with reduced motion. |
 
 ### Named Rules
-**The Nothing Shifts Rule.** Motion happens inside boxes that already exist. A reaction, a signal, an arrival or the breathing never changes the size or position of a seat, the table center or the deck heading; announcements float out of the flow. The deck heading never gains a line at 390px.
+**The Nothing Shifts Rule.** Motion happens inside boxes that already exist. A reaction, a signal, an arrival or the breathing never changes the size or position of a seat, the table center or the deck; announcements float out of the flow.
 
 **The Calm Is Always There Rule.** Every moving thing stops in calm mode, and the toggle is in the header of every room. Ambient motion is capped (15 seats, measured at p95 16.8ms with 15 people under a 4x CPU throttle; visible tab only) and uses transforms and opacity so it stays cheap.
 
-**The Words Come Along Rule.** An animation never carries meaning alone: reactions, signals and arrivals each have text (visible or for screen readers), and touch targets stay at 44px with text at 12px or more.
+**The Words Come Along Rule.** An animation never carries meaning alone: reactions, signals and arrivals each have text (visible or for screen readers), and touch targets stay at 44px on touch, with text at 12px or more at full scale.
 
 **The Round Button Rule.** The round button for throws in the retrospective is fixed to the bottom-right corner and only appears while the facilitator allows throws. Anything else fixed over the page needs the same justification.
 
@@ -337,7 +337,7 @@ Motion has two levels, chosen per browser. **Full** is the default. **Calm** is 
 - **Do** use `primary` (`#2f6f5e`) only for the main action, the chosen card, focus and card backs.
 - **Do** keep light and dark themes equivalent: same color roles, values adjusted for contrast.
 - **Do** use serif for voice, sans for reading and mono for data, without mixing the roles.
-- **Do** keep all text at 12px or more and every touch target at 44px or more.
+- **Do** keep all text at 12px or more at full scale, and every touch target at 44px or more on touch screens.
 - **Do** accompany color with an icon or text for voted, disconnected, consensus and extremes.
 - **Do** let the table feel alive (reactions, arrivals, breathing), and keep every one of those motions out of the layout and off in calm mode.
 
@@ -347,5 +347,5 @@ Motion has two levels, chosen per browser. **Full** is the default. **Calm** is 
 - **Don't** put shadows on panels, header or fields; shadow belongs to the card.
 - **Don't** repeat the reference's scattered values (radii of 3, 4, 5, 6 and 8px, several button sizes, mixed `ring-1` and `outline` focus, 1.37:1 control borders).
 - **Don't** write long playful copy; the voice is direct, with personality only on consensus and divergence.
-- **Don't** let motion move a box: no animation may change a seat's, the table center's or the deck heading's size or position.
+- **Don't** let motion move a box: no animation may change a seat's, the table center's or the deck's size or position.
 - **Don't** add ambient motion that ignores calm mode, a hidden tab or a crowded table.
