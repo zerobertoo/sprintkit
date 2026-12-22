@@ -32,6 +32,18 @@ describe('avatarLookOf', () => {
     expect(avatarLookOf('seed-one').accessory).toBe(avatarLookOf('seed-one').accessory)
   })
 
+  it('has no cap to give out', () => {
+    const worn = new Set<string>(SEEDS.map((seed) => avatarLookOf(seed).accessory))
+    expect(worn).not.toContain('cap')
+  })
+
+  it('leaves everyone who never had a cap as they were', () => {
+    const worn = ['seed-0', 'seed-1', 'seed-2', 'seed-3', 'seed-4'].map(
+      (seed) => avatarLookOf(seed).accessory,
+    )
+    expect(worn).toEqual(['none', 'headphones', 'glasses', 'none', 'hair'])
+  })
+
   it('spreads every accessory across the seeds', () => {
     const worn = new Set(SEEDS.map((seed) => avatarLookOf(seed).accessory))
     expect(worn).toEqual(new Set(Object.values(AVATAR_ACCESSORY)))

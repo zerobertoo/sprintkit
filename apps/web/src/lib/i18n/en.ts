@@ -7,6 +7,7 @@ export const en = {
   pov: {
     stage: 'Table seen from your seat. Arrow keys look around, Home looks ahead.',
     recentre: 'Look ahead',
+    mirror: 'Mirror',
   },
   artworks: {
     title: 'This week’s artworks',

@@ -47,7 +47,47 @@ const materials = createGpuCache<MeshStandardMaterial>()
 materials.get('present', () => present)
 materials.get('away', () => away)
 
+export const characterMaterial = present
+
 export const characterName = (participantId: string) => `character:${participantId}`
+
+export function characterBodyOf(
+  seed: string,
+  thinking: boolean,
+  dark: boolean,
+  drink: DrinkKind,
+  drinkSide: -1 | 1,
+): BufferGeometry {
+  const { bodyColor } = avatarLookOf(seed)
+  return geometries.get(`body:${bodyColor}:${thinking}:${dark}:${drink}:${drinkSide}`, () =>
+    bodyGeometry(bodyColor, thinking, dark, drink, drinkSide),
+  )
+}
+
+/** The head with its accessory and face, around the neck pivot. */
+export function CharacterHead({ seed, connected }: { seed: string; connected: boolean }) {
+  const invalidate = useThree((state) => state.invalidate)
+  const { bodyColor, inkColor, accessory } = avatarLookOf(seed)
+  const headShape = geometries.get(`head:${bodyColor}:${accessory}`, () =>
+    headGeometry(bodyColor, accessory),
+  )
+
+  return (
+    <>
+      <mesh geometry={headShape} material={connected ? present : away} castShadow />
+      <mesh geometry={faceGeometry}>
+        <meshBasicMaterial
+          map={faceTexture(seed, invalidate)}
+          color={connected ? '#ffffff' : inkColor}
+          transparent
+          opacity={connected ? 1 : 0.45}
+          toneMapped={false}
+          depthWrite={false}
+        />
+      </mesh>
+    </>
+  )
+}
 
 export interface CharacterProps {
   participantId: string
@@ -78,17 +118,11 @@ export function Character({
   const root = useRef<Group>(null)
   const head = useRef<Group>(null)
   const viewer = useRef(new Vector3())
-  const { bodyColor, inkColor, accessory } = avatarLookOf(seed)
   const phase = seat.angle * 3
   const material = connected ? present : away
   // Away from the camera, so a neighbour's glass never shows up without its owner.
   const drinkSide = Math.cos(seat.angle) > 0.01 ? -1 : 1
-  const body = geometries.get(`body:${bodyColor}:${thinking}:${dark}:${drink}:${drinkSide}`, () =>
-    bodyGeometry(bodyColor, thinking, dark, drink, drinkSide),
-  )
-  const headShape = geometries.get(`head:${bodyColor}:${accessory}`, () =>
-    headGeometry(bodyColor, accessory),
-  )
+  const body = characterBodyOf(seed, thinking, dark, drink, drinkSide)
 
   // Set once: later changes of seat are walked to, frame by frame.
   const [initialSeat] = useState(seat)
@@ -140,17 +174,7 @@ export function Character({
     >
       <mesh geometry={body} material={material} castShadow />
       <group ref={head} position={[0, HEAD_HEIGHT, -0.06]}>
-        <mesh geometry={headShape} material={material} castShadow />
-        <mesh geometry={faceGeometry}>
-          <meshBasicMaterial
-            map={faceTexture(seed, invalidate)}
-            color={connected ? '#ffffff' : inkColor}
-            transparent
-            opacity={connected ? 1 : 0.45}
-            toneMapped={false}
-            depthWrite={false}
-          />
-        </mesh>
+        <CharacterHead seed={seed} connected={connected} />
       </group>
       {thinking && (
         <mesh
