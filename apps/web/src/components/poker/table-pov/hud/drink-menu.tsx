@@ -1,5 +1,5 @@
 import { DRINK_KINDS, type DrinkKind } from '@sprintkit/shared'
-import { Ban, Citrus, Coffee, GlassWater, Leaf, Sprout, Zap } from 'lucide-react'
+import { Ban, Coffee, CupSoda, GlassWater, Leaf, Sprout, Zap } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCopy } from '../../../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../../../hooks/use-dismiss-on-outside.ts'
@@ -8,7 +8,7 @@ const DRINK_ICONS = {
   coffee: Coffee,
   tea: Leaf,
   water: GlassWater,
-  juice: Citrus,
+  juice: CupSoda,
   energy: Zap,
   mate: Sprout,
   none: Ban,

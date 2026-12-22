@@ -150,6 +150,10 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
         <planeGeometry args={[2 * halfWidth, 1]} />
         <meshStandardMaterial color={dark ? '#5c4230' : '#9a7450'} roughness={0.7} />
       </mesh>
+      <mesh position={[0, 0.5, 0.02 - wall]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[2 * halfWidth, 1]} />
+        <meshStandardMaterial color={dark ? '#5c4230' : '#9a7450'} roughness={0.7} />
+      </mesh>
       <Decor rx={rx} rz={rz} wall={wall} halfWidth={halfWidth} windowX={windowX} dark={dark} />
       <CityWindow position={[-windowX, 2.05, wall]} dark={dark} />
       <CityWindow position={[windowX, 2.05, wall]} dark={dark} />
@@ -158,14 +162,25 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
       </group>
       <Plant position={[-rx - 1.2, 0, -rz - 1.6]} />
       <Plant position={[rx + 1.2, 0, -rz - 1.6]} />
+      <Plant position={[0.6 - halfWidth, 0, -wall - 0.7]} />
+      <Plant position={[halfWidth - 0.6, 0, -wall - 0.7]} />
       <group position={[0, 2.85, -rz * 0.15]}>
+        {/* Mustard outside and lit inside: the walls are green, and a green shade melts into them. */}
         <mesh>
           <coneGeometry args={[0.55, 0.34, 40, 1, true]} />
-          <meshStandardMaterial color="#2f6f5e" emissive="#123a2c" side={DoubleSide} />
+          <meshStandardMaterial color="#c49a3f" emissive="#3d2c0c" />
+        </mesh>
+        <mesh>
+          <coneGeometry args={[0.55, 0.34, 40, 1, true]} />
+          <meshBasicMaterial color="#f2cd80" side={BackSide} toneMapped={false} />
+        </mesh>
+        <mesh position={[0, -0.17, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.55, 0.018, 10, 56]} />
+          <meshStandardMaterial color="#7a5a22" />
         </mesh>
         <mesh position={[0, -0.14, 0]}>
           <sphereGeometry args={[0.11, 24, 16]} />
-          <meshBasicMaterial color="#ffe7b0" />
+          <meshBasicMaterial color="#fffaf0" toneMapped={false} />
         </mesh>
         <mesh position={[0, 1.2, 0]}>
           <cylinderGeometry args={[0.01, 0.01, 2.2, 6]} />

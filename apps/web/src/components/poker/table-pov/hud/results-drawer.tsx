@@ -50,7 +50,7 @@ export function ResultsDrawer({
         <div
           id={id}
           data-results-drawer
-          className="fixed top-24 right-4 z-[45] flex max-h-[calc(var(--stage-height)-7rem)] overflow-y-auto w-72 max-w-[calc(100vw-2rem)] cursor-default flex-col gap-3 rounded-md border border-border bg-surface p-3 text-left text-foreground shadow-small-card"
+          className="absolute top-full right-0 z-[45] mt-1 flex max-h-[calc(var(--stage-height)-14rem)] overflow-y-auto w-72 max-w-[calc(100vw-2rem)] cursor-default flex-col gap-3 rounded-md border border-border bg-surface p-3 text-left text-foreground shadow-small-card"
         >
           {shown && <ResultDistribution view={shown} />}
           <GroupResults view={view} isFacilitator={isFacilitator} onSetFinal={onSetFinal} />

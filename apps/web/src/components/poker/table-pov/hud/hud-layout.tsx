@@ -57,7 +57,7 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
 
       <div
         data-hud-block
-        className="absolute top-3 left-4 w-[min(20rem,calc(50%-12rem))] cursor-default select-text [&_span.font-mono]:sr-only"
+        className="absolute top-3 left-4 w-[min(20rem,calc(100%-23rem))] cursor-default select-text [&_span.font-mono]:sr-only"
       >
         <CardNoteStrip
           note={view.cardNote}
@@ -66,10 +66,10 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
         />
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-3 flex flex-col items-center gap-2 *:pointer-events-auto *:cursor-default">
+      <div className="pointer-events-none absolute top-3 right-4 flex flex-col items-end gap-1 *:pointer-events-auto *:cursor-default">
         <div
           data-hud-block
-          className="relative w-[20rem] rounded-2xl px-4 py-3 border border-border bg-surface text-foreground shadow-small-card [--on-table-muted:var(--muted-foreground)] [--on-table-primary:var(--primary)]"
+          className="relative w-[20rem] rounded-2xl px-4 py-2 border border-border bg-surface text-foreground shadow-small-card [--on-table-muted:var(--muted-foreground)] [--on-table-primary:var(--primary)]"
         >
           <div
             className={`flex flex-col items-center text-center ${counting ? 'invisible' : ''}`}
@@ -86,7 +86,7 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
         <div
           data-hud-summary
           data-hud-block
-          className="pointer-events-none! flex h-11 w-[20rem] items-center justify-center gap-3"
+          className="pointer-events-none! flex h-11 w-[20rem] items-center justify-end gap-3"
         >
           {revealed && revealedView && deckIsNumeric(view.cards) && (
             <div className="flex h-11 items-center gap-4 rounded-md border border-border bg-surface px-3 [&_.w-16]:w-auto [&_.text-3xl]:text-xl">
@@ -94,7 +94,7 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
               <Stat label={copy.results.median} value={revealedView.results.median} />
             </div>
           )}
-          <div className="pointer-events-auto">
+          <div className="pointer-events-auto relative">
             {/* A new round starts with the drawer closed. */}
             <ResultsDrawer
               key={view.round}
@@ -105,17 +105,18 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
             />
           </div>
         </div>
-        <GroupsDisclosure hasGroups={view.groups.length > 0}>
-          <GroupControls
-            view={view}
-            isFacilitator={isFacilitator}
-            resetShortcutActive={
-              !counting && facilitatorShortcutFor('n', view.phase, false) === 'reset'
-            }
-            {...actions}
-          />
-        </GroupsDisclosure>
       </div>
+
+      <GroupsDisclosure hasGroups={view.groups.length > 0}>
+        <GroupControls
+          view={view}
+          isFacilitator={isFacilitator}
+          resetShortcutActive={
+            !counting && facilitatorShortcutFor('n', view.phase, false) === 'reset'
+          }
+          {...actions}
+        />
+      </GroupsDisclosure>
 
       <div
         data-hud-block
