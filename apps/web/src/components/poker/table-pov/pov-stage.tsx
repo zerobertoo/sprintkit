@@ -19,6 +19,7 @@ import { useMotionLevel } from '../../../hooks/use-motion-level.ts'
 import { useTabVisible } from '../../../hooks/use-tab-visible.ts'
 import { useVoteShortcuts } from '../../../hooks/use-vote-shortcuts.ts'
 import { MAX_AMBIENT_SEATS } from '../../../lib/ambient-life.ts'
+import { drinkOf } from '../../../lib/drink.ts'
 import {
   DECK_ACCESS_BY_TURN_STATE,
   isParticipantInTurn,
@@ -267,6 +268,7 @@ export default function PovStage({
                 // Seat 0 is the viewer's own, which the camera occupies.
                 seat={seats[index + 1] as PovSeat}
                 seed={participant.avatarSeed}
+                drink={drinkOf(participant)}
                 connected={participant.connected}
                 thinking={
                   view.phase === PHASE.voting &&

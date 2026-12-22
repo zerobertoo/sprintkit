@@ -72,6 +72,9 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
     hasVoted: participant.id in room.votes,
     signal: room.participants[participant.id]?.signal ?? null,
     groupId: room.participants[participant.id]?.groupId ?? null,
+    ...(room.participants[participant.id]?.drink && {
+      drink: room.participants[participant.id]?.drink,
+    }),
   }))
 
   const revealHeld = room.revealsAt !== null && now < room.revealsAt

@@ -2,6 +2,7 @@ import {
   type CardNote,
   type ClosedCardView,
   type Deck,
+  type DrinkKind,
   type ErrorCode,
   hasRoomKind,
   type Phase,
@@ -28,6 +29,8 @@ export interface Participant {
   joinedAt: number
   // Drives the generated avatar. It starts as the id and changes only when the person asks for another face.
   avatarSeed: string
+  // Poker only; absent until the person picks one.
+  drink?: DrinkKind
   // Needed to apply the 60 s facilitator absence rule.
   disconnectedAt: number | null
   // Poker only; always null in a retro room. Cleared when the round is reset.

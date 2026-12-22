@@ -3,6 +3,7 @@ import type {
   AddRetroActionItemPayload,
   CardNote,
   Deck,
+  DrinkKind,
   ErrorCode,
   ReactionKind,
   RetroColumnTone,
@@ -19,6 +20,7 @@ import type {
 } from '@sprintkit/shared'
 import { CUSTOM_DECK, ERROR_CODE, ROOM_KIND } from '@sprintkit/shared'
 import { create } from 'zustand'
+import { loadDrink, saveDrink } from '../lib/drink.ts'
 import { clearSession, loadSession, saveSession } from '../lib/session-storage.ts'
 import { ensureConnected, socket } from '../lib/socket.ts'
 
@@ -118,12 +120,19 @@ interface RoomStore {
   removeParticipant: (participantId: string) => Promise<void>
   setLocked: (locked: boolean) => Promise<void>
   regenerateAvatar: () => Promise<void>
+  setDrink: (drink: DrinkKind) => Promise<void>
   leaveRoom: () => void
 }
 
 export const useRoomStore = create<RoomStore>((set, get) => {
   // Bumped on every enter and leave so a slow join from an earlier visit can never apply its result.
   let attempt = 0
+
+  // A retro room refuses it, which changes nothing there, so the answer is not awaited.
+  function serveRememberedDrink() {
+    const drink = loadDrink()
+    if (drink) socket.emit('participant:drink:set', { drink }, () => {})
+  }
 
   async function joinRoom(roomId: string, name: string, token?: string): Promise<void> {
     const mine = attempt
@@ -140,6 +149,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
           name,
         })
         set({ status: 'joined' })
+        serveRememberedDrink()
         return
       }
       const refusal = joinRefusalOf(result.error)
@@ -210,6 +220,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
           name,
         })
         set({ roomId: session.roomId, status: 'joined' })
+        serveRememberedDrink()
         return { ok: true, roomId: session.roomId }
       } catch {
         return { ok: false, error: 'NETWORK' }
@@ -346,6 +357,10 @@ export const useRoomStore = create<RoomStore>((set, get) => {
       act(() => socket.emitWithAck('participant:remove', { participantId })),
     setLocked: (locked) => act(() => socket.emitWithAck('room:lock', { locked })),
     regenerateAvatar: () => act(() => socket.emitWithAck('participant:avatar:regenerate')),
+    setDrink: (drink) => {
+      saveDrink(drink)
+      return act(() => socket.emitWithAck('participant:drink:set', { drink }))
+    },
 
     // Leaving drops the socket: the server ties a socket to one participant for its whole life.
     leaveRoom() {

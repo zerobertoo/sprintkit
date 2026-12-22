@@ -1,5 +1,6 @@
 import {
   type Deck,
+  type DrinkKind,
   ERROR_CODE,
   isCardOfDeck,
   MAX_NAME_LENGTH,
@@ -312,6 +313,23 @@ export function regenerateAvatar<Kind extends Room>(
         ...room.participants,
         [participantId]: { ...participant, avatarSeed: newSeed },
       },
+    },
+  }
+}
+
+export function setParticipantDrink<Kind extends Room>(
+  room: Kind,
+  participantId: string,
+  drink: DrinkKind,
+): RuleResult<Kind> {
+  const participant = room.participants[participantId]
+  if (!participant) return { ok: false, error: ERROR_CODE.forbidden }
+  if (participant.drink === drink) return { ok: true, value: room }
+  return {
+    ok: true,
+    value: {
+      ...room,
+      participants: { ...room.participants, [participantId]: { ...participant, drink } },
     },
   }
 }

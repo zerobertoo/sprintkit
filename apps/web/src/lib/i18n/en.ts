@@ -264,6 +264,18 @@ export const en = {
     tooFast: 'Easy there, wait a moment.',
     failed: 'The throw did not go through. Try again.',
   },
+  drinks: {
+    open: 'Choose your drink',
+    names: {
+      coffee: 'Coffee',
+      tea: 'Tea',
+      water: 'Water',
+      juice: 'Juice',
+      energy: 'Energy drink',
+      mate: 'Chimarrão',
+      none: 'Nothing',
+    },
+  },
   signals: {
     names: {
       hand: 'I want to talk',

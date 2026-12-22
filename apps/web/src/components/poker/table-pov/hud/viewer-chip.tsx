@@ -1,16 +1,25 @@
-import type { ErrorCode, PokerRoomView, ReactionKind, SignalKind } from '@sprintkit/shared'
+import type {
+  DrinkKind,
+  ErrorCode,
+  PokerRoomView,
+  ReactionKind,
+  SignalKind,
+} from '@sprintkit/shared'
 import { Crown, Shuffle } from 'lucide-react'
 import { useCopy } from '../../../../hooks/use-copy.ts'
 import type { useReactionBubbles } from '../../../../hooks/use-reaction-bubbles.ts'
+import { drinkOf } from '../../../../lib/drink.ts'
 import { groupBadgeOf } from '../../../../lib/group-palette.ts'
 import { Avatar } from '../../../ui/avatar.tsx'
 import { ReactionBubbles } from '../../reaction-bubbles.tsx'
 import { ReactionPopover } from '../../reaction-popover.tsx'
 import { SignalBadge } from '../../signal-badge.tsx'
 import { ThrowAimBar } from '../../throw-aim-bar.tsx'
+import { DrinkMenu } from './drink-menu.tsx'
 
 export interface ViewerChipActions {
   onRegenerateAvatar: () => void
+  onSetDrink: (drink: DrinkKind) => void
   onReact: (kind: ReactionKind) => Promise<ErrorCode | 'NETWORK' | null>
   onSignal: (signal: SignalKind | null) => void
   onToggleReactions: (enabled: boolean) => void
@@ -39,7 +48,7 @@ export function ViewerChip({
       className="absolute bottom-(--hand-clearance) left-4 flex w-56 cursor-default flex-col gap-1"
     >
       <ThrowAimBar />
-      <div className="flex items-center gap-2 rounded-full border border-border bg-surface pr-2 text-foreground shadow-small-card">
+      <div className="flex items-center gap-1.5 rounded-full border border-border bg-surface pr-2 text-foreground shadow-small-card">
         <div className="relative size-11 shrink-0" data-participant-id={viewer.id}>
           <ReactionBubbles
             bubbles={reactions.live.filter(({ participantId }) => participantId === viewer.id)}
@@ -89,6 +98,7 @@ export function ViewerChip({
             </strong>
           </span>
         </div>
+        <DrinkMenu drink={drinkOf(viewer)} onPick={actions.onSetDrink} />
         <ReactionPopover
           reactionsEnabled={view.reactionsEnabled}
           throwsEnabled={view.throwsEnabled}
