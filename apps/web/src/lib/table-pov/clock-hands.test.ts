@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockHandAngles, millisecondsToNextMinute } from './clock-hands.ts'
+import { clockHandAngles, digitalTimeOf, millisecondsToNextMinute } from './clock-hands.ts'
 
 const at = (hours: number, minutes: number, seconds = 0) =>
   new Date(2026, 0, 1, hours, minutes, seconds)
@@ -21,5 +21,12 @@ describe('millisecondsToNextMinute', () => {
   it('waits out the rest of the current minute', () => {
     expect(millisecondsToNextMinute(at(9, 0, 45))).toBe(15_000)
     expect(millisecondsToNextMinute(at(9, 0))).toBe(60_000)
+  })
+})
+
+describe('digitalTimeOf', () => {
+  it('pads both halves on a 24 hour clock', () => {
+    expect(digitalTimeOf(at(9, 5))).toBe('09:05')
+    expect(digitalTimeOf(at(23, 40))).toBe('23:40')
   })
 })
