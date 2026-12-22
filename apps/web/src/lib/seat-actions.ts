@@ -1,4 +1,11 @@
-import type { ParticipantView, PokerRoomView, RoomGroup } from '@sprintkit/shared'
+import {
+  type ParticipantView,
+  type PokerRoomView,
+  type RoomGroup,
+  THROW_AIM,
+} from '@sprintkit/shared'
+import type { Copy } from './i18n/en.ts'
+import { type AimingState, type AimTarget, canLandAt, isAiming } from './throws/aiming.ts'
 
 export interface SeatActionHandlers {
   onRegenerateAvatar: () => void
@@ -39,5 +46,36 @@ export function seatActionsOf(
         onMove: (next: string | null) => handlers.onMoveParticipantToGroup(id, next),
       },
     }),
+  }
+}
+
+export interface SeatAim {
+  label: string
+  disabled: boolean
+  onAim: () => void
+}
+
+/** The throw target over someone's seat; none while nothing is picked, or on the viewer's own seat. */
+export function seatAimOf(
+  {
+    aiming,
+    viewerId,
+    copy,
+    onThrow,
+  }: {
+    aiming: AimingState
+    viewerId: string
+    copy: Copy['throws']
+    onThrow: (target: AimTarget) => unknown
+  },
+  participant: ParticipantView,
+): SeatAim | undefined {
+  if (!isAiming(aiming) || participant.id === viewerId) return undefined
+  const target = { type: THROW_AIM.seat, participantId: participant.id } as const
+  const allowed = canLandAt(aiming, target)
+  return {
+    label: allowed ? copy.atSeat(participant.name) : copy.noTomatoAtSeat(participant.name),
+    disabled: !allowed,
+    onAim: () => void onThrow(target),
   }
 }

@@ -1,6 +1,8 @@
 import type { ParticipantView, PokerRoomView } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
-import { seatActionsOf } from './seat-actions.ts'
+import { en } from './i18n/en.ts'
+import { seatActionsOf, seatAimOf } from './seat-actions.ts'
+import { AIMING_PHASE, IDLE_AIMING } from './throws/aiming.ts'
 
 const actions = {
   onRegenerateAvatar: () => {},
@@ -44,5 +46,44 @@ describe('seatActionsOf', () => {
     expect(seatActionsOf(room('host', groups), participant('other'), actions).moveToGroup).toEqual(
       expect.objectContaining({ groups, groupId: null }),
     )
+  })
+})
+
+describe('seatAimOf', () => {
+  const holding = (kind: 'confetti' | 'tomato') =>
+    ({ phase: AIMING_PHASE.aiming, kind, named: false }) as const
+  const other = { id: 'other', name: 'Bia' } as ParticipantView
+  const aimOf = (aiming: Parameters<typeof seatAimOf>[0]['aiming'], target = other) =>
+    seatAimOf({ aiming, viewerId: 'me', copy: en.throws, onThrow: () => {} }, target)
+
+  it('offers no target while nothing is picked', () => {
+    expect(aimOf(IDLE_AIMING)).toBeUndefined()
+  })
+
+  it('offers no target on the viewer seat', () => {
+    expect(aimOf(holding('confetti'), { id: 'me', name: 'Ana' } as ParticipantView)).toBeUndefined()
+  })
+
+  it('throws at the person picked', () => {
+    const targets: unknown[] = []
+    const aim = seatAimOf(
+      {
+        aiming: holding('confetti'),
+        viewerId: 'me',
+        copy: en.throws,
+        onThrow: (target) => targets.push(target),
+      },
+      other,
+    )
+    aim?.onAim()
+    expect(aim).toMatchObject({ label: en.throws.atSeat('Bia'), disabled: false })
+    expect(targets).toEqual([{ type: 'seat', participantId: 'other' }])
+  })
+
+  it('refuses a tomato at a seat and says why', () => {
+    expect(aimOf(holding('tomato'))).toMatchObject({
+      label: en.throws.noTomatoAtSeat('Bia'),
+      disabled: true,
+    })
   })
 })

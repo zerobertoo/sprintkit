@@ -167,8 +167,9 @@ export function ReactionPopover({
     // The overlays only exist after the next render; focus the first one so the keyboard can carry on.
     // preventScroll: a pointer user aiming on a tall page must not see it jump.
     requestAnimationFrame(() =>
-      document
-        .querySelector<HTMLElement>('[data-aim-target]:not(:disabled)')
+      [...document.querySelectorAll<HTMLElement>('[data-aim-target]:not(:disabled)')]
+        // The first-person table hides its felt target while it is out of view.
+        .find((target) => target.checkVisibility())
         ?.focus({ preventScroll: true }),
     )
   }

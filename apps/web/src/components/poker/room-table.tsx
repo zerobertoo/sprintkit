@@ -6,7 +6,6 @@ import {
   type ReactNode,
   Suspense,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -14,6 +13,7 @@ import {
 } from 'react'
 import { useAimThrow } from '../../hooks/use-aim-throw.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useEndAimingWithTable } from '../../hooks/use-end-aiming-with-table.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen, useViewportHeight } from '../../hooks/use-narrow-screen.ts'
 import { useTabVisible } from '../../hooks/use-tab-visible.ts'
@@ -24,7 +24,7 @@ import { isSoftwareRendering } from '../../lib/effects/render-capability.ts'
 import { groupBadgeOf } from '../../lib/group-palette.ts'
 import { isParticipantInTurn } from '../../lib/group-turn.ts'
 import { type ExtremeCards, extremeKindOf } from '../../lib/round.ts'
-import { seatActionsOf } from '../../lib/seat-actions.ts'
+import { seatActionsOf, seatAimOf } from '../../lib/seat-actions.ts'
 import { seatExitMotion } from '../../lib/seat-exit.ts'
 import {
   COMPACT_SEATS_FROM,
@@ -38,7 +38,7 @@ import {
 import { TABLE_MOOD } from '../../lib/table-mood.ts'
 import { seatCardPositions } from '../../lib/table3d/seat-card-layout.ts'
 import { planTable3d } from '../../lib/table3d/table-plan.ts'
-import { canLandAt, isAiming } from '../../lib/throws/aiming.ts'
+import { isAiming } from '../../lib/throws/aiming.ts'
 import { useAimingStore } from '../../stores/aiming-store.ts'
 import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
 import { useTable3dStore } from '../../stores/table3d-store.ts'
@@ -210,27 +210,11 @@ export function RoomTable({
   const dustOn = ambient && !trippedEffects[EFFECT_KIND.dust] && !softwareRendering
   const aiming = useAimingStore((state) => state.aiming)
   const throwAt = useAimThrow()
-  const cancelAiming = useAimingStore((state) => state.dispatch)
-  useEffect(() => {
-    if (!view.throwsEnabled) cancelAiming({ type: 'cancel' })
-  }, [view.throwsEnabled, cancelAiming])
-  // The store outlives the room: leaving while aiming must not leave targets over the next table.
-  useEffect(() => () => cancelAiming({ type: 'cancel' }), [cancelAiming])
+  useEndAimingWithTable(view.throwsEnabled)
   const tableAim = isAiming(aiming)
     ? { label: copy.throws.atTable, onAim: () => void throwAt({ type: THROW_AIM.table }) }
     : null
-  const seatAimOf = (participant: (typeof viewerFirst)[number]) => {
-    if (!isAiming(aiming) || participant.id === view.viewerId) return undefined
-    const target = { type: THROW_AIM.seat, participantId: participant.id } as const
-    const allowed = canLandAt(aiming, target)
-    return {
-      label: allowed
-        ? copy.throws.atSeat(participant.name)
-        : copy.throws.noTomatoAtSeat(participant.name),
-      disabled: !allowed,
-      onAim: () => void throwAt(target),
-    }
-  }
+  const aimContext = { aiming, viewerId: view.viewerId, copy: copy.throws, onThrow: throwAt }
   const renderSeat = (
     participant: (typeof viewerFirst)[number],
     index: number,
@@ -258,7 +242,7 @@ export function RoomTable({
       ownVote={participant.id === view.viewerId ? view.viewerVote : null}
       bubbles={reactions.live.filter(({ participantId }) => participantId === participant.id)}
       onBubbleDone={reactions.release}
-      aim={seatAimOf(participant)}
+      aim={seatAimOf(aimContext, participant)}
       isViewer={participant.id === view.viewerId}
       isFacilitator={participant.id === view.facilitatorId}
       vote={votes[participant.id]}
