@@ -7,7 +7,6 @@ export const AVATAR_ACCESSORY = {
   none: 'none',
   headphones: 'headphones',
   glasses: 'glasses',
-  cap: 'cap',
   hair: 'hair',
 } as const
 
@@ -19,7 +18,8 @@ export interface AvatarLook {
   accessory: AvatarAccessory
 }
 
-const ACCESSORIES = Object.values(AVATAR_ACCESSORY)
+// Drawn by position, so the slot the cap had stays, or everyone else would change looks.
+const ACCESSORIES: AvatarAccessory[] = ['none', 'headphones', 'glasses', 'none', 'hair']
 
 function cached<Value>(build: (seed: string) => Value): (seed: string) => Value {
   const cache = new Map<string, Value>()
@@ -49,7 +49,7 @@ export const avatarFaceUriOf = cached((seed) => {
   const { eyesColor, mouthColor } = avatarOf(seed).toJson().extra
   return createAvatar(thumbs, {
     seed,
-    // Thumbs shifts and tilts the face per seed, which would slide it under glasses and hats.
+    // Thumbs shifts and tilts the face per seed, which would slide it under glasses and hair.
     faceOffsetX: [0],
     faceOffsetY: [0],
     faceRotation: [0],

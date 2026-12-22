@@ -1,6 +1,5 @@
 import {
   BufferGeometry,
-  Color,
   CylinderGeometry,
   Euler,
   Float32BufferAttribute,
@@ -43,26 +42,6 @@ function glassesParts(): BufferGeometry[] {
     ]),
     limb([-0.028, 0.048, 0.215], [0.028, 0.048, 0.215], 0.005, FRAME),
   ]
-}
-
-function capParts(bodyColor: string): BufferGeometry[] {
-  const shade = (factor: number) => `#${new Color(bodyColor).multiplyScalar(factor).getHexString()}`
-  const crown = shade(0.45)
-  const trim = shade(0.22)
-  const tilt = turned([0, 0.012, -0.004], new Vector3(1, 0, 0), -0.3)
-  return [
-    painted(
-      new SphereGeometry(0.214, 36, 16, 0, Math.PI * 2, 0, Math.PI / 2.35),
-      crown,
-      placed([0, 0, 0], [1.045, 1.13, 1.045]),
-    ),
-    painted(new SphereGeometry(0.024, 14, 10), trim, placed([0, 0.243, 0])),
-    painted(
-      new CylinderGeometry(0.15, 0.15, 0.018, 36, 1, false, -Math.PI / 2, Math.PI),
-      trim,
-      turned([0, 0.062, 0.168], new Vector3(1, 0, 0), 0.34).scale(new Vector3(1, 1, 0.95)),
-    ),
-  ].map((part) => part.applyMatrix4(tilt))
 }
 
 // A shell over the head whose lower edge follows a hairline: fringe in front, nape behind.
@@ -119,7 +98,6 @@ function hairParts(bodyColor: string): BufferGeometry[] {
 export function accessoryParts(accessory: AvatarAccessory, bodyColor: string): BufferGeometry[] {
   if (accessory === AVATAR_ACCESSORY.headphones) return headphonesParts()
   if (accessory === AVATAR_ACCESSORY.glasses) return glassesParts()
-  if (accessory === AVATAR_ACCESSORY.cap) return capParts(bodyColor)
   if (accessory === AVATAR_ACCESSORY.hair) return hairParts(bodyColor)
   return []
 }
