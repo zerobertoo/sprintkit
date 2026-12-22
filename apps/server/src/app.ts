@@ -20,6 +20,7 @@ import {
   SIGNAL_COOLDOWN_MS,
   WALL_PICTURE_SLOTS,
   WALL_PICTURES_ROUTE,
+  type WallPictureCredit,
 } from '@sprintkit/shared'
 import Fastify, { type FastifyReply } from 'fastify'
 import { Server } from 'socket.io'
@@ -190,6 +191,17 @@ export function buildApp(options: AppOptions = {}) {
     fetch: options.fetch ?? globalThis.fetch,
     now,
     onError: (error) => app.log.warn({ err: error }, 'Wall picture refresh failed'),
+  })
+  app.get(WALL_PICTURES_ROUTE, async (_request, reply) => {
+    const credits = await Promise.all(
+      WALL_PICTURE_SLOTS.map(async (slot): Promise<WallPictureCredit[]> => {
+        const credit = (await wallPictures.get(slot))?.credit
+        return credit ? [{ slot, ...credit }] : []
+      }),
+    )
+    const list = credits.flat()
+    reply.header('cache-control', list.length > 0 ? 'public, max-age=300' : 'no-store')
+    return list
   })
   app.get<{ Params: { slot: string } }>(`${WALL_PICTURES_ROUTE}/:slot`, async (request, reply) => {
     const slot = WALL_PICTURE_SLOTS.find((candidate) => candidate === request.params.slot)

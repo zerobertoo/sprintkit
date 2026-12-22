@@ -1,22 +1,34 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { WALL_PICTURE_SLOTS, type WallPictureSlot } from '@sprintkit/shared'
-import { MAX_IMAGE_BYTES, parseArtworks, pickArtwork, weekIndexOf } from './selection.ts'
+import { type Credit, parseStoredCredit } from './credit.ts'
+import {
+  type Artwork,
+  MAX_IMAGE_BYTES,
+  parseArtworks,
+  pickArtwork,
+  weekIndexOf,
+} from './selection.ts'
 
 const CATALOG_URL =
-  'https://openaccess-api.clevelandart.org/api/artworks/?cc0=1&has_image=1&type=Painting&highlight=1&limit=100&fields=id,images'
-const REQUEST_TIMEOUT_MS = 10_000
+  'https://openaccess-api.clevelandart.org/api/artworks/?cc0=1&has_image=1&type=Painting&medium=oil&limit=1000&fields=id,images,technique,title,creators,creation_date,url'
+// The whole collection takes several seconds to list.
+const CATALOG_TIMEOUT_MS = 30_000
+const IMAGE_TIMEOUT_MS = 10_000
 const RETRY_DELAY_MS = 5 * 60 * 1000
 const SAVED_FILE_PATTERN = new RegExp(`^(\\d+)-(${WALL_PICTURE_SLOTS.join('|')})\\.jpg$`)
 
-export interface WallPicture {
+interface Picture {
   body: Buffer
+  credit?: Credit
+}
+
+export interface WallPicture extends Picture {
   stale: boolean
 }
 
-interface SavedPicture {
+interface SavedPicture extends Picture {
   week: number
-  body: Buffer
 }
 
 function isAcceptableImage(body: Buffer): boolean {
@@ -34,22 +46,41 @@ export function createWallPictures(options: {
   const failedAt = new Map<WallPictureSlot, number>()
   const pending = new Map<string, Promise<WallPicture | undefined>>()
 
-  async function request(url: string): Promise<Response> {
+  let catalog: { week: number; artworks: Promise<Artwork[]> } | undefined
+
+  async function request(url: string, timeoutMs: number): Promise<Response> {
     const response = await options.fetch(url, {
       redirect: 'error',
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     })
     if (!response.ok) throw new Error(`Museum request failed with status ${response.status}`)
     return response
   }
 
-  async function download(slot: WallPictureSlot, week: number): Promise<Buffer> {
-    const catalog: unknown = await (await request(CATALOG_URL)).json()
-    const artwork = pickArtwork(parseArtworks(catalog), slot, week)
+  async function listArtworks(): Promise<Artwork[]> {
+    const body: unknown = await (await request(CATALOG_URL, CATALOG_TIMEOUT_MS)).json()
+    const artworks = parseArtworks(body)
+    if (artworks.length === 0) throw new Error('The museum catalog lists no usable artwork')
+    return artworks
+  }
+
+  // The slots share one listing per week; a failed one is dropped so it can be asked again.
+  function catalogOf(week: number): Promise<Artwork[]> {
+    if (catalog?.week === week) return catalog.artworks
+    const artworks = listArtworks()
+    catalog = { week, artworks }
+    artworks.catch(() => {
+      if (catalog?.artworks === artworks) catalog = undefined
+    })
+    return artworks
+  }
+
+  async function download(slot: WallPictureSlot, week: number): Promise<Picture> {
+    const artwork = pickArtwork(await catalogOf(week), slot, week)
     if (!artwork) throw new Error(`No artwork available for the ${slot} slot`)
-    const body = Buffer.from(await (await request(artwork.url)).arrayBuffer())
+    const body = Buffer.from(await (await request(artwork.url, IMAGE_TIMEOUT_MS)).arrayBuffer())
     if (!isAcceptableImage(body)) throw new Error(`Rejected image from ${artwork.url}`)
-    return body
+    return { body, credit: artwork.credit }
   }
 
   async function savedFiles() {
@@ -62,18 +93,28 @@ export function createWallPictures(options: {
     })
   }
 
-  async function readSaved(slot: WallPictureSlot, week: number): Promise<Buffer | undefined> {
+  async function readSaved(slot: WallPictureSlot, week: number): Promise<Picture | undefined> {
     if (!directory) return undefined
-    const body = await readFile(join(directory, `${week}-${slot}.jpg`)).catch(() => undefined)
-    return body && isAcceptableImage(body) ? body : undefined
+    const name = join(directory, `${week}-${slot}`)
+    const body = await readFile(`${name}.jpg`).catch(() => undefined)
+    if (!body || !isAcceptableImage(body)) return undefined
+    const stored = await readFile(`${name}.json`, 'utf8').catch(() => '')
+    return { body, credit: parseStoredCredit(stored) }
   }
 
-  async function save(slot: WallPictureSlot, week: number, body: Buffer): Promise<void> {
-    if (!directory) return
-    const path = join(directory, `${week}-${slot}.jpg`)
-    await mkdir(directory, { recursive: true })
-    await writeFile(`${path}.tmp`, body)
+  async function writeAtomically(path: string, content: Buffer | string): Promise<void> {
+    await writeFile(`${path}.tmp`, content)
     await rename(`${path}.tmp`, path)
+  }
+
+  async function save(slot: WallPictureSlot, week: number, picture: Picture): Promise<void> {
+    if (!directory) return
+    const name = join(directory, `${week}-${slot}`)
+    await mkdir(directory, { recursive: true })
+    // Removed first: an interrupted save must not leave a picture under another one's credit.
+    await rm(`${name}.json`, { force: true })
+    await writeAtomically(`${name}.jpg`, picture.body)
+    if (picture.credit) await writeAtomically(`${name}.json`, JSON.stringify(picture.credit))
     const files = await savedFiles()
     // The newest file of each slot stays however old: it is that slot's only fallback.
     const expired = files.filter(
@@ -81,7 +122,8 @@ export function createWallPictures(options: {
         file.week < week - 1 &&
         files.some((other) => other.slot === file.slot && other.week > file.week),
     )
-    await Promise.all(expired.map((file) => rm(join(directory, file.name), { force: true })))
+    const names = expired.flatMap((file) => [file.name, `${file.week}-${file.slot}.json`])
+    await Promise.all(names.map((name) => rm(join(directory, name), { force: true })))
   }
 
   async function lastSaved(slot: WallPictureSlot): Promise<WallPicture | undefined> {
@@ -92,41 +134,45 @@ export function createWallPictures(options: {
     const remembered = memory.get(slot)
     for (const week of weeks) {
       if (remembered && remembered.week >= week) break
-      const body = await readSaved(slot, week)
-      if (body) return { body, stale: true }
+      const saved = await readSaved(slot, week)
+      if (saved) return { ...saved, stale: true }
     }
-    return remembered && { body: remembered.body, stale: true }
+    return remembered && { body: remembered.body, credit: remembered.credit, stale: true }
   }
 
   async function load(slot: WallPictureSlot, week: number): Promise<WallPicture | undefined> {
     const saved = await readSaved(slot, week)
-    if (saved) {
-      memory.set(slot, { week, body: saved })
-      return { body: saved, stale: false }
+    if (saved?.credit) {
+      memory.set(slot, { week, ...saved })
+      return { ...saved, stale: false }
     }
+    // A picture saved without a credit is asked again, and still served if the museum fails.
+    const fallback = async () => (saved ? { ...saved, stale: false } : lastSaved(slot))
 
     const lastFailure = failedAt.get(slot)
-    if (lastFailure !== undefined && now() - lastFailure < RETRY_DELAY_MS) return lastSaved(slot)
+    if (lastFailure !== undefined && now() - lastFailure < RETRY_DELAY_MS) return fallback()
 
-    let body: Buffer
+    let picture: Picture
     try {
-      body = await download(slot, week)
+      picture = await download(slot, week)
     } catch (error) {
       failedAt.set(slot, now())
       onError?.(error)
-      return lastSaved(slot)
+      return fallback()
     }
     failedAt.delete(slot)
-    memory.set(slot, { week, body })
-    await save(slot, week, body).catch((error: unknown) => onError?.(error))
-    return { body, stale: false }
+    memory.set(slot, { week, ...picture })
+    await save(slot, week, picture).catch((error: unknown) => onError?.(error))
+    return { ...picture, stale: false }
   }
 
   return {
     async get(slot) {
       const week = weekIndexOf(now())
       const remembered = memory.get(slot)
-      if (remembered?.week === week) return { body: remembered.body, stale: false }
+      if (remembered?.week === week) {
+        return { body: remembered.body, credit: remembered.credit, stale: false }
+      }
 
       const key = `${week}-${slot}`
       let loading = pending.get(key)

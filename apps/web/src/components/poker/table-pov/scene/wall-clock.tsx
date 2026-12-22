@@ -55,7 +55,7 @@ function DigitalFace({ now, wood }: { now: Date; wood: string }) {
   )
 }
 
-/** The clock on the right wall, on this computer's time. Clicking it swaps analog and digital. */
+/** The clock above the bookcase, on this computer's time. Clicking it swaps analog and digital. */
 export function WallClock({ position, dark }: { position: Point; dark: boolean }) {
   const invalidate = useThree((state) => state.invalidate)
   const [now, setNow] = useState(() => new Date())
@@ -78,7 +78,7 @@ export function WallClock({ position, dark }: { position: Point; dark: boolean }
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a three.js group, and a decorative easter egg
-    <group position={position} rotation={[0, -Math.PI / 2, 0]} onClick={swapFace}>
+    <group position={position} onClick={swapFace}>
       <Face now={now} wood={dark ? '#6b4a32' : '#80583a'} />
     </group>
   )

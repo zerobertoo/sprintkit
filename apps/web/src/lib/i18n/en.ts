@@ -8,6 +8,13 @@ export const en = {
     stage: 'Table seen from your seat. Arrow keys look around, Home looks ahead.',
     recentre: 'Look ahead',
   },
+  artworks: {
+    title: 'This week’s artworks',
+    museum: 'Cleveland Museum of Art',
+    loading: 'Loading the artworks…',
+    failed: 'The artworks could not be loaded right now.',
+    newTab: '(opens in a new tab)',
+  },
   brandLabel: 'SprintKit home',
   home: {
     eyebrow: 'Planning poker for teams',

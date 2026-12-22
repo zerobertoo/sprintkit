@@ -4,7 +4,7 @@ import { type Artwork, parseArtworks, pickArtwork, slotOfRatio, weekIndexOf } fr
 const CDN = 'https://openaccess-cdn.clevelandart.org'
 
 function catalogEntry(id: number, web: Record<string, string>) {
-  return { id, images: { web } }
+  return { id, technique: 'oil on canvas', images: { web } }
 }
 
 describe('weekIndexOf', () => {
@@ -65,6 +65,15 @@ describe('parseArtworks', () => {
     const data = [
       catalogEntry(1, { ...valid, width: '540', height: '900' }),
       catalogEntry(2, { ...valid, width: '539', height: '900' }),
+    ]
+    expect(parseArtworks({ data }).map((artwork) => artwork.id)).toEqual([1])
+  })
+
+  it('keeps only oil paintings, leaving out folding screens and scrolls', () => {
+    const data = [
+      { ...catalogEntry(1, valid), technique: 'Oil on wood panel' },
+      { ...catalogEntry(2, valid), technique: 'eight-panel folding screen; ink on silk' },
+      { ...catalogEntry(3, valid), technique: undefined },
     ]
     expect(parseArtworks({ data }).map((artwork) => artwork.id)).toEqual([1])
   })

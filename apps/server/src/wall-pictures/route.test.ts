@@ -20,6 +20,11 @@ const sizes = [
 const catalog = {
   data: sizes.map(([width, height], id) => ({
     id,
+    title: `Painting ${id}`,
+    creators: [{ description: 'Ana Painter' }],
+    creation_date: '1890',
+    url: `https://clevelandart.org/art/${id}`,
+    technique: 'oil on canvas',
     images: { web: { url: `${CDN}/${id}.jpg`, width, height, filesize: '1000' } },
   })),
 }
@@ -102,9 +107,40 @@ describe('GET /api/wall-pictures/:slot', () => {
     try {
       await createApp({ wallPicturesDirectory: directory }).inject(pictureUrl('square'))
 
-      expect(readdirSync(directory)).toEqual([expect.stringMatching(/^\d+-square\.jpg$/)])
+      expect(readdirSync(directory).sort()).toEqual([
+        expect.stringMatching(/^\d+-square\.jpg$/),
+        expect.stringMatching(/^\d+-square\.json$/),
+      ])
     } finally {
       rmSync(directory, { recursive: true, force: true })
     }
+  })
+})
+
+describe('GET /api/wall-pictures', () => {
+  it('lists the credit of every slot, briefly cached', async () => {
+    const response = await createApp().inject(WALL_PICTURES_ROUTE)
+
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['cache-control']).toBe('public, max-age=300')
+    expect(response.json()).toEqual(
+      WALL_PICTURE_SLOTS.map((slot, id) => ({
+        slot,
+        title: `Painting ${id}`,
+        artist: 'Ana Painter',
+        date: '1890',
+        url: `https://clevelandart.org/art/${id}`,
+      })),
+    )
+  })
+
+  it('answers an empty list, uncached, when there is no picture', async () => {
+    museumDown = true
+
+    const response = await createApp().inject(WALL_PICTURES_ROUTE)
+
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.json()).toEqual([])
   })
 })

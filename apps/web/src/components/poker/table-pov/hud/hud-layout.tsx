@@ -15,6 +15,7 @@ import {
   TableStatusLine,
   TableTitle,
 } from '../../table-center.tsx'
+import { ArtworksMenu } from './artworks-menu.tsx'
 import { GroupsDisclosure } from './groups-disclosure.tsx'
 import { ResultsDrawer } from './results-drawer.tsx'
 import { ViewerChip, type ViewerChipActions } from './viewer-chip.tsx'
@@ -128,6 +129,8 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
       </div>
 
       <ViewerChip view={view} reactions={reactions} actions={actions} />
+
+      <ArtworksMenu />
     </>
   )
 }

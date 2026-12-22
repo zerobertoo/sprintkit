@@ -105,7 +105,7 @@ function Shelves() {
     <group>
       {SHELF_HEIGHTS.map((height) => (
         <mesh key={height} position={[0, height, 0]}>
-          <boxGeometry args={[1.6, 0.05, 0.3]} />
+          <boxGeometry args={[1.8, 0.05, 0.3]} />
           <meshStandardMaterial color="#6b4a32" />
         </mesh>
       ))}
@@ -157,7 +157,7 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
       <Decor rx={rx} rz={rz} wall={wall} halfWidth={halfWidth} windowX={windowX} dark={dark} />
       <CityWindow position={[-windowX, 2.05, wall]} dark={dark} />
       <CityWindow position={[windowX, 2.05, wall]} dark={dark} />
-      <group position={[0, 1.35, wall + 0.16]} scale={0.8}>
+      <group position={[0, 0.79, wall + 0.16]} scale={0.8}>
         <Shelves />
       </group>
       <Plant position={[-rx - 1.2, 0, -rz - 1.6]} />
