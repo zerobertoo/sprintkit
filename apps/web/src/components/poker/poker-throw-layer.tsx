@@ -42,14 +42,15 @@ function centerOfElement(element: Element): PixelPoint {
 
 // Read once at launch, never per frame, so a throw costs a few layout reads and no more.
 function readLandingLookup(): LandingLookup {
-  const table = document.querySelector(TABLE_SELECTOR)
+  // A hidden table measures as an empty box in the corner of the screen.
+  const tableBox = document.querySelector(TABLE_SELECTOR)?.getBoundingClientRect()
   return {
     seatCenter: (participantId) => {
       const seat = seatElementOf(participantId)
       return seat ? centerOfElement(seat) : null
     },
     seatCenters: Array.from(document.querySelectorAll(SEAT_SELECTOR)).map(centerOfElement),
-    tableBox: table ? table.getBoundingClientRect() : null,
+    tableBox: tableBox && tableBox.width > 0 ? tableBox : null,
     viewport: { width: window.innerWidth, height: window.innerHeight },
   }
 }

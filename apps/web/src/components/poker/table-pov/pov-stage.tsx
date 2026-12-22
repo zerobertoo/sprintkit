@@ -220,6 +220,8 @@ export default function PovStage({
             '--hand-clearance': `${layout.cardWidthPx * HAND_CARD_ASPECT * 1.2 + 28}px`,
             // The aim bar floats above this.
             '--deck-height': 'var(--hand-clearance)',
+            // Between the viewer chip and the facilitator's controls, which sit at the same height.
+            '--aim-bar-max-width': 'max(16rem, calc(100cqw - 32rem))',
           } as CSSProperties
         }
         onKeyDown={handleKeyDown}

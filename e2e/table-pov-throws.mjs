@@ -18,10 +18,10 @@ const check = (label, ok, detail = '') => {
 
 const browser = await chromium.launch()
 
-async function seat(theme) {
+async function seat(theme, width = 1280) {
   const context = await browser.newContext({
     locale: 'en-US',
-    viewport: { width: 1280, height: 800 },
+    viewport: { width, height: 800 },
   })
   await context.addInitScript((mode) => {
     for (const Context of [WebGLRenderingContext, WebGL2RenderingContext]) {
@@ -67,7 +67,87 @@ const lastFlightPoint = (page) =>
       }),
   )
 
+async function lookingAwayAndNarrow() {
+  const ana = await seat('light', 800)
+  await ana.goto(baseUrl)
+  await ana.getByLabel('Your name').fill('Ana')
+  await ana.getByRole('button', { name: 'Create a room' }).click()
+  await ana.waitForURL(/\/r\//)
+  const bia = await seat('light')
+  await bia.goto(ana.url())
+  await bia.getByLabel('Your name').fill('Bia')
+  await bia.getByRole('button', { name: /join/i }).click()
+  await bia.locator('[data-pov-stage] [data-seat-tag]').waitFor()
+  await ana.waitForTimeout(3000)
+
+  const biaStage = bia.locator('[data-pov-stage]')
+  await biaStage.focus()
+  for (let press = 0; press < 12; press += 1) await bia.keyboard.press('ArrowLeft')
+  await bia.waitForTimeout(1000)
+  check(
+    'the felt is out of view when looking away',
+    !(await biaStage.locator('[data-throw-table]').isVisible()),
+  )
+  await pick(ana, 'Paper ball')
+  const landing = lastFlightPoint(bia)
+  await ana
+    .getByRole('button', { name: 'Throw at the table' })
+    .click({ position: { x: 200, y: 150 } })
+  const end = await landing
+  check(
+    'a table throw seen looking away still lands mid-screen',
+    end !== null && end.x > 320 && end.x < 960 && end.y > 200 && end.y < 600,
+    JSON.stringify(end),
+  )
+
+  await ana.locator('[data-pov-stage]').focus()
+  for (let press = 0; press < 12; press += 1) await ana.keyboard.press('ArrowLeft')
+  await ana.waitForTimeout(1000)
+  await pick(ana, 'Paper ball')
+  check(
+    'aiming with the felt out of view still focuses a target',
+    await ana
+      .waitForFunction(() => document.activeElement?.matches('[data-aim-target]'), null, {
+        timeout: 3000,
+      })
+      .then(
+        () => true,
+        () => false,
+      ),
+  )
+  await ana.keyboard.press('Escape')
+
+  await pick(ana, 'Tomato')
+  await ana.getByRole('button', { name: 'Português (Brasil)', exact: true }).click()
+  await ana.waitForTimeout(500)
+  const bar = await ana.locator('[data-pov-stage] [role="status"].fixed > div').boundingBox()
+  const covered = await ana.locator('[data-pov-stage] [data-hud-block]').evaluateAll(
+    (blocks, box) =>
+      blocks
+        .map((block) => block.getBoundingClientRect())
+        .filter(
+          (block) =>
+            block.width > 0 &&
+            box.x < block.right &&
+            block.left < box.x + box.width &&
+            box.y < block.bottom &&
+            block.top < box.y + box.height,
+        )
+        .map((block) => [block.x, block.y, block.width, block.height].map(Math.round).join()),
+    bar,
+  )
+  check(
+    'the aim bar covers no control at 800px in pt-BR',
+    covered.length === 0,
+    covered.join(' | '),
+  )
+  await ana.screenshot({ path: `${outputDir}/aiming-800-pt-br.png` })
+  await ana.context().close()
+  await bia.context().close()
+}
+
 try {
+  await lookingAwayAndNarrow()
   for (const theme of ['light', 'dark']) {
     const ana = await seat(theme)
     await ana.goto(baseUrl)

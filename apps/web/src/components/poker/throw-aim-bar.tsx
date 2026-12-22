@@ -31,7 +31,7 @@ export function ThrowAimBar() {
       className="pointer-events-none fixed inset-x-0 bottom-[var(--deck-height,0px)] z-40 flex justify-center px-4 pb-2"
     >
       {isAiming(aiming) && (
-        <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-3xl border border-border bg-surface py-1 pr-1 pl-4 shadow-card">
+        <div className="pointer-events-auto flex max-w-[var(--aim-bar-max-width,100%)] items-center gap-2 rounded-3xl border border-border bg-surface py-1 pr-1 pl-4 shadow-card">
           <span className="text-[0.8125rem] leading-snug font-medium text-balance text-foreground">
             {notice ??
               (isSeatThrowKind(aiming.kind) ? copy.throws.aimHint : copy.throws.aimHintTomato)}
