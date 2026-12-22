@@ -200,6 +200,7 @@ export function GroupsEditor({
       triggerLabel={
         <>
           <Users className="size-4" aria-hidden="true" />
+
           {hasGroups ? copy.groups.editorTitle : copy.groups.addGroups}
         </>
       }

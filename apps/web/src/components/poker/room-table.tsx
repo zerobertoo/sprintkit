@@ -1,6 +1,14 @@
 import { hasPhase, PHASE, type PokerRoomView, THROW_AIM } from '@sprintkit/shared'
 import { AnimatePresence, motion } from 'motion/react'
-import { type CSSProperties, type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useAimThrow } from '../../hooks/use-aim-throw.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useEndAimingWithTable } from '../../hooks/use-end-aiming-with-table.ts'
@@ -12,17 +20,23 @@ import { isAmbientActive } from '../../lib/ambient-life.ts'
 import { isSoftwareRendering } from '../../lib/effects/render-capability.ts'
 import { groupBadgeOf } from '../../lib/group-palette.ts'
 import { isParticipantInTurn } from '../../lib/group-turn.ts'
+import { turnHintOf } from '../../lib/mood-hint.ts'
 import { type ExtremeCards, extremeKindOf } from '../../lib/round.ts'
 import { seatActionsOf, seatAimOf } from '../../lib/seat-actions.ts'
 import { seatExitMotion } from '../../lib/seat-exit.ts'
 import {
   COMPACT_SEATS_FROM,
+  fitPhoneTable,
+  fitTableToScreen,
   MAX_SEATS_AROUND_TABLE_ON_DESKTOP,
+  MAX_SEATS_AROUND_TABLE_ON_PHONE,
+  MIN_TABLE_SCALE,
+  PHONE_TABLE_LAYOUT_MIN_WIDTH,
+  phoneSeatsBySide,
   requiredTableLayoutWidth,
   type SeatSide,
   seatsBySide,
-  tableFitsViewportHeight,
-  WIDE_TABLE_MIN_WIDTH,
+  tableAreaHeight,
 } from '../../lib/seat-layout.ts'
 import { TABLE_MOOD } from '../../lib/table-mood.ts'
 import { isAiming } from '../../lib/throws/aiming.ts'
@@ -35,27 +49,37 @@ import { Seat } from './seat.tsx'
 import { TableAnnouncements } from './table-announcements.tsx'
 import { TableCenter } from './table-center.tsx'
 
-// Width in CSS pixels normalized to a 16px root, so it compares with the rem-based seat sizes.
-function useMeasuredWidth(): [(element: HTMLElement | null) => void, number | null] {
+// Width in CSS pixels normalized to a 16px root, so it compares with the rem-based seat sizes,
+// and how far down the page the table starts.
+function useMeasuredBox(): [(element: HTMLElement | null) => void, number | null, number] {
   const [width, setWidth] = useState<number | null>(null)
+  const [top, setTop] = useState(0)
   const observerRef = useRef<ResizeObserver | null>(null)
+  const elementRef = useRef<HTMLElement | null>(null)
+  // A row above that grows while the page still fits the screen resizes neither the table nor the body.
+  useLayoutEffect(() => {
+    const element = elementRef.current
+    if (element) setTop(Math.round(element.getBoundingClientRect().top + window.scrollY))
+  })
   const measureRef = useCallback((element: HTMLElement | null) => {
+    elementRef.current = element
     observerRef.current?.disconnect()
     observerRef.current = null
     if (!element) return
     const update = (pixels: number) => {
       const rootFontSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
       setWidth(Math.round((pixels * 16) / (rootFontSize || 16)))
+      setTop(Math.round(element.getBoundingClientRect().top + window.scrollY))
     }
     // Measured on attach (before paint) so the first frame already uses the right layout.
     update(element.getBoundingClientRect().width)
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) update(entry.contentRect.width)
-    })
+    const observer = new ResizeObserver(() => update(element.getBoundingClientRect().width))
     observer.observe(element)
+    // Rows above the table (group controls, the toolbar wrapping) move it without resizing it.
+    observer.observe(document.body)
     observerRef.current = observer
   }, [])
-  return [measureRef, width]
+  return [measureRef, width, top]
 }
 
 interface RoomTableProps {
@@ -140,7 +164,7 @@ export function RoomTable({
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
   const viewportHeight = useViewportHeight()
-  const [measureRef, layoutWidth] = useMeasuredWidth()
+  const [measureRef, layoutWidth, tableTop] = useMeasuredBox()
   const votes = hasPhase(view, PHASE.revealed) ? view.votes : {}
   const viewerFirst = [
     ...view.participants.filter((participant) => participant.id === view.viewerId),
@@ -182,6 +206,7 @@ export function RoomTable({
       index={index}
       side={side}
       compact={compact}
+      dense={narrow && fitsAroundTable}
       justArrived={arrivals.has(participant.id)}
       ambient={ambient}
       waiting={
@@ -214,19 +239,39 @@ export function RoomTable({
 
   const ringClasses = consensus && revealed ? 'outline-2 outline-offset-4 outline-primary' : ''
 
-  const sides = seatsBySide(viewerFirst.length)
+  const splitSeats = narrow ? phoneSeatsBySide : seatsBySide
+  const sides = splitSeats(viewerFirst.length)
   // Alone, the top row is already reserved (holding a ghost seat): the table must not drop when the second person sits there.
   const reservesTopRow = viewerFirst.length === 1
-  const sidesForFit = reservesTopRow ? seatsBySide(2) : sides
-  const fitsAroundTable =
-    !narrow &&
-    tableFitsViewportHeight(sidesForFit, viewportHeight, view.groups.length > 0) &&
-    viewerFirst.length <= MAX_SEATS_AROUND_TABLE_ON_DESKTOP &&
-    (layoutWidth === null || requiredTableLayoutWidth(sides, compact) <= layoutWidth)
-  const wideTable =
-    fitsAroundTable &&
-    (layoutWidth === null ||
-      requiredTableLayoutWidth(sides, compact, WIDE_TABLE_MIN_WIDTH) <= layoutWidth)
+  const sidesForFit = reservesTopRow ? splitSeats(2) : sides
+  // A short or small desktop shrinks the same table; only a crowd too big for the screen gathers on it.
+  const fitsAroundTable = narrow
+    ? viewerFirst.length <= MAX_SEATS_AROUND_TABLE_ON_PHONE &&
+      (layoutWidth === null || PHONE_TABLE_LAYOUT_MIN_WIDTH <= layoutWidth)
+    : viewerFirst.length <= MAX_SEATS_AROUND_TABLE_ON_DESKTOP &&
+      (layoutWidth === null ||
+        requiredTableLayoutWidth(sides, compact) * MIN_TABLE_SCALE <= layoutWidth)
+  const withGroups = view.groups.length > 0
+  // The phone's table grows on a tablet held upright, where there is width to spare.
+  const phoneScale = layoutWidth !== null && layoutWidth >= 560 ? 1.3 : 1
+  const { scale: tableScale, topSpace } =
+    narrow || layoutWidth === null
+      ? { scale: narrow ? phoneScale : 1, topSpace: 0 }
+      : fitTableToScreen({
+          sides: sidesForFit,
+          layoutWidth,
+          availableHeight: tableAreaHeight({
+            viewportHeight,
+            tableTop,
+            withGroups,
+            cardCount: view.cards.length,
+            layoutWidth,
+          }),
+          compact,
+          withGroups,
+        })
+  const phoneFit =
+    narrow && fitsAroundTable ? fitPhoneTable((viewportHeight - tableTop) / phoneScale) : null
 
   const reactionStatus = (
     <>
@@ -251,8 +296,9 @@ export function RoomTable({
       onStopTimer={onStopTimer}
       onSetLocked={onSetLocked}
       onSetGroups={onSetGroups}
-      horizontal={wideTable}
-      moodHint={moodHint}
+      dense={narrow && fitsAroundTable}
+      // The vote count in the header already says how many are missing.
+      moodHint={mood === TABLE_MOOD.waiting ? turnHintOf(view, copy) : moodHint}
     />
   )
 
@@ -299,7 +345,7 @@ export function RoomTable({
   }
 
   const renderSide = (side: SeatSide, className: string) => (
-    <ul className={`m-0 flex list-none gap-x-3 gap-y-2 p-0 ${className}`}>
+    <ul className={`m-0 flex list-none gap-x-3 gap-y-4 p-0 ${className}`}>
       <AnimatePresence custom={seatedIds}>
         {sides[side].map((index) => {
           const participant = viewerFirst[index]
@@ -314,19 +360,46 @@ export function RoomTable({
     </ul>
   )
 
+  const desktopShape = `min-h-[11rem] min-w-[26rem] px-8 py-3 ${
+    sides.left.length > 1 ? 'rounded-[3.5rem]' : 'rounded-[100px]'
+  }`
+  const tableShape = narrow ? 'rounded-[3rem] px-1 py-3' : desktopShape
+  // The phone's top row may be wider than the table, so it spans the side columns too.
+  const topRowColumns = narrow ? 'col-span-3 col-start-1' : 'col-start-2'
+
+  // Same height as one seat; the phone's seat is 1px shorter.
+  const reservedRowHeights = narrow
+    ? { plain: 'h-[5.0625rem]', grouped: 'h-[6.1875rem]' }
+    : { plain: 'h-[5.125rem]', grouped: 'h-[6.25rem]' }
+  const reservedRowHeight = reservedRowHeights[view.groups.length > 0 ? 'grouped' : 'plain']
+
   // The center comes first in the document so the facilitator reaches "Reveal" before the seats;
   // the grid areas keep it in the middle on screen.
   return (
     <div ref={measureRef} className="w-full">
       {reactionStatus}
-      <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] items-center justify-center gap-x-4 gap-y-3">
+      <div
+        className={`mx-auto grid items-center justify-center gap-y-3 ${
+          narrow
+            ? 'w-full max-w-[26rem] grid-cols-[4.25rem_minmax(0,1fr)_4.25rem] gap-x-1'
+            : 'w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] gap-x-4'
+        }`}
+        data-table-scale={tableScale}
+        style={
+          {
+            '--table-scale': tableScale,
+            zoom: tableScale,
+            // The margin is zoomed too: the desktop space is in page pixels, the phone one already is not.
+            marginTop: phoneFit?.topSpace ?? topSpace / tableScale,
+          } as CSSProperties
+        }
+      >
         <div
           data-throw-table
           data-ambient={ambient}
           data-mood={mood}
-          className={`table-surface relative col-start-2 row-start-2 flex items-center justify-center self-stretch px-10 ${wideTable ? 'min-h-[13rem] min-w-[44rem] py-6' : 'min-h-[12rem] min-w-[26rem] py-5'} ${ringClasses} ${
-            sides.left.length > 1 ? 'rounded-[4rem]' : 'rounded-[125px]'
-          }`}
+          className={`table-surface relative col-start-2 row-start-2 flex items-center justify-center self-stretch ${tableShape} ${ringClasses}`}
+          style={phoneFit ? { minHeight: phoneFit.tableHeight } : undefined}
         >
           {tableAim && <AimTargetOverlay {...tableAim} />}
           <FeltDust mood={mood} active={dustOn} />
@@ -335,14 +408,18 @@ export function RoomTable({
         {reservesTopRow ? (
           <div
             aria-hidden="true"
-            className={`col-start-2 row-start-1 grid place-items-center ${view.groups.length > 0 ? 'h-[6.25rem]' : 'h-[5.125rem]'}`}
+            className={`${topRowColumns} row-start-1 grid place-items-center ${reservedRowHeight}`}
           >
             {showGhostSeats && (
               <span className="ambient-breathe size-8 rounded-full border-2 border-dashed border-current text-muted-foreground opacity-40" />
             )}
           </div>
         ) : (
-          renderSide('top', 'col-start-2 row-start-1 items-end justify-evenly')
+          // With one seat or none the row keeps the reserved height, so the table does not move as people join.
+          renderSide(
+            'top',
+            `${topRowColumns} row-start-1 items-end justify-evenly ${narrow || viewerFirst.length === 2 ? reservedRowHeight : ''}`,
+          )
         )}
         {renderSide('left', 'col-start-1 row-start-2 flex-col items-end justify-center')}
         {renderSide('right', 'col-start-3 row-start-2 flex-col items-start justify-center')}

@@ -18,6 +18,7 @@ import { ResultsPanel } from '../components/poker/results-panel.tsx'
 import { RoomTable } from '../components/poker/room-table.tsx'
 import { RoundEasterEggOverlay } from '../components/poker/round-easter-egg-overlay.tsx'
 import { StatusScreen } from '../components/poker/status-screen.tsx'
+import { RoomSettingsActions, TableStatusLine } from '../components/poker/table-center.tsx'
 import { PovHud } from '../components/poker/table-pov/hud/hud-layout.tsx'
 import { Table3dErrorBoundary } from '../components/poker/table3d/table3d-error-boundary.tsx'
 import { RetroRoomScreen } from '../components/retro/retro-room-screen.tsx'
@@ -217,12 +218,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const flatTable = (
     <main className="page-width flex flex-1 flex-col">
       <h1 className="sr-only">{copy.room.title}</h1>
-      <div className="flex flex-1 flex-col gap-6 pt-6 min-[800px]:pt-[clamp(1.5rem,7svh,5rem)] pb-8">
-        <CardNoteStrip
-          note={view.cardNote}
-          isFacilitator={isFacilitator}
-          onSave={(note) => void setCardNote(note)}
-        />
+      <div className="flex flex-1 flex-col gap-4 pt-4 pb-6 min-[800px]:gap-3 min-[800px]:pt-5 min-[800px]:pb-3">
         <GroupControls
           view={view}
           isFacilitator={isFacilitator}
@@ -284,6 +280,33 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
     </main>
   )
 
+  const toolbar = !table3d.active && (
+    <>
+      <div className="shrink-0 [&>p]:mt-0 min-[800px]:max-[999px]:[&>p>span:not(:last-child)]:sr-only min-[1280px]:[&>p>span:nth-child(n+3):not(:last-child)]:sr-only">
+        <TableStatusLine view={view} revealed={revealed} />
+      </div>
+      <div className="@container min-w-[8.5rem] flex-1">
+        <CardNoteStrip
+          note={view.cardNote}
+          isFacilitator={isFacilitator}
+          onSave={(note) => void setCardNote(note)}
+        />
+      </div>
+      <div
+        className={`basis-full max-[799px]:min-h-5 min-[800px]:basis-auto max-[479px]:[&>div>*]:flex max-[479px]:[&>div]:items-start max-[479px]:[&_button]:flex-col max-[479px]:[&_button]:justify-center max-[479px]:[&_button]:gap-0.5 max-[479px]:[&_button]:px-1.5 max-[479px]:[&_button]:text-xs ${countdown !== null ? 'invisible' : ''}`}
+        aria-hidden={countdown !== null}
+      >
+        <RoomSettingsActions
+          view={view}
+          onStartTimer={(seconds) => void startTimer(seconds)}
+          onStopTimer={() => void stopTimer()}
+          onSetLocked={(locked) => void setLocked(locked)}
+          onSetGroups={(groups) => void setGroups(groups)}
+        />
+      </div>
+    </>
+  )
+
   return (
     <div className="flex min-h-svh flex-col">
       <div ref={headerRef} className="relative">
@@ -292,6 +315,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
           onCopyLink={() => void copyRoomLink()}
           compact
           markOnlyOnPhones
+          toolbar={toolbar || undefined}
           table3dSeatCount={view.participants.length}
         />
         {!online && (

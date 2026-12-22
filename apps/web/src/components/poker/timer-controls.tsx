@@ -19,7 +19,7 @@ interface TimerDisplayProps {
 }
 
 // The ticking digits are hidden from screen readers: the notice below speaks only at 10 seconds and at zero.
-export function TimerDisplay({ timer }: TimerDisplayProps) {
+export function TimerDisplay({ timer, dense = false }: TimerDisplayProps & { dense?: boolean }) {
   const copy = useCopy()
   const countdown = useTimerCountdown(timer)
   const [announcement, setAnnouncement] = useState('')
@@ -47,7 +47,7 @@ export function TimerDisplay({ timer }: TimerDisplayProps) {
   return (
     <div className="flex flex-col items-center gap-1">
       <span
-        className={`inline-flex min-w-[10.5rem] items-center justify-center gap-2 rounded-sm border px-3 py-1 font-mono text-sm ${
+        className={`inline-flex items-center justify-center rounded-sm border py-1 font-mono text-sm ${dense ? 'gap-1 px-2' : 'min-w-[10.5rem] gap-2 px-3'} ${
           ending || done ? 'border-danger text-danger' : 'border-border-strong text-foreground'
         }`}
       >
@@ -68,6 +68,7 @@ export function TimerDisplay({ timer }: TimerDisplayProps) {
 
 interface TimerPickerProps {
   running: boolean
+  disabled?: boolean
   onStart: (seconds: number) => void
   onStop: () => void
   // For a trigger right above the pinned deck, which would cover options opening below.
@@ -80,16 +81,27 @@ function labelFor(seconds: number, copy: ReturnType<typeof useCopy>): string {
 
 // A group of toggle buttons rather than a native select: same look and behavior on every system.
 // The trigger keeps its size and place whatever the state, and the options float over the page, so nothing around it moves.
-export function TimerPicker({ running, onStart, onStop, opensUpward = false }: TimerPickerProps) {
+export function TimerPicker({
+  running,
+  disabled = false,
+  onStart,
+  onStop,
+  opensUpward = false,
+}: TimerPickerProps) {
   const copy = useCopy()
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   useDismissOnOutside(open, () => setOpen(false), containerRef)
+  // Otherwise the options would come back by themselves in the next round.
+  useEffect(() => {
+    if (disabled) setOpen(false)
+  }, [disabled])
 
   return (
     <div ref={containerRef} className="relative inline-flex">
       <Button
         variant="ghost"
+        disabled={disabled}
         aria-expanded={running ? undefined : open}
         aria-label={running ? copy.timer.stop : undefined}
         onClick={running ? onStop : () => setOpen(!open)}
@@ -114,7 +126,7 @@ export function TimerPicker({ running, onStart, onStop, opensUpward = false }: T
             <Button
               key={seconds}
               variant="outline"
-              className="min-w-11 px-2 font-mono text-xs"
+              className="min-w-9 px-2 font-mono text-xs pointer-coarse:min-w-11"
               onClick={() => {
                 onStart(seconds)
                 setOpen(false)

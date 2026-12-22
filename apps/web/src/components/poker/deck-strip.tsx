@@ -12,11 +12,7 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
 import { shortcutLabelOf, useVoteShortcuts } from '../../hooks/use-vote-shortcuts.ts'
-import {
-  DECK_ACCESS_BY_TURN_STATE,
-  VIEWER_TURN_STATE,
-  type ViewerTurnState,
-} from '../../lib/group-turn.ts'
+import { DECK_ACCESS_BY_TURN_STATE, type ViewerTurnState } from '../../lib/group-turn.ts'
 import { PlayingCard } from './playing-card.tsx'
 import { ReactionPopover } from './reaction-popover.tsx'
 import { ThrowAimBar } from './throw-aim-bar.tsx'
@@ -81,7 +77,6 @@ export function DeckStrip({
   const [reopened, setReopened] = useState(false)
   const open = phase === PHASE.voting
   const { cardsVisible, cardsEnabled } = DECK_ACCESS_BY_TURN_STATE[turnState]
-  const inGroupRoom = turnState !== VIEWER_TURN_STATE.noGroups
   // On a phone a cast vote folds the deck, so the table gets the screen back; "Change vote" opens it again.
   const folded = open && narrow && selected !== null && !reopened
   useVoteShortcuts(cards, selected, open && cardsEnabled, onVote)
@@ -91,11 +86,10 @@ export function DeckStrip({
     if (selected === null || !open) setReopened(false)
   }, [selected, open])
 
-  const inVoteRow = !(open && !cardsEnabled && turnNotice)
   const yourVote = (
-    <span className="flex items-baseline gap-2 text-xs text-muted-foreground">
-      {open ? copy.deck.yourVote : `${copy.deck.closed}. ${copy.deck.yourVote}`}
-      <strong className="min-w-6 font-mono text-sm text-primary">
+    <span className="text-center text-xs text-muted-foreground">
+      {open ? copy.deck.yourVote : `${copy.deck.closed}. ${copy.deck.yourVote}`}{' '}
+      <strong className="ml-1 whitespace-nowrap font-mono text-sm text-primary">
         {selected ?? copy.deck.noVote}
       </strong>
     </span>
@@ -110,9 +104,15 @@ export function DeckStrip({
     </button>
   )
 
+  const notice = open && !cardsEnabled ? turnNotice : null
+  // The raised card already shows the pick, so it is written out only when the cards are away.
+  const cardsShown = open && !folded && cardsVisible
+
   const heading = (
-    <div className="relative flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 px-11 min-[480px]:px-12">
-      <div className="absolute -top-5 right-0 min-[480px]:top-1/2 min-[480px]:-translate-y-1/2">
+    <div
+      className={`flex min-h-9 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-11 pointer-coarse:min-h-11 ${cardsShown ? 'min-[800px]:min-h-0 min-[800px]:pointer-coarse:min-h-0' : ''}`}
+    >
+      <div className="absolute top-2 right-0">
         <ReactionPopover
           reactionsEnabled={reactionsEnabled}
           throwsEnabled={throwsEnabled}
@@ -124,30 +124,23 @@ export function DeckStrip({
           onToggleThrows={onToggleThrows}
         />
       </div>
-      <h2 id="deck-title" className="text-[0.9375rem] font-semibold">
+      <h2 id="deck-title" className="sr-only">
         {copy.deck.title}
       </h2>
-      <span className="hidden font-mono text-xs text-muted-foreground min-[480px]:inline">
+      <span className="sr-only">
         {copy.deckNames[deck]} · {copy.deck.cardsCount(cards.length)}
       </span>
-      {open && !cardsEnabled && turnNotice ? (
+      {notice ? (
         <span
           data-turn-notice
           className="basis-full text-center text-[0.8125rem] font-medium text-foreground min-[480px]:h-6 min-[480px]:truncate max-[479px]:min-h-11"
         >
-          {turnNotice}
+          {notice}
         </span>
-      ) : inGroupRoom ? (
-        <div
-          className={`flex basis-full items-center justify-center gap-3 max-[479px]:min-h-11 ${folded ? 'min-[480px]:min-h-11' : 'min-[480px]:h-6'}`}
-        >
-          {yourVote}
-          {changeVoteButton}
-        </div>
       ) : (
-        yourVote
+        <span className={cardsShown ? 'sr-only' : ''}>{yourVote}</span>
       )}
-      {!(inGroupRoom && inVoteRow) && changeVoteButton}
+      {changeVoteButton}
     </div>
   )
 
@@ -155,13 +148,13 @@ export function DeckStrip({
   return (
     <section
       ref={sectionRef}
-      className="sticky bottom-0 z-30 order-last mt-auto max-h-[45svh] overflow-y-auto border-t border-border bg-background pt-5 min-[480px]:pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      className="sticky bottom-0 z-30 order-last mt-auto max-h-[45svh] overflow-y-auto border-t border-border bg-background pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] [@media(max-height:500px)]:relative"
       aria-labelledby="deck-title"
     >
       <ThrowAimBar />
       {heading}
       {open && !folded && cardsVisible && (
-        <ul className="m-0 mx-auto mt-3 flex max-w-[22rem] flex-wrap items-end justify-center gap-x-1.5 gap-y-2 p-0 min-[800px]:max-w-none min-[800px]:gap-2.5">
+        <ul className="m-0 mx-auto mt-1 flex max-w-[22rem] flex-wrap items-end justify-center gap-x-1.5 gap-y-2 p-0 pt-2 min-[800px]:max-w-none min-[800px]:gap-2 min-[800px]:px-12">
           {cards.map((card, index) => {
             const chosen = selected === card
             const key = shortcutLabelOf(cards, index)
@@ -183,7 +176,7 @@ export function DeckStrip({
                     disabled={!cardsEnabled}
                     aria-keyshortcuts={key ?? undefined}
                     onClick={() => onVote(chosen ? null : card)}
-                    className={`relative block h-16 w-11 cursor-pointer rounded-md p-0 disabled:cursor-not-allowed disabled:opacity-50 min-[800px]:h-[5.6875rem] min-[800px]:w-[3.9375rem] ${
+                    className={`relative block h-16 w-11 cursor-pointer rounded-md p-0 disabled:cursor-not-allowed disabled:opacity-50 min-[800px]:h-[4.25rem] min-[800px]:w-12 ${
                       chosen
                         ? 'shadow-card outline-2 outline-offset-2 outline-primary'
                         : 'shadow-small-card'
@@ -192,14 +185,6 @@ export function DeckStrip({
                     <PlayingCard value={card} size="deck" tone={chosen ? 'primary' : 'paper'} />
                   </button>
                 </motion.div>
-                {key && (
-                  <span
-                    aria-hidden="true"
-                    className="mt-1 hidden text-center font-mono text-xs text-muted-foreground [@media(pointer:fine)]:block"
-                  >
-                    {key}
-                  </span>
-                )}
               </li>
             )
           })}

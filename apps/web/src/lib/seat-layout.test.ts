@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
   COMPACT_SEATS_FROM,
+  fitPhoneTable,
+  fitTableToScreen,
   MAX_SEATS_AROUND_TABLE_ON_DESKTOP,
-  NARROW_TABLE_MIN_WIDTH,
+  MAX_SEATS_AROUND_TABLE_ON_PHONE,
+  MAX_TABLE_SCALE,
+  MIN_TABLE_SCALE,
+  phoneSeatsBySide,
   requiredTableLayoutHeight,
   requiredTableLayoutWidth,
   seatsBySide,
-  tableFitsViewportHeight,
-  WIDE_TABLE_MIN_WIDTH,
+  tableAreaHeight,
 } from './seat-layout.ts'
 
 function seatedIndexes(total: number) {
@@ -62,26 +66,6 @@ describe('seatsBySide', () => {
   })
 })
 
-describe('requiredTableLayoutWidth with a wide table', () => {
-  it('asks for more room than the narrow table, by the difference between the two', () => {
-    for (const total of [3, 6, 9]) {
-      const sides = seatsBySide(total)
-      const compact = total >= COMPACT_SEATS_FROM
-      const narrow = requiredTableLayoutWidth(sides, compact, NARROW_TABLE_MIN_WIDTH)
-      const wide = requiredTableLayoutWidth(sides, compact, WIDE_TABLE_MIN_WIDTH)
-      expect(wide).toBeGreaterThanOrEqual(narrow)
-      expect(wide - narrow).toBeLessThanOrEqual(WIDE_TABLE_MIN_WIDTH - NARROW_TABLE_MIN_WIDTH)
-    }
-  })
-
-  it('uses the narrow table by default', () => {
-    const sides = seatsBySide(5)
-    expect(requiredTableLayoutWidth(sides, false)).toBe(
-      requiredTableLayoutWidth(sides, false, NARROW_TABLE_MIN_WIDTH),
-    )
-  })
-})
-
 describe('requiredTableLayoutWidth', () => {
   it('grows with the widest row', () => {
     expect(requiredTableLayoutWidth(seatsBySide(20), true)).toBeGreaterThan(
@@ -100,27 +84,86 @@ describe('requiredTableLayoutWidth', () => {
   })
 })
 
-describe('tableFitsViewportHeight', () => {
-  it('keeps the real table on a 768px laptop with a small crowd', () => {
-    expect(tableFitsViewportHeight(seatsBySide(7), 768)).toBe(true)
-    expect(tableFitsViewportHeight(seatsBySide(7), 900)).toBe(true)
-  })
-
-  it('falls back to the compact grid when the screen is too short', () => {
-    expect(tableFitsViewportHeight(seatsBySide(7), 600)).toBe(false)
-  })
-
-  it('asks for more height when groups add a badge row to every seat and a results block', () => {
+describe('requiredTableLayoutHeight', () => {
+  it('asks for more height when groups add a badge row to every seat', () => {
     const sides = seatsBySide(7)
     expect(requiredTableLayoutHeight(sides, true)).toBeGreaterThan(requiredTableLayoutHeight(sides))
-    expect(tableFitsViewportHeight(sides, 768, true)).toBe(false)
-    expect(tableFitsViewportHeight(sides, 900, true)).toBe(true)
+  })
+})
+
+describe('tableAreaHeight', () => {
+  const area = { viewportHeight: 700, tableTop: 60, cardCount: 10, layoutWidth: 1100 }
+
+  it('leaves room for the pinned deck, and more of it with groups', () => {
+    expect(tableAreaHeight(area)).toBeGreaterThan(tableAreaHeight({ ...area, withGroups: true }))
   })
 
-  it('asks for more height when the side columns grow with the crowd', () => {
-    expect(requiredTableLayoutHeight(seatsBySide(18))).toBeGreaterThan(
-      requiredTableLayoutHeight(seatsBySide(5)),
+  it('leaves more room when a long deck wraps into another row', () => {
+    const narrow = { ...area, layoutWidth: 752 }
+    expect(tableAreaHeight({ ...narrow, cardCount: 20 })).toBeLessThan(tableAreaHeight(narrow))
+    expect(tableAreaHeight({ ...area, cardCount: 16 })).toBe(tableAreaHeight(area))
+  })
+
+  it('gives the whole screen to the table when the deck is not pinned', () => {
+    const short = { ...area, tableTop: 100 }
+    expect(tableAreaHeight({ ...short, viewportHeight: 500 })).toBeGreaterThan(
+      tableAreaHeight({ ...short, viewportHeight: 520 }),
     )
-    expect(tableFitsViewportHeight(seatsBySide(18), 768)).toBe(false)
+  })
+})
+
+describe('fitTableToScreen', () => {
+  const fit = { sides: seatsBySide(5), layoutWidth: 1100, availableHeight: 480 }
+
+  it('shrinks to fit a shorter or narrower screen', () => {
+    expect(fitTableToScreen({ ...fit, availableHeight: 340 }).scale).toBeLessThan(1)
+    expect(fitTableToScreen({ ...fit, layoutWidth: 600 }).scale).toBeLessThan(1)
+  })
+
+  it('grows on a big screen, up to the maximum', () => {
+    const big = fitTableToScreen({ ...fit, layoutWidth: 2000, availableHeight: 900 })
+    expect(big.scale).toBe(MAX_TABLE_SCALE)
+    expect(big.topSpace).toBeGreaterThan(0)
+  })
+
+  it('never shrinks below the readable minimum', () => {
+    expect(fitTableToScreen({ ...fit, availableHeight: 100 })).toEqual({
+      scale: MIN_TABLE_SCALE,
+      topSpace: 0,
+    })
+  })
+})
+
+describe('phoneSeatsBySide', () => {
+  it('seats everyone once, with the viewer alone at the bottom', () => {
+    for (let total = 1; total <= MAX_SEATS_AROUND_TABLE_ON_PHONE; total++) {
+      const sides = phoneSeatsBySide(total)
+      expect(sides.bottom).toEqual([0])
+      const seated = [...sides.top, ...sides.bottom, ...sides.left, ...sides.right]
+      expect(seated.sort((a, b) => a - b)).toEqual(Array.from({ length: total }, (_, i) => i))
+    }
+  })
+
+  it('never puts more than four on a row or a side', () => {
+    for (let total = 1; total <= MAX_SEATS_AROUND_TABLE_ON_PHONE; total++) {
+      const { top, left, right } = phoneSeatsBySide(total)
+      expect(Math.max(top.length, left.length, right.length)).toBeLessThanOrEqual(4)
+    }
+  })
+
+  it('puts two people face to face and goes clockwise from the viewer', () => {
+    expect(phoneSeatsBySide(2).top).toEqual([1])
+    expect(phoneSeatsBySide(7)).toEqual({ bottom: [0], left: [2, 1], top: [3, 4], right: [5, 6] })
+  })
+})
+
+describe('fitPhoneTable', () => {
+  it('stretches the table on a taller phone, up to a limit', () => {
+    expect(fitPhoneTable(800).tableHeight).toBeGreaterThan(fitPhoneTable(600).tableHeight)
+    expect(fitPhoneTable(1400).tableHeight).toBe(360)
+  })
+
+  it('keeps a minimum table and no extra space on a short phone', () => {
+    expect(fitPhoneTable(500)).toEqual({ tableHeight: 208, topSpace: 0 })
   })
 })

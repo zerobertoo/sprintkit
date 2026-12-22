@@ -9,6 +9,7 @@ import { SoundToggle } from '../ui/sound-toggle.tsx'
 import { Table3dToggle } from '../ui/table3d-toggle.tsx'
 import { BrandMark } from './brand-mark.tsx'
 import { LanguageSwitcher } from './language-switcher.tsx'
+import { PreferencesMenu } from './preferences-menu.tsx'
 
 function ThemeToggle() {
   const copy = useCopy()
@@ -38,6 +39,8 @@ interface PageHeaderProps {
   copyState?: 'idle' | 'copied' | 'failed'
   onCopyLink?: () => void
   actions?: ReactNode
+  // The room's own controls: inline on wide screens, a second row below that.
+  toolbar?: ReactNode
   compact?: boolean
   // Drops the wordmark on phones so the header's controls fit on one line.
   markOnlyOnPhones?: boolean
@@ -49,6 +52,7 @@ export function PageHeader({
   copyState = 'idle',
   onCopyLink,
   actions,
+  toolbar,
   compact = false,
   markOnlyOnPhones = false,
   table3dSeatCount,
@@ -65,24 +69,32 @@ export function PageHeader({
     <header className="border-b border-border">
       <div
         className={`page-width flex flex-wrap items-center justify-between gap-x-1 gap-y-2 py-2 min-[480px]:gap-x-4 ${
-          compact ? 'min-h-14 min-[800px]:py-1' : 'min-h-20'
+          compact ? 'min-h-12 py-1' : 'min-h-20'
         }`}
       >
         <div className="flex min-w-0 items-center gap-4">
           <Link
             to="/"
-            className="inline-flex min-h-11 items-center gap-2 rounded-md"
+            className="inline-flex min-h-9 items-center gap-2 rounded-md pointer-coarse:min-h-11"
             aria-label={copy.brandLabel}
           >
-            <BrandMark className="size-8" />
+            <BrandMark className="size-7" />
             <span
-              className={`font-serif text-[1.625rem] leading-none ${markOnlyOnPhones ? 'max-[479px]:sr-only' : ''}`}
+              className={`font-serif text-[1.375rem] leading-none ${markOnlyOnPhones ? 'max-[479px]:sr-only' : ''}`}
             >
               {copy.brand}
             </span>
           </Link>
         </div>
-        <div className="flex flex-wrap items-center gap-1 min-[480px]:gap-2">
+        {toolbar && (
+          <div
+            data-room-toolbar
+            className="relative order-last flex min-w-0 basis-full flex-wrap items-center gap-2 min-[1280px]:order-none min-[1280px]:flex-1 min-[1280px]:basis-0"
+          >
+            {toolbar}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-1">
           {actions}
           {onCopyLink && (
             <Button
@@ -102,11 +114,15 @@ export function PageHeader({
               </span>
             </Button>
           )}
-          <LanguageSwitcher />
-          <SoundToggle />
           {table3dSeatCount !== undefined && <Table3dToggle seatCount={table3dSeatCount} />}
-          <CalmModeToggle />
-          <ThemeToggle />
+          <PreferencesMenu
+            preferences={[
+              { id: 'language', label: copy.language.label, control: <LanguageSwitcher /> },
+              { id: 'sound', label: copy.header.sound, control: <SoundToggle /> },
+              { id: 'motion', label: copy.header.motion, control: <CalmModeToggle /> },
+              { id: 'theme', label: copy.header.theme, control: <ThemeToggle /> },
+            ]}
+          />
         </div>
       </div>
     </header>

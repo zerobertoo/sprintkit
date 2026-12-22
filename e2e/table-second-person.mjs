@@ -1,5 +1,5 @@
 // The table must not move when the second person sits down: the top row of seats is reserved while the viewer is alone.
-// Checks the table box with one person and with two, with and without groups, from 800 to 1872 px wide.
+// Checks the table box with one person and with two, with and without groups, from 390 to 1872 px wide.
 // Usage: node e2e/table-second-person.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -11,6 +11,7 @@ const outputDir = process.argv[3] ?? join(tmpdir(), 'sprintkit-second-person-sho
 mkdirSync(outputDir, { recursive: true })
 
 const VIEWPORTS = [
+  { name: '390x844', width: 390, height: 844 },
   { name: '800x900', width: 800, height: 900 },
   { name: '1280x768', width: 1280, height: 768 },
   { name: '1872x1000', width: 1872, height: 1000 },
@@ -74,7 +75,9 @@ try {
     for (const withGroups of [false, true]) {
       await runOne(browser, { viewport, withGroups, reducedMotion: 'no-preference' })
     }
-    await runOne(browser, { viewport, withGroups: false, reducedMotion: 'reduce' })
+    // Only on the larger screens: the server limits how many rooms one address creates per minute.
+    if (viewport.width >= 1280)
+      await runOne(browser, { viewport, withGroups: false, reducedMotion: 'reduce' })
   }
 } finally {
   await browser.close()

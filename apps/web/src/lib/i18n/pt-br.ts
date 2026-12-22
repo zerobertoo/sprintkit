@@ -329,6 +329,7 @@ export const ptBR: Copy = {
   cardNote: {
     title: 'Em discussão agora',
     add: 'Adicionar o link do card',
+    addShort: 'Link do card',
     edit: 'Editar o link do card',
     clear: 'Remover o link do card',
     linkLabel: 'Link',
@@ -404,6 +405,10 @@ export const ptBR: Copy = {
     copyLink: 'Copiar link',
     copied: 'Link copiado',
     copyFailed: 'Não foi possível copiar',
+    preferences: 'Preferências',
+    sound: 'Som',
+    motion: 'Movimento',
+    theme: 'Tema',
   },
   footer: { back: 'Voltar ao início', note: 'Planning poker de código aberto' },
   join: {

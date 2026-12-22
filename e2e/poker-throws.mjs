@@ -75,7 +75,7 @@ try {
     (await host.getByRole('button', { name: 'Throw at the table' }).count()) === 0,
   )
 
-  // A narrow screen stacks the seats inside the table, where the table's own target used to cover them.
+  // On a narrow screen seats and felt are close together, and the table's own target must not cover them.
   const narrow = await (
     await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } })
   ).newPage()
@@ -94,15 +94,13 @@ try {
     'on a narrow screen a tap on a seat reaches that seat, not the table',
     topLabel === 'Throw at Bia',
   )
-  const cornerLabel = await narrow.evaluate(() => {
-    const list = document.querySelector('[data-throw-table] > ul')
-    const { left, top } = list.getBoundingClientRect()
-    return document.elementFromPoint(left + 2, top + 2)?.getAttribute('aria-label')
+  const feltLabel = await narrow.evaluate(() => {
+    const { left, top, height } = document
+      .querySelector('[data-throw-table]')
+      .getBoundingClientRect()
+    return document.elementFromPoint(left + 18, top + height / 2)?.getAttribute('aria-label')
   })
-  check(
-    'on a narrow screen the gaps between seats still reach the table',
-    cornerLabel === 'Throw at the table',
-  )
+  check('on a narrow screen the felt still reaches the table', feltLabel === 'Throw at the table')
   await narrow.keyboard.press('Escape')
 
   await pick(narrow, 'Paper ball', 2200)

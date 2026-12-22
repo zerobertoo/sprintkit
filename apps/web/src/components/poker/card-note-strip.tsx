@@ -73,16 +73,19 @@ export function CardNoteStrip({ note, isFacilitator, onSave }: CardNoteStripProp
 
   return (
     // Always reserved, even empty for guests, so publishing a link never moves the table.
-    <div ref={rootRef} className="relative h-[2.875rem]">
+    <div
+      ref={rootRef}
+      className="flex h-9 min-w-0 items-center pointer-coarse:h-11 min-[800px]:relative"
+    >
       <p role="status" className="sr-only">
         {announcement}
       </p>
       {note ? (
         <div
-          className={`flex h-full items-center gap-2 rounded-md border border-border bg-surface px-3 ${highlighted ? 'card-note-flash' : ''}`}
+          className={`flex h-full max-w-full min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-3 ${highlighted ? 'card-note-flash' : ''}`}
         >
           <Link2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="shrink-0 font-mono text-xs text-muted-foreground max-[479px]:sr-only">
+          <span className="shrink-0 font-mono text-xs text-muted-foreground max-[479px]:sr-only @max-[26rem]:sr-only">
             {copy.cardNote.title}
           </span>
           <a
@@ -95,7 +98,7 @@ export function CardNoteStrip({ note, isFacilitator, onSave }: CardNoteStripProp
             {cardNoteLabelOf(note)}
           </a>
           {note.label !== '' && cardNoteHostOf(note) && (
-            <span className="shrink-0 font-mono text-xs text-muted-foreground max-[479px]:sr-only">
+            <span className="shrink-0 font-mono text-xs text-muted-foreground max-[479px]:sr-only @max-[26rem]:sr-only">
               {cardNoteHostOf(note)}
             </span>
           )}
@@ -129,9 +132,17 @@ export function CardNoteStrip({ note, isFacilitator, onSave }: CardNoteStripProp
         </div>
       ) : (
         isFacilitator && (
-          <Button variant="outline" aria-expanded={open} ref={triggerRef} onClick={toggleEditor}>
+          <Button
+            variant="outline"
+            className="pointer-coarse:min-w-11"
+            aria-label={copy.cardNote.add}
+            title={copy.cardNote.add}
+            aria-expanded={open}
+            ref={triggerRef}
+            onClick={toggleEditor}
+          >
             <Plus className="size-4" aria-hidden="true" />
-            {copy.cardNote.add}
+            <span className="max-[479px]:sr-only">{copy.cardNote.addShort}</span>
           </Button>
         )
       )}
