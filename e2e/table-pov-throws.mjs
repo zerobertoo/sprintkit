@@ -171,6 +171,21 @@ try {
         )
       check('turning throws off ends aiming', ended)
     }
+    await ana.getByRole('button', { name: 'Vote 5', exact: true }).click()
+    await bia.getByRole('button', { name: 'Vote 5', exact: true }).click()
+    await ana.waitForTimeout(800)
+    check(
+      `${theme}: the rim is unlit before the reveal`,
+      (await stage.getAttribute('data-consensus')) === null,
+    )
+    await ana.getByRole('button', { name: 'Reveal cards' }).click()
+    await ana.waitForTimeout(12_000)
+    check(
+      `${theme}: the rim lights on consensus`,
+      (await stage.getAttribute('data-consensus')) === 'true',
+    )
+    await ana.screenshot({ path: `${outputDir}/consensus-${theme}.png` })
+
     await ana.context().close()
     await bia.context().close()
   }

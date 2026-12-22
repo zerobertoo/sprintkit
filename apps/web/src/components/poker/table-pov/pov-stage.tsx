@@ -57,6 +57,7 @@ import { TagProjector } from './scene/tag-projector.tsx'
 export interface PovStageProps {
   view: PokerRoomView
   revealed: boolean
+  consensus: boolean
   height: number
   extremes: ExtremeCards | null
   actions: PovStageActions
@@ -100,6 +101,7 @@ function DrawCallProbe({ stage }: { stage: RefObject<HTMLElement | null> }) {
 export default function PovStage({
   view,
   revealed,
+  consensus,
   height,
   extremes,
   actions,
@@ -205,6 +207,7 @@ export default function PovStage({
       <section
         ref={stage}
         data-pov-stage
+        data-consensus={(revealed && consensus) || undefined}
         data-look-yaw="0.00"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the stage takes the arrow keys, so it has to be focusable
         tabIndex={0}
@@ -239,7 +242,12 @@ export default function PovStage({
             <CameraRig count={count} controls={controls} calm={calm} />
             <Lights dark={dark} />
             <PovRoom count={count} dark={dark} />
-            <PovTable count={count} dark={dark} brand={copy.brand} />
+            <PovTable
+              count={count}
+              dark={dark}
+              brand={copy.brand}
+              consensus={revealed && consensus}
+            />
             {colleagues.map((participant, index) => (
               <Character
                 key={participant.id}

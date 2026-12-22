@@ -226,6 +226,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
               <PovStage
                 view={view}
                 revealed={revealed}
+                consensus={consensus}
                 height={stageHeight}
                 extremes={consensus ? null : extremes}
                 actions={{

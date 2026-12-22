@@ -22,12 +22,27 @@ function oval(radiusX: number, radiusZ: number): Shape {
   return shape
 }
 
-export function PovTable({ count, dark, brand }: { count: number; dark: boolean; brand: string }) {
+export function PovTable({
+  count,
+  dark,
+  brand,
+  consensus,
+}: {
+  count: number
+  dark: boolean
+  brand: string
+  consensus: boolean
+}) {
   const { rx, rz } = tableSizeFor(count)
   const colors = table3dColorsFor(dark ? TABLE3D_THEME.dark : TABLE3D_THEME.light)
   const rail = useMemo(() => {
     const outer = oval(rx + RAIL_WIDTH, rz + RAIL_WIDTH)
     outer.holes.push(oval(rx, rz))
+    return outer
+  }, [rx, rz])
+  const ring = useMemo(() => {
+    const outer = oval(rx + 0.1, rz + 0.1)
+    outer.holes.push(oval(rx + 0.07, rz + 0.07))
     return outer
   }, [rx, rz])
   const wood = woodTexture(colors.rail, 0.7)
@@ -43,6 +58,13 @@ export function PovTable({ count, dark, brand }: { count: number; dark: boolean;
           <extrudeGeometry args={[rail, RAIL_EXTRUSION]} />
           <meshStandardMaterial map={wood} roughness={0.4} />
         </mesh>
+        {consensus && (
+          // Just over the rail, and unlit, so it reads as light in both themes.
+          <mesh position={[0, 0, 0.078]}>
+            <shapeGeometry args={[ring, 96]} />
+            <meshBasicMaterial color={colors.primary} toneMapped={false} />
+          </mesh>
+        )}
         <mesh position={[0, 0, -0.14]} scale={[rx + 0.05, rz + 0.05, 1]}>
           <circleGeometry args={[1, 96]} />
           <meshStandardMaterial map={wood} roughness={0.6} side={DoubleSide} />
