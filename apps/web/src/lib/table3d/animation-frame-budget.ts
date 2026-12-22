@@ -16,8 +16,8 @@ export interface AnimationFrameBudget {
  * Feeds the shared frame budget only with frames that belong to an animation. The scene renders on
  * demand, so the gap before any other frame is idle time.
  */
-export function createAnimationFrameBudget(): AnimationFrameBudget {
-  const budget = createFrameBudget()
+export function createAnimationFrameBudget(slowMs?: number): AnimationFrameBudget {
+  const budget = createFrameBudget({ slowMs })
   let animating = false
   let judged = 0
   let tripped = false

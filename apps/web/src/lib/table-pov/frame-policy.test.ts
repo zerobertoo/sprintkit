@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { createPovBudget, FRAME_RATE, frameRateFor, POV_BUDGET_LEVEL } from './frame-policy.ts'
 
-const still = { moving: false, idle: false, calm: false, tabVisible: true }
+const still = { idle: false, calm: false, tabVisible: true }
 
 describe('frameRateFor', () => {
   it('pauses a hidden tab whatever is going on', () => {
-    expect(frameRateFor({ ...still, moving: true, idle: true, tabVisible: false })).toBe(
-      FRAME_RATE.paused,
-    )
-  })
-
-  it('runs at full rate while something moves, calm or not', () => {
-    expect(frameRateFor({ ...still, moving: true })).toBe(FRAME_RATE.full)
-    expect(frameRateFor({ ...still, moving: true, calm: true })).toBe(FRAME_RATE.full)
+    expect(frameRateFor({ ...still, idle: true, tabVisible: false })).toBe(FRAME_RATE.paused)
   })
 
   it('runs idle motion at the idle rate', () => {
@@ -55,5 +48,38 @@ describe('createPovBudget', () => {
     const budget = createPovBudget()
     run(budget, 80, 33, FRAME_RATE.full)
     expect(run(budget, 200, 16, FRAME_RATE.full)).toBe(POV_BUDGET_LEVEL.reduced)
+  })
+
+  it('does not take a browser that caps its frames for a slow device', () => {
+    expect(
+      run(
+        createPovBudget(() => 1000 / 30),
+        200,
+        34,
+        FRAME_RATE.full,
+      ),
+    ).toBe(POV_BUDGET_LEVEL.ok)
+  })
+
+  it('still catches a slow stage on a capped browser', () => {
+    expect(
+      run(
+        createPovBudget(() => 1000 / 30),
+        80,
+        67,
+        FRAME_RATE.full,
+      ),
+    ).toBe(POV_BUDGET_LEVEL.reduced)
+  })
+
+  it('does not forgive more than a capped display explains', () => {
+    expect(
+      run(
+        createPovBudget(() => 200),
+        80,
+        67,
+        FRAME_RATE.full,
+      ),
+    ).toBe(POV_BUDGET_LEVEL.reduced)
   })
 })

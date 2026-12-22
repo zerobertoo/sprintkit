@@ -3,7 +3,6 @@ import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'rea
 import { useCopy } from '../../../../hooks/use-copy.ts'
 import { Button } from '../../../ui/button.tsx'
 
-/** In a column on the left of a wide stage, clear of the person across; on a narrow one, where they do not fit, behind a button. */
 export function GroupsDisclosure({
   hasGroups,
   children,
@@ -28,7 +27,7 @@ export function GroupsDisclosure({
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape from anywhere inside closes the panel
     <div
       onKeyDown={handleKeyDown}
-      className={`absolute top-14 left-4 z-30 max-w-[calc(100%-2rem)] ${hasGroups ? '' : 'hidden'}`}
+      className={`absolute top-14 left-4 z-[45] max-w-[calc(100%-2rem)] ${hasGroups ? '' : 'hidden'}`}
     >
       {/* The wrapper hides it: the button's own display class would win over `hidden`. */}
       <div className="hidden @max-[75rem]:block">

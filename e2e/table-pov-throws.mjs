@@ -223,6 +223,19 @@ try {
     await ana.screenshot({ path: `${outputDir}/aiming-${theme}.png` })
 
     const tagBefore = await biaTag.boundingBox()
+    // The wobble is on the avatar, which the tag holds still around.
+    const wobbled = biaTag.locator('[data-participant-id]').evaluate(
+      (avatar) =>
+        new Promise((resolve) => {
+          const start = performance.now()
+          const read = () => {
+            if (avatar.getAnimations().length > 0) resolve(true)
+            else if (performance.now() - start > 6000) resolve(false)
+            else requestAnimationFrame(read)
+          }
+          read()
+        }),
+    )
     const landing = lastFlightPoint(bia)
     await tagTarget.click()
     await flights(ana).first().waitFor({ timeout: 5000 })
@@ -245,6 +258,7 @@ try {
         end.y <= chip.bottom + 24,
       `${JSON.stringify(end)} vs ${JSON.stringify(chip)}`,
     )
+    check(`${theme}: the avatar wobbles when hit`, await wobbled)
     const tagAfter = await biaTag.boundingBox()
     check(
       `${theme}: the wobble leaves the tag where it was`,

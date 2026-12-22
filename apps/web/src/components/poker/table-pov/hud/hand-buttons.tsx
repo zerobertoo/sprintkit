@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react'
 import { useCopy } from '../../../../hooks/use-copy.ts'
 import { shortcutLabelOf } from '../../../../hooks/use-vote-shortcuts.ts'
-import { HAND_CARD_ASPECT } from '../../../../lib/table-pov/hand-layout.ts'
+import { HAND_CARD_ASPECT, OFF_STAGE } from '../../../../lib/table-pov/hand-layout.ts'
 
 interface HandButtonsProps {
   cards: readonly string[]
@@ -70,8 +70,9 @@ export function HandButtons({
                   if (event.currentTarget.matches(':focus-visible')) onKeyboardFocus()
                 }}
                 onBlur={() => onRaise(null)}
-                className="pointer-events-auto absolute top-0 left-0 cursor-pointer rounded-md p-0 disabled:cursor-not-allowed"
-                style={{ width: cardWidth, height }}
+                className="pointer-events-auto absolute top-0 left-0 cursor-pointer rounded-md p-0 after:absolute after:inset-x-0 after:top-full after:h-12 disabled:cursor-not-allowed"
+                // Off the stage until the first frame places it; React never writes this again.
+                style={{ width: cardWidth, height, transform: OFF_STAGE }}
               >
                 {chosen && (
                   // Not an outline: that one means focus.

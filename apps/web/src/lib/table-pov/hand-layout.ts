@@ -1,4 +1,5 @@
 const MIN_VISIBLE_PX = 44
+export const OFF_STAGE = 'translate(-200vw, 0)'
 const CARD_WIDTH = { min: 60, max: 96, stageShare: 0.05 } as const
 export const HAND_CARD_ASPECT = 1.45
 // Kept free on each side for the controls in the corners of the stage.
@@ -7,7 +8,11 @@ const SIDE_RESERVE_PX = 70
 const STEP_SHARE = 0.82
 const ARC_DROP_SHARE = 0.12
 const ARC_TILT = 0.18
-const UPPER_ROW_OFFSET_SHARE = 0.75
+const UPPER_ROW_OFFSET_SHARE = 0.8
+const LIFT_PX = { raised: 18, selected: 28 } as const
+// With a row above, a card lifted any higher would bury the one behind it.
+const TWO_ROW_LIFT_PX = { raised: 8, selected: 12 } as const
+const LOWERED_SHARE = 0.5
 
 interface Stage {
   width: number
@@ -30,7 +35,6 @@ export interface HandLayout {
   cards: HandCardSpot[]
 }
 
-/** Where each card of the viewer's hand sits, fanned along the bottom of the stage. */
 export function handLayout(cardCount: number, stage: Stage): HandLayout {
   const cardWidthPx = Math.min(
     CARD_WIDTH.max,
@@ -49,8 +53,9 @@ export function handLayout(cardCount: number, stage: Stage): HandLayout {
     const row = Math.floor(index / perRow)
     const inRow = Math.min(perRow, cardCount - row * perRow)
     const column = index - row * perRow
-    // -1 at the left end of the row, 1 at the right end.
-    const side = inRow > 1 ? (column / (inRow - 1)) * 2 - 1 : 0
+    // -1 at the left end of a full row, 1 at the right end. A shorter row follows the same curve, so
+    // its cards sit at an even depth below the ones behind them.
+    const side = perRow > 1 ? (column - (inRow - 1) / 2) / ((perRow - 1) / 2) : 0
     return {
       x: stage.width / 2 + (column - (inRow - 1) / 2) * step,
       y:
@@ -62,6 +67,25 @@ export function handLayout(cardCount: number, stage: Stage): HandLayout {
     }
   })
   return { rows, cardWidthPx, cards }
+}
+
+/** How far above its place a card is drawn, in stage pixels; negative is below. */
+export function handLift({
+  rows,
+  cardWidthPx,
+  chosen,
+  raised,
+  lowered,
+}: {
+  rows: HandLayout['rows']
+  cardWidthPx: number
+  chosen: boolean
+  raised: boolean
+  lowered: boolean
+}): number {
+  if (lowered) return -cardWidthPx * HAND_CARD_ASPECT * LOWERED_SHARE
+  const lift = rows === 2 ? TWO_ROW_LIFT_PX : LIFT_PX
+  return (chosen ? lift.selected : 0) + (raised ? lift.raised : 0)
 }
 
 /** The point that a camera looking through the stage draws at (x, y), at a distance in front of it. */

@@ -7,7 +7,6 @@ import { Button } from '../../../ui/button.tsx'
 import { GroupResults } from '../../group-results.tsx'
 import { ResultDistribution } from '../../results-panel.tsx'
 
-/** Distribution and group results, out of the way of the cards until asked for. */
 export function ResultsDrawer({
   view,
   revealed,
@@ -51,7 +50,7 @@ export function ResultsDrawer({
         <div
           id={id}
           data-results-drawer
-          className="fixed top-24 right-4 z-30 flex max-h-[calc(var(--stage-height)-7rem)] overflow-y-auto w-72 max-w-[calc(100vw-2rem)] cursor-default flex-col gap-3 rounded-md border border-border bg-surface p-3 text-left text-foreground shadow-small-card"
+          className="fixed top-24 right-4 z-[45] flex max-h-[calc(var(--stage-height)-7rem)] overflow-y-auto w-72 max-w-[calc(100vw-2rem)] cursor-default flex-col gap-3 rounded-md border border-border bg-surface p-3 text-left text-foreground shadow-small-card"
         >
           {shown && <ResultDistribution view={shown} />}
           <GroupResults view={view} isFacilitator={isFacilitator} onSetFinal={onSetFinal} />

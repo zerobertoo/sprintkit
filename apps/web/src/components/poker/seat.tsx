@@ -6,10 +6,10 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { breathingDelayFor } from '../../lib/ambient-life.ts'
 import { REVEAL_FLIP_SPRING, revealStaggerSeconds } from '../../lib/effects/reveal-flip.ts'
-import type { Copy } from '../../lib/i18n/en.ts'
 import { MOTION } from '../../lib/motion/tokens.ts'
 import type { Bubble } from '../../lib/reaction-bubbles.ts'
 import type { SeatSide } from '../../lib/seat-layout.ts'
+import { SEAT_STATUS_TEXT, seatStatusOf } from '../../lib/seat-status.ts'
 import { voteWasChanged } from '../../lib/vote-change.ts'
 import { Avatar } from '../ui/avatar.tsx'
 import { AimTargetOverlay } from './aim-target-overlay.tsx'
@@ -94,12 +94,6 @@ function useVoteSwapCount(ownVote: string | null): number {
     previous.current = ownVote
   }, [ownVote])
   return count
-}
-
-function statusOf(participant: ParticipantView, inTurn: boolean, copy: Copy): string {
-  if (!participant.connected) return copy.seat.disconnected
-  if (!inTurn) return participant.groupId === null ? copy.groups.observer : copy.groups.notInTurn
-  return participant.hasVoted ? copy.seat.voted : copy.seat.thinking
 }
 
 function SeatCard({
@@ -199,7 +193,7 @@ export function Seat({
   const { calm } = useMotionLevel()
   const showCard = participant.hasVoted && inTurn
   const swapCount = useVoteSwapCount(ownVote)
-  const statusText = statusOf(participant, inTurn, copy)
+  const statusText = SEAT_STATUS_TEXT[seatStatusOf(participant, inTurn)](copy)
 
   // Out of the flow, so a seat is as tall with or without a vote and nothing shifts when the cards land.
   const cardSlot = (

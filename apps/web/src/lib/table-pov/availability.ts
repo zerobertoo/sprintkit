@@ -3,6 +3,14 @@ import { MAX_SEATS_AROUND_TABLE_ON_DESKTOP } from '../seat-layout.ts'
 
 export const POV_MIN_STAGE_HEIGHT = 480
 
+const RETURN_HEIGHT_MARGIN = 24
+
+/** A window sitting on the limit would swap the table back and forth, so coming back takes some room to spare. */
+export function settledStageHeight(previous: number, next: number): number {
+  const comingBack = previous < POV_MIN_STAGE_HEIGHT && next >= POV_MIN_STAGE_HEIGHT
+  return comingBack && next < POV_MIN_STAGE_HEIGHT + RETURN_HEIGHT_MARGIN ? previous : next
+}
+
 export const POV_UNAVAILABLE = {
   noWebgl: 'no-webgl',
   softwareRendering: 'software-rendering',

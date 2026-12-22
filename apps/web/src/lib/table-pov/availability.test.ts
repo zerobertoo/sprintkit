@@ -3,7 +3,12 @@ import { en } from '../i18n/en.ts'
 import { ptBR } from '../i18n/pt-br.ts'
 import { MOTION_LEVEL } from '../motion/motion-level.ts'
 import { MAX_SEATS_AROUND_TABLE_ON_DESKTOP } from '../seat-layout.ts'
-import { POV_MIN_STAGE_HEIGHT, POV_UNAVAILABLE, povAvailability } from './availability.ts'
+import {
+  POV_MIN_STAGE_HEIGHT,
+  POV_UNAVAILABLE,
+  povAvailability,
+  settledStageHeight,
+} from './availability.ts'
 
 const CAPABLE_INPUT = {
   webgl: true,
@@ -60,5 +65,20 @@ describe('povAvailability', () => {
       expect(en.table3d.unavailable[reason]).toBeTruthy()
       expect(ptBR.table3d.unavailable[reason]).toBeTruthy()
     }
+  })
+})
+
+describe('settledStageHeight', () => {
+  it('follows the window while there is room to spare', () => {
+    expect(settledStageHeight(700, 600)).toBe(600)
+  })
+
+  it('leaves at once when the stage gets too short', () => {
+    expect(settledStageHeight(600, 470)).toBe(470)
+  })
+
+  it('waits for some spare room before coming back', () => {
+    expect(settledStageHeight(470, 490)).toBe(470)
+    expect(settledStageHeight(470, 510)).toBe(510)
   })
 })
