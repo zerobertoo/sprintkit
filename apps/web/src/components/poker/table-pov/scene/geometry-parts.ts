@@ -2,9 +2,12 @@ import {
   type BufferGeometry,
   CapsuleGeometry,
   Color,
+  CylinderGeometry,
   Float32BufferAttribute,
+  LatheGeometry,
   Matrix4,
   Quaternion,
+  Vector2,
   Vector3,
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -47,6 +50,34 @@ export function limb(from: Point, to: Point, radius: number, color: string): Buf
     color,
     new Matrix4().compose(middle, turn, new Vector3(1, 1, 1)),
   )
+}
+
+// A tapered cylinder running from one point to another.
+export function rod(
+  from: Point,
+  to: Point,
+  topRadius: number,
+  bottomRadius: number,
+  color: string,
+): BufferGeometry {
+  const start = new Vector3(...from)
+  const direction = new Vector3(...to).sub(start)
+  const length = direction.length()
+  const turn = new Quaternion().setFromUnitVectors(UP, direction.clone().normalize())
+  return painted(
+    new CylinderGeometry(topRadius, bottomRadius, length, 14),
+    color,
+    new Matrix4().compose(start.addScaledVector(direction, 0.5), turn, new Vector3(1, 1, 1)),
+  )
+}
+
+export function lathed(
+  profile: [number, number][],
+  color: string,
+  position: Point,
+): BufferGeometry {
+  const points = profile.map(([x, y]) => new Vector2(x, y))
+  return painted(new LatheGeometry(points, 36), color, placed(position))
 }
 
 export function merged(parts: BufferGeometry[]): BufferGeometry {

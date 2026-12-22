@@ -12,14 +12,12 @@ import {
 } from '../../../../lib/table-pov/hand-layout.ts'
 import { projectToStage } from '../../../../lib/table-pov/project-to-stage.ts'
 import type { CardTextures } from '../../table3d/use-card-textures.ts'
-import { viewerHandGeometry } from './character-geometry.ts'
 import type { MotionFlag } from './frame-driver.tsx'
 
 // Near enough to clear the table rail.
 const HAND_DISTANCE = 0.6
 const DAMPING = 14
 const SETTLED = 0.3
-const HAND_GEOMETRY_WIDTH = 0.13
 
 export interface HandProps {
   count: number
@@ -34,12 +32,11 @@ export interface HandProps {
   lowered: boolean
   calm: boolean
   motion: MotionFlag
-  bodyColor: string
   buttons: Map<string, HTMLElement>
 }
 
 /**
- * The viewer's own cards and hands, fixed to the body rather than to the head: turning to look around
+ * The viewer's own cards, fixed to the body rather than to the head: turning to look around
  * leaves them behind, while the small lean toward the pointer does not move them on screen, or they
  * would slip away from the cursor. It also keeps the HTML button of each card on top of its card.
  */
@@ -54,7 +51,6 @@ export function Hand({
   lowered,
   calm,
   motion,
-  bodyColor,
   buttons,
 }: HandProps) {
   const size = useThree((state) => state.size)
@@ -135,10 +131,6 @@ export function Hand({
     }
   })
 
-  const handScale = (width * 0.9) / HAND_GEOMETRY_WIDTH
-  const first = layout.cards[0]
-  const last = layout.cards.at(-1)
-
   return (
     <group ref={anchor} matrixAutoUpdate={false}>
       {cards.map((card, index) => (
@@ -161,24 +153,6 @@ export function Hand({
           </mesh>
         </group>
       ))}
-      {!lowered &&
-        first &&
-        last &&
-        [
-          { side: -1, x: first.x - layout.cardWidthPx * 0.35, y: first.y },
-          { side: 1, x: last.x + layout.cardWidthPx * 0.35, y: last.y },
-        ].map(({ side, x, y }) => (
-          <mesh
-            key={side}
-            geometry={viewerHandGeometry(bodyColor, side)}
-            position={at(x, y + layout.cardWidthPx * 0.6, HAND_DISTANCE + 0.02)}
-            // Fingers up the screen, leaning in toward the cards.
-            rotation={[-Math.PI / 2, side * 0.35, 0]}
-            scale={handScale}
-          >
-            <meshStandardMaterial vertexColors roughness={0.8} />
-          </mesh>
-        ))}
     </group>
   )
 }
