@@ -40,6 +40,8 @@ export interface Table3dLayout {
   center: PixelPoint
   centerSize: Table3dBox
   felt: BoxRect
+  // The table's silhouette in box pixels, where the consensus outline is drawn.
+  outline: PixelPoint[]
   fits: boolean
 }
 
@@ -47,6 +49,11 @@ export interface Table3dLayout {
 // seat ring that the names hanging under the far seats stay off the wood.
 export const TABLE3D_FELT = { halfWidth: 3.85, halfDepth: 1.85 } as const
 export const TABLE3D_RAIL_WIDTH = 0.32
+export const TABLE3D_FELT_THICKNESS = 0.12
+export const TABLE3D_RAIL_HEIGHT = 0.22
+export const TABLE3D_RAIL_BEVEL = 0.08
+// The gap between the wood and the consensus outline, as `outline-offset` leaves on the 2D table.
+const OUTLINE_GAP = 0.06
 
 // The facilitator's controls sit in a bar under the box; its height is reserved for everybody.
 export const TABLE3D_CONTROL_BAR_HEIGHT = 96
@@ -246,11 +253,11 @@ export function viewProjectionOf(camera: Table3dCamera): number[] {
   return elements
 }
 
-function feltOutline(): Vector3Like[] {
-  const { halfWidth, halfDepth } = TABLE3D_FELT
+function stadiumOutline(halfWidth: number, halfDepth: number): Vector3Like[] {
   const endCenterX = halfWidth - halfDepth
   return Array.from({ length: FELT_OUTLINE_SAMPLES * 2 }, (_unused, index) => {
-    const angle = -Math.PI / 2 + ((index % FELT_OUTLINE_SAMPLES) / FELT_OUTLINE_SAMPLES) * Math.PI
+    const angle =
+      -Math.PI / 2 + ((index % FELT_OUTLINE_SAMPLES) / (FELT_OUTLINE_SAMPLES - 1)) * Math.PI
     const side = index < FELT_OUTLINE_SAMPLES ? 1 : -1
     return {
       x: side * (endCenterX + Math.cos(angle) * halfDepth),
@@ -258,6 +265,46 @@ function feltOutline(): Vector3Like[] {
       z: Math.sin(angle) * halfDepth,
     }
   })
+}
+
+// The hull of their projection is the silhouette the camera sees. The bevel only reaches full width on
+// the side walls: the two caps keep the rail's own contour.
+function tableSlabPoints(): Vector3Like[] {
+  const ringAt = (reach: number, y: number) =>
+    stadiumOutline(TABLE3D_FELT.halfWidth + reach, TABLE3D_FELT.halfDepth + reach).map((point) => ({
+      ...point,
+      y,
+    }))
+  const capReach = TABLE3D_RAIL_WIDTH + OUTLINE_GAP
+  const wallReach = capReach + TABLE3D_RAIL_BEVEL
+  const wallBottom = -TABLE3D_FELT_THICKNESS
+  const wallTop = wallBottom + TABLE3D_RAIL_HEIGHT
+  return [
+    ...ringAt(wallReach, wallBottom),
+    ...ringAt(wallReach, wallTop),
+    ...ringAt(capReach, wallBottom - TABLE3D_RAIL_BEVEL),
+    ...ringAt(capReach, wallTop + TABLE3D_RAIL_BEVEL),
+  ]
+}
+
+// Andrew's monotone chain.
+function convexHull(points: readonly PixelPoint[]): PixelPoint[] {
+  const sorted = [...points].sort((first, second) => first.x - second.x || first.y - second.y)
+  const halfHull = (ordered: readonly PixelPoint[]) => {
+    const hull: PixelPoint[] = []
+    for (const point of ordered) {
+      while (hull.length > 1) {
+        const [before, last] = hull.slice(-2) as [PixelPoint, PixelPoint]
+        const turn =
+          (last.x - before.x) * (point.y - before.y) - (last.y - before.y) * (point.x - before.x)
+        if (turn > 0) break
+        hull.pop()
+      }
+      hull.push(point)
+    }
+    return hull.slice(0, -1)
+  }
+  return [...halfHull(sorted), ...halfHull(sorted.reverse())]
 }
 
 function boundsOf(points: readonly PixelPoint[]): BoxRect {
@@ -313,7 +360,12 @@ export function table3dLayout({
   const project = (point: Vector3Like) => worldToScreen(point, viewProjection, box)
   const projectedSeats = seatRingPositions(seatCount).map(({ x, z }) => project({ x, y: 0, z }))
   const projectedCenter = project({ x: 0, y: 0, z: 0 })
-  const projectedFelt = feltOutline().map(project)
+  const projectedFelt = stadiumOutline(TABLE3D_FELT.halfWidth, TABLE3D_FELT.halfDepth).map(project)
+  const outline = convexHull(
+    tableSlabPoints()
+      .map(project)
+      .filter((point): point is PixelPoint => point !== null),
+  )
   const seatSize = table3dSeatFootprint(withGroups)
   const seats = projectedSeats.filter((seat): seat is PixelPoint => seat !== null)
   const feltPoints = projectedFelt.filter((point): point is PixelPoint => point !== null)
@@ -342,6 +394,7 @@ export function table3dLayout({
     center,
     centerSize: FELT_CENTER_SIZE,
     felt: boundsOf(feltPoints),
+    outline,
     fits,
   }
 }
