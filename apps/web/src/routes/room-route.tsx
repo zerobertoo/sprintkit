@@ -156,6 +156,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
   const removeParticipant = useRoomStore((state) => state.removeParticipant)
   const setLocked = useRoomStore((state) => state.setLocked)
   const regenerateAvatar = useRoomStore((state) => state.regenerateAvatar)
+  const setDrink = useRoomStore((state) => state.setDrink)
   const sendReaction = useRoomStore((state) => state.sendReaction)
   const setSignal = useRoomStore((state) => state.setSignal)
   const setReactionsEnabled = useRoomStore((state) => state.setReactionsEnabled)
@@ -343,6 +344,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
                     onNewCard: () => void startNextCard(),
                     onSetTotalEnabled: (enabled) => void setTotalEnabled(enabled),
                     onRegenerateAvatar: () => void regenerateAvatar(),
+                    onSetDrink: (drink) => void setDrink(drink),
                     onReact: sendReaction,
                     onSignal: (signal) => void setSignal(signal),
                     onToggleReactions: (enabled) => void setReactionsEnabled(enabled),

@@ -32,6 +32,7 @@ import {
   setCardNote,
   setGroupFinal,
   setGroups,
+  setParticipantDrink,
   setParticipantGroup,
   setParticipantSignal,
   setReactionsEnabled,
@@ -86,6 +87,7 @@ import {
   sendReactionPayloadSchema,
   sendThrowPayloadSchema,
   setCardNotePayloadSchema,
+  setDrinkPayloadSchema,
   setGroupFinalPayloadSchema,
   setGroupsPayloadSchema,
   setGroupTurnPayloadSchema,
@@ -880,6 +882,20 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
             regenerateAvatar(room, participantId, dependencies.newParticipantId()),
           ),
         ),
+      ),
+    )
+    socket.on('participant:drink:set', (payload, ack) =>
+      respond(
+        ack,
+        throttled(async () => {
+          const parsed = setDrinkPayloadSchema.safeParse(payload)
+          if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
+          return applyRule(socket, (room, participantId) =>
+            isPokerRoom(room)
+              ? setParticipantDrink(room, participantId, parsed.data.drink)
+              : { ok: false, error: ERROR_CODE.forbidden },
+          )
+        }),
       ),
     )
     socket.on('reaction:send', (payload, ack) =>

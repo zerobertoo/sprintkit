@@ -268,6 +268,18 @@ export const ptBR: Copy = {
     tooFast: 'Calma, espere um instante.',
     failed: 'O arremesso não foi. Tente de novo.',
   },
+  drinks: {
+    open: 'Escolher sua bebida',
+    names: {
+      coffee: 'Café',
+      tea: 'Chá',
+      water: 'Água',
+      juice: 'Suco',
+      energy: 'Energético',
+      mate: 'Chimarrão',
+      none: 'Nada',
+    },
+  },
   signals: {
     names: {
       hand: 'Quero falar',

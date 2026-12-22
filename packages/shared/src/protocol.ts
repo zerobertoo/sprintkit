@@ -21,6 +21,7 @@ import type {
   SendReactionPayload,
   SendThrowPayload,
   SetCardNotePayload,
+  SetDrinkPayload,
   SetGroupFinalPayload,
   SetGroupsPayload,
   SetGroupTurnPayload,
@@ -84,6 +85,7 @@ export interface ClientToServerEvents {
   'room:lock': (payload: LockRoomPayload, ack: (result: Ack) => void) => void
   // No payload: the server picks the new seed, so nobody can set an arbitrary one.
   'participant:avatar:regenerate': (ack: (result: Ack) => void) => void
+  'participant:drink:set': (payload: SetDrinkPayload, ack: (result: Ack) => void) => void
   'reaction:send': (payload: SendReactionPayload, ack: (result: Ack) => void) => void
   'signal:set': (payload: SetSignalPayload, ack: (result: Ack) => void) => void
   'card-note:set': (payload: SetCardNotePayload, ack: (result: Ack) => void) => void

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { isHttpUrl } from './card-note.ts'
 import { CUSTOM_DECK, DECKS } from './decks.ts'
-import { REACTION_KINDS, SIGNAL_KINDS } from './interaction.ts'
+import { DRINK_KINDS, REACTION_KINDS, SIGNAL_KINDS } from './interaction.ts'
 import {
   MAX_CARD_LENGTH,
   MAX_CARD_NOTE_LABEL_LENGTH,
@@ -158,6 +158,7 @@ export const setThrowsEnabledPayloadSchema = z.object({ enabled: z.boolean() })
 
 export const sendReactionPayloadSchema = z.object({ kind: z.enum(REACTION_KINDS) })
 export const setSignalPayloadSchema = z.object({ signal: z.enum(SIGNAL_KINDS).nullable() })
+export const setDrinkPayloadSchema = z.object({ drink: z.enum(DRINK_KINDS) })
 export const setReactionsEnabledPayloadSchema = z.object({ enabled: z.boolean() })
 
 export const cardNoteSchema = z.object({
@@ -291,6 +292,7 @@ export type SendThrowPayload = z.infer<typeof sendThrowPayloadSchema>
 export type SetThrowsEnabledPayload = z.infer<typeof setThrowsEnabledPayloadSchema>
 export type SendReactionPayload = z.infer<typeof sendReactionPayloadSchema>
 export type SetSignalPayload = z.infer<typeof setSignalPayloadSchema>
+export type SetDrinkPayload = z.infer<typeof setDrinkPayloadSchema>
 export type SetGroupsPayload = z.infer<typeof setGroupsPayloadSchema>
 export type SetParticipantGroupPayload = z.infer<typeof setParticipantGroupPayloadSchema>
 export type SetGroupTurnPayload = z.infer<typeof setGroupTurnPayloadSchema>

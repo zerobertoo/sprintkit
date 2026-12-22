@@ -1,4 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
+import type { DrinkKind } from '@sprintkit/shared'
 import { useEffect, useRef, useState } from 'react'
 import {
   type BufferGeometry,
@@ -54,6 +55,7 @@ export interface CharacterProps {
   seed: string
   connected: boolean
   thinking: boolean
+  drink: DrinkKind
   idle: boolean
   calm: boolean
   dark: boolean
@@ -66,6 +68,7 @@ export function Character({
   seed,
   connected,
   thinking,
+  drink,
   idle,
   calm,
   dark,
@@ -78,8 +81,10 @@ export function Character({
   const { bodyColor, inkColor, accessory } = avatarLookOf(seed)
   const phase = seat.angle * 3
   const material = connected ? present : away
-  const body = geometries.get(`body:${bodyColor}:${thinking}:${dark}`, () =>
-    bodyGeometry(bodyColor, thinking, dark),
+  // Away from the camera, so a neighbour's glass never shows up without its owner.
+  const drinkSide = Math.cos(seat.angle) > 0.01 ? -1 : 1
+  const body = geometries.get(`body:${bodyColor}:${thinking}:${dark}:${drink}:${drinkSide}`, () =>
+    bodyGeometry(bodyColor, thinking, dark, drink, drinkSide),
   )
   const headShape = geometries.get(`head:${bodyColor}:${accessory}`, () =>
     headGeometry(bodyColor, accessory),

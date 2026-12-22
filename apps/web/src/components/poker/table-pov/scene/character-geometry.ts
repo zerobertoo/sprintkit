@@ -1,3 +1,4 @@
+import type { DrinkKind } from '@sprintkit/shared'
 import {
   type BufferGeometry,
   CatmullRomCurve3,
@@ -17,6 +18,7 @@ import type { AvatarAccessory } from '../../../../lib/avatar.ts'
 import { TABLE_HEIGHT } from '../../../../lib/table-pov/camera.ts'
 import { accessoryParts } from './accessory-geometry.ts'
 import { chairParts } from './chair-geometry.ts'
+import { drinkParts } from './drink-geometry.ts'
 import { limb, merged, painted, placed, turned } from './geometry-parts.ts'
 
 export const HEAD_HEIGHT = 1.28
@@ -103,7 +105,14 @@ function cardStandParts(): BufferGeometry[] {
 }
 
 /** Chair, legs, torso and arms of one seated person, in the seat's own space. */
-export function bodyGeometry(bodyColor: string, thinking: boolean, dark: boolean): BufferGeometry {
+export function bodyGeometry(
+  bodyColor: string,
+  thinking: boolean,
+  dark: boolean,
+  drink: DrinkKind,
+  // which hand's side the drink stands on
+  drinkSide: -1 | 1,
+): BufferGeometry {
   const legs = [-1, 1].flatMap((side) => [
     limb([side * 0.11, 0.53, -0.05], [side * 0.13, 0.53, 0.3], 0.08, TROUSERS),
     limb([side * 0.13, 0.53, 0.3], [side * 0.13, 0.05, 0.32], 0.065, TROUSERS),
@@ -120,6 +129,11 @@ export function bodyGeometry(bodyColor: string, thinking: boolean, dark: boolean
     ...legs,
     ...chairParts(dark),
     ...(thinking ? cardStandParts() : []),
+    ...drinkParts(
+      drink,
+      [drinkSide * 0.3, TABLE_HEIGHT, CARD_STAND_DEPTH],
+      dark ? '#c9c2b0' : '#f1ede1',
+    ),
   ])
 }
 

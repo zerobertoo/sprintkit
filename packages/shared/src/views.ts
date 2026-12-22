@@ -1,7 +1,7 @@
 import type { CardNote } from './card-note.ts'
 import type { Deck } from './decks.ts'
 import type { RoomGroup } from './groups.ts'
-import type { SignalKind } from './interaction.ts'
+import type { DrinkKind, SignalKind } from './interaction.ts'
 import type { RetroStickerKind } from './retro-extras.ts'
 import type { RetroSong } from './song.ts'
 
@@ -58,6 +58,8 @@ export interface ParticipantView extends BaseParticipantView {
   // Says nothing about the vote: a raised hand, a request for context or for more time.
   signal: SignalKind | null
   groupId: string | null
+  // Absent until the person picks one.
+  drink?: DrinkKind
 }
 
 export interface DistributionEntry {
