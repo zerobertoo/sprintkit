@@ -1,5 +1,5 @@
 import { Canvas, useFrame } from '@react-three/fiber'
-import { hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
+import { hasPhase, PHASE, type PokerRoomView, THROW_AIM } from '@sprintkit/shared'
 import { LocateFixed } from 'lucide-react'
 import {
   type CSSProperties,
@@ -12,7 +12,9 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useAimThrow } from '../../../hooks/use-aim-throw.ts'
 import { useCopy } from '../../../hooks/use-copy.ts'
+import { useEndAimingWithTable } from '../../../hooks/use-end-aiming-with-table.ts'
 import { useMotionLevel } from '../../../hooks/use-motion-level.ts'
 import { useTabVisible } from '../../../hooks/use-tab-visible.ts'
 import { useVoteShortcuts } from '../../../hooks/use-vote-shortcuts.ts'
@@ -25,7 +27,7 @@ import {
 } from '../../../lib/group-turn.ts'
 import { turnHintOf } from '../../../lib/mood-hint.ts'
 import type { ExtremeCards } from '../../../lib/round.ts'
-import type { SeatActionHandlers } from '../../../lib/seat-actions.ts'
+import { type SeatActionHandlers, seatAimOf } from '../../../lib/seat-actions.ts'
 import {
   lookAfterDrag,
   lookAfterKey,
@@ -34,8 +36,12 @@ import {
 } from '../../../lib/table-pov/camera.ts'
 import { HAND_CARD_ASPECT, handLayout } from '../../../lib/table-pov/hand-layout.ts'
 import { type PovSeat, povSeats } from '../../../lib/table-pov/seating.ts'
+import { isAiming } from '../../../lib/throws/aiming.ts'
+import { useAimingStore } from '../../../stores/aiming-store.ts'
 import { useThemeStore } from '../../../stores/theme-store.ts'
 import { Button } from '../../ui/button.tsx'
+import { AimTargetOverlay } from '../aim-target-overlay.tsx'
+import { PokerThrowLayer } from '../poker-throw-layer.tsx'
 import { ContextLossWatch } from '../table3d/context-loss-watch.tsx'
 import { HandButtons } from './hud/hand-buttons.tsx'
 import { SeatTags } from './hud/seat-tags.tsx'
@@ -43,6 +49,7 @@ import { createPovControls } from './pov-controls.ts'
 import { CameraRig } from './scene/camera-rig.tsx'
 import { Cards } from './scene/cards.tsx'
 import { Character } from './scene/character.tsx'
+import { FeltProjector } from './scene/felt-projector.tsx'
 import { PovRoom } from './scene/room.tsx'
 import { PovTable } from './scene/table.tsx'
 import { TagProjector } from './scene/tag-projector.tsx'
@@ -116,6 +123,11 @@ export default function PovStage({
   const { cardsVisible, cardsEnabled } = DECK_ACCESS_BY_TURN_STATE[viewerTurnState(view)]
   const canPlay = open && cardsEnabled
   useVoteShortcuts(view.cards, view.viewerVote, canPlay, actions.onVote)
+  const aiming = useAimingStore((state) => state.aiming)
+  const throwAt = useAimThrow()
+  useEndAimingWithTable(view.throwsEnabled)
+  const feltTarget = useRef<HTMLDivElement>(null)
+  const aimContext = { aiming, viewerId: view.viewerId, copy: copy.throws, onThrow: throwAt }
   const layout = handLayout(view.cards.length, { width: stageWidth, height })
   let notice: string | null = null
   if (!open) notice = copy.deck.closed
@@ -187,132 +199,152 @@ export default function PovStage({
   }
 
   return (
-    <section
-      ref={stage}
-      data-pov-stage
-      data-look-yaw="0.00"
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: the stage takes the arrow keys, so it has to be focusable
-      tabIndex={0}
-      aria-label={copy.pov.stage}
-      className="group @container relative w-full cursor-grab touch-none overflow-clip outline-none select-none active:cursor-grabbing"
-      style={
-        {
-          height,
-          '--stage-height': `${height}px`,
-          '--hand-clearance': `${layout.cardWidthPx * HAND_CARD_ASPECT * 1.2 + 28}px`,
-        } as CSSProperties
-      }
-      onKeyDown={handleKeyDown}
-      onPointerDown={(event) => {
-        if (event.isPrimary && event.button === 0 && event.target instanceof HTMLCanvasElement) {
-          dragFrom.current = { x: event.clientX, y: event.clientY }
+    <>
+      {/* Outside the stage: inside a size container, "fixed" would measure from it, not the screen. */}
+      <PokerThrowLayer viewerId={view.viewerId} />
+      <section
+        ref={stage}
+        data-pov-stage
+        data-look-yaw="0.00"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the stage takes the arrow keys, so it has to be focusable
+        tabIndex={0}
+        aria-label={copy.pov.stage}
+        className="group @container relative w-full cursor-grab touch-none overflow-clip outline-none select-none active:cursor-grabbing"
+        style={
+          {
+            height,
+            '--stage-height': `${height}px`,
+            '--hand-clearance': `${layout.cardWidthPx * HAND_CARD_ASPECT * 1.2 + 28}px`,
+            // The aim bar floats above this.
+            '--deck-height': 'var(--hand-clearance)',
+          } as CSSProperties
         }
-      }}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={straighten}
-    >
-      <div aria-hidden="true" className="absolute inset-0">
-        <Canvas
-          shadows="percentage"
-          dpr={[1, 1.5]}
-          frameloop={calm ? 'demand' : tabVisible ? 'always' : 'never'}
-          camera={{ near: 0.05, far: 60 }}
-        >
-          <ContextLossWatch />
-          <CameraRig count={count} controls={controls} calm={calm} />
-          <Lights dark={dark} />
-          <PovRoom count={count} dark={dark} />
-          <PovTable count={count} dark={dark} brand={copy.brand} />
-          {colleagues.map((participant, index) => (
-            <Character
-              key={participant.id}
-              // Seat 0 is the viewer's own, which the camera occupies.
-              seat={seats[index + 1] as PovSeat}
-              seed={participant.avatarSeed}
-              connected={participant.connected}
-              thinking={
-                view.phase === PHASE.voting &&
-                participant.connected &&
-                !participant.hasVoted &&
-                isParticipantInTurn(view, participant)
-              }
-              idle={!calm && count <= MAX_AMBIENT_SEATS}
-              calm={calm}
-              dark={dark}
+        onKeyDown={handleKeyDown}
+        onPointerDown={(event) => {
+          if (event.isPrimary && event.button === 0 && event.target instanceof HTMLCanvasElement) {
+            dragFrom.current = { x: event.clientX, y: event.clientY }
+          }
+        }}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={straighten}
+      >
+        <div aria-hidden="true" className="absolute inset-0">
+          <Canvas
+            shadows="percentage"
+            dpr={[1, 1.5]}
+            frameloop={calm ? 'demand' : tabVisible ? 'always' : 'never'}
+            camera={{ near: 0.05, far: 60 }}
+          >
+            <ContextLossWatch />
+            <CameraRig count={count} controls={controls} calm={calm} />
+            <Lights dark={dark} />
+            <PovRoom count={count} dark={dark} />
+            <PovTable count={count} dark={dark} brand={copy.brand} />
+            {colleagues.map((participant, index) => (
+              <Character
+                key={participant.id}
+                // Seat 0 is the viewer's own, which the camera occupies.
+                seat={seats[index + 1] as PovSeat}
+                seed={participant.avatarSeed}
+                connected={participant.connected}
+                thinking={
+                  view.phase === PHASE.voting &&
+                  participant.connected &&
+                  !participant.hasVoted &&
+                  isParticipantInTurn(view, participant)
+                }
+                idle={!calm && count <= MAX_AMBIENT_SEATS}
+                calm={calm}
+                dark={dark}
+              />
+            ))}
+            {viewer && cardsVisible && stageWidth > 0 && (
+              <Cards
+                view={view}
+                players={players}
+                seats={seats}
+                votes={votes}
+                extremes={extremes}
+                calm={calm}
+                hand={{
+                  layout,
+                  raised,
+                  enabled: canPlay,
+                  lowered: !canPlay,
+                  bodyColor: avatarLookOf(viewer.avatarSeed).bodyColor,
+                  buttons: handButtons,
+                }}
+              />
+            )}
+            <DrawCallProbe stage={stage} />
+            <FeltProjector count={count} target={feltTarget} />
+            <TagProjector
+              seats={colleagues.map(({ id }, index) => ({ id, seat: seats[index + 1] as PovSeat }))}
+              elements={tagElements}
             />
-          ))}
-          {viewer && cardsVisible && stageWidth > 0 && (
-            <Cards
-              view={view}
-              players={players}
-              seats={seats}
-              votes={votes}
-              extremes={extremes}
-              calm={calm}
-              hand={{
-                layout,
-                raised,
-                enabled: canPlay,
-                lowered: !canPlay,
-                bodyColor: avatarLookOf(viewer.avatarSeed).bodyColor,
-                buttons: handButtons,
-              }}
+          </Canvas>
+        </div>
+        <div
+          ref={feltTarget}
+          data-throw-table
+          className="pointer-events-none absolute top-0 left-0 isolate z-0 rounded-full"
+        >
+          {isAiming(aiming) && (
+            <AimTargetOverlay
+              label={copy.throws.atTable}
+              onAim={() => void throwAt({ type: THROW_AIM.table })}
             />
           )}
-          <DrawCallProbe stage={stage} />
-          <TagProjector
-            seats={colleagues.map(({ id }, index) => ({ id, seat: seats[index + 1] as PovSeat }))}
-            elements={tagElements}
-          />
-        </Canvas>
-      </div>
-      <SeatTags
-        view={view}
-        colleagues={colleagues}
-        votes={votes}
-        actions={actions}
-        register={(participantId, element) => {
-          if (element) tagElements.set(participantId, element)
-          else tagElements.delete(participantId)
-        }}
-      />
-
-      {cardsVisible && (
-        <HandButtons
-          cards={view.cards}
-          cardWidth={layout.cardWidthPx}
-          selected={view.viewerVote}
-          enabled={canPlay}
-          notice={notice}
-          onVote={actions.onVote}
-          onRaise={setRaised}
-          onKeyboardFocus={() => {
-            straighten()
-            controls.setLook({ yaw: 0, pitch: 0 })
+        </div>
+        <SeatTags
+          aimOf={(participant) => seatAimOf(aimContext, participant)}
+          view={view}
+          colleagues={colleagues}
+          votes={votes}
+          actions={actions}
+          register={(participantId, element) => {
+            if (element) tagElements.set(participantId, element)
+            else tagElements.delete(participantId)
           }}
-          buttons={handButtons}
         />
-      )}
-      {children}
-      {/* An outline on the section itself would be painted under the canvas. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 hidden ring-2 ring-primary ring-inset group-focus-visible:block"
-      />
-      <Button
-        variant="outline"
-        size="icon"
-        className="absolute right-4 bottom-4 rounded-full bg-surface"
-        aria-label={copy.pov.recentre}
-        title={copy.pov.recentre}
-        onClick={() => {
-          straighten()
-          const look = lookAfterKey(controls.look, RECENTRE_KEY)
-          if (look) controls.setLook(look)
-        }}
-      >
-        <LocateFixed className="size-4" aria-hidden="true" />
-      </Button>
-    </section>
+
+        {cardsVisible && (
+          <HandButtons
+            cards={view.cards}
+            cardWidth={layout.cardWidthPx}
+            selected={view.viewerVote}
+            enabled={canPlay}
+            notice={notice}
+            onVote={actions.onVote}
+            onRaise={setRaised}
+            onKeyboardFocus={() => {
+              straighten()
+              controls.setLook({ yaw: 0, pitch: 0 })
+            }}
+            buttons={handButtons}
+          />
+        )}
+        {children}
+        {/* An outline on the section itself would be painted under the canvas. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 hidden ring-2 ring-primary ring-inset group-focus-visible:block"
+        />
+        <Button
+          variant="outline"
+          size="icon"
+          className="absolute right-4 bottom-4 rounded-full bg-surface"
+          aria-label={copy.pov.recentre}
+          title={copy.pov.recentre}
+          onClick={() => {
+            straighten()
+            const look = lookAfterKey(controls.look, RECENTRE_KEY)
+            if (look) controls.setLook(look)
+          }}
+        >
+          <LocateFixed className="size-4" aria-hidden="true" />
+        </Button>
+      </section>
+    </>
   )
 }

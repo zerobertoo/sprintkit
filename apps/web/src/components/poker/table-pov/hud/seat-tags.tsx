@@ -4,8 +4,13 @@ import { useCopy } from '../../../../hooks/use-copy.ts'
 import { useReactionBubbles } from '../../../../hooks/use-reaction-bubbles.ts'
 import { groupBadgeOf } from '../../../../lib/group-palette.ts'
 import { isParticipantInTurn } from '../../../../lib/group-turn.ts'
-import { type SeatActionHandlers, seatActionsOf } from '../../../../lib/seat-actions.ts'
+import {
+  type SeatActionHandlers,
+  type SeatAim,
+  seatActionsOf,
+} from '../../../../lib/seat-actions.ts'
 import { Avatar } from '../../../ui/avatar.tsx'
+import { AimTargetOverlay } from '../../aim-target-overlay.tsx'
 import { ReactionBubbles } from '../../reaction-bubbles.tsx'
 import { SeatMenu } from '../../seat-menu.tsx'
 import { SignalBadge } from '../../signal-badge.tsx'
@@ -19,15 +24,21 @@ interface SeatTagsProps {
   votes: Record<string, string> | null
   actions: SeatActionHandlers
   register: (participantId: string, element: HTMLLIElement | null) => void
+  aimOf: (participant: ParticipantView) => SeatAim | undefined
 }
 
 /** What the table says about each colleague, in HTML; the stage moves the tags to their heads. */
-export function SeatTags({ view, colleagues, votes, actions, register }: SeatTagsProps) {
+export function SeatTags({ view, colleagues, votes, actions, register, aimOf }: SeatTagsProps) {
   const copy = useCopy()
   const reactions = useReactionBubbles()
 
+  const aiming = colleagues.some((participant) => aimOf(participant))
+
   return (
-    <ul className="pointer-events-none absolute inset-0 m-0 list-none p-0">
+    <ul
+      // Above the other controls while aiming, so none of them takes the tap meant for a person.
+      className={`pointer-events-none absolute inset-0 m-0 list-none p-0 ${aiming ? 'z-40' : ''}`}
+    >
       {colleagues.map((participant) => {
         const inTurn = isParticipantInTurn(view, participant)
         const vote = votes?.[participant.id]
@@ -50,6 +61,7 @@ export function SeatTags({ view, colleagues, votes, actions, register }: SeatTag
         const signalText = participant.signal ? copy.signals.badge[participant.signal] : null
         const details = [badge?.name, signalText].filter(Boolean).join(' · ')
         const hasMenu = Boolean(onMakeFacilitator || onRemove || moveToGroup)
+        const aim = aimOf(participant)
 
         return (
           <li
@@ -61,6 +73,7 @@ export function SeatTags({ view, colleagues, votes, actions, register }: SeatTag
             className="group/tag pointer-events-auto absolute top-0 left-0 flex cursor-default items-center gap-1.5 rounded-full border border-border bg-surface pr-2 text-foreground shadow-small-card focus-within:z-20 hover:z-20 focus:z-20 has-[[data-reaction-bubble]]:z-10"
             style={{ width: TAG_SIZE.width, height: TAG_SIZE.height }}
           >
+            {aim && <AimTargetOverlay {...aim} />}
             <ChevronLeft
               aria-hidden="true"
               className="absolute top-1/2 -left-1 hidden size-4 -translate-y-1/2 group-data-[edge=left]/tag:block"
