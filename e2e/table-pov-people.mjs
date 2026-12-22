@@ -90,7 +90,9 @@ for (const people of [2, 8, 18]) {
         }),
     )
     console.log(`     ${label}: ${framesPerSecond} frames per second at rest`)
-    check(` ${label}: no faster than the idle rate at rest`, framesPerSecond <= 35)
+    check(`${label}: no faster than the idle rate at rest`, framesPerSecond <= 35)
+    // Ambient motion stops above 15 seats, so a crowded table draws nothing at rest.
+    if (people <= 15) check(`${label}: idle motion keeps drawing`, framesPerSecond >= 20)
     const drawCalls = Number(await stage.getAttribute('data-draw-calls'))
     check(`${label}: ${drawCalls} draw calls`, drawCalls > 0 && drawCalls < MAX_DRAW_CALLS)
     await page.screenshot({ path: `${outputDir}/${label}.png` })

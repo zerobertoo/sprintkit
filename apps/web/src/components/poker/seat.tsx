@@ -1,5 +1,5 @@
 import type { ParticipantView, RoomGroup } from '@sprintkit/shared'
-import { Check, Crown, Shuffle, User, WifiOff } from 'lucide-react'
+import { Check, Crown, Shuffle, WifiOff } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
@@ -20,16 +20,11 @@ import { SignalBadge } from './signal-badge.tsx'
 
 export type ExtremeKind = 'lowest' | 'highest' | null
 
-export const SEAT_PRESENTATION = { full: 'full', compact: 'compact' } as const
-export type SeatPresentation = (typeof SEAT_PRESENTATION)[keyof typeof SEAT_PRESENTATION]
-
 interface SeatProps {
   participant: ParticipantView
   index: number
   // Seats on the left of the table hold the card on the right of the avatar, toward the table; all others on the left.
   side?: SeatSide
-  // The compact one is the avatar with a name chip, for the 3D table; the rest of the seat's text stays for screen readers.
-  presentation?: SeatPresentation
   compact?: boolean
   // True for a moment after the person joined or came back, so the avatar waves once.
   justArrived?: boolean
@@ -179,7 +174,6 @@ export function Seat({
   participant,
   index,
   side = 'bottom',
-  presentation = SEAT_PRESENTATION.full,
   compact = false,
   justArrived = false,
   ambient = false,
@@ -205,11 +199,10 @@ export function Seat({
   const { calm } = useMotionLevel()
   const showCard = participant.hasVoted && inTurn
   const swapCount = useVoteSwapCount(ownVote)
-  const chipOnly = presentation === SEAT_PRESENTATION.compact
   const statusText = statusOf(participant, inTurn, copy)
 
   // Out of the flow, so a seat is as tall with or without a vote and nothing shifts when the cards land.
-  const cardSlot = chipOnly ? null : (
+  const cardSlot = (
     <div
       className={`absolute top-[-0.75rem] flex h-14 w-10 items-end ${
         side === 'left' ? 'left-[calc(50%+1.75rem)]' : 'right-[calc(50%+1.75rem)]'
@@ -266,9 +259,7 @@ export function Seat({
         calm ? { duration: MOTION.duration.fade } : { ...MOTION.spring.pop, delay: index * 0.08 }
       }
     >
-      <div
-        className={`relative flex flex-col items-center ${chipOnly ? 'w-[5.5rem] pt-1' : compact ? 'w-24' : 'w-28'}`}
-      >
+      <div className={`relative flex flex-col items-center ${compact ? 'w-24' : 'w-28'}`}>
         {cardSlot}
         {aim && <AimTargetOverlay {...aim} />}
         <div className="relative size-11" data-participant-id={participant.id}>
@@ -314,29 +305,13 @@ export function Seat({
             </span>
           )}
         </div>
-        {chipOnly ? (
-          <span
-            className={`mt-0.5 flex h-[1.125rem] max-w-full items-center gap-1 rounded-full bg-surface px-2 text-xs leading-none font-medium whitespace-nowrap text-foreground ${
-              participant.connected ? '' : 'opacity-70'
-            } ${isViewer ? 'ring-1 ring-primary' : ''}`}
-            title={`${participant.name}${isViewer ? ` (${copy.seat.you})` : ''}`}
-          >
-            {!participant.connected && <WifiOff className="size-3 shrink-0" aria-hidden="true" />}
-            {isViewer && <User className="size-3 shrink-0" aria-hidden="true" />}
-            <span className="truncate">{participant.name}</span>
-            {isViewer && <span className="sr-only">({copy.seat.you})</span>}
-          </span>
-        ) : (
-          <span
-            className="mt-1 line-clamp-2 max-w-full break-words text-[0.8125rem] leading-tight font-medium"
-            title={participant.name}
-          >
-            {participant.name}
-            {isViewer && (
-              <span className="font-normal text-on-table-muted"> ({copy.seat.you})</span>
-            )}
-          </span>
-        )}
+        <span
+          className="mt-1 line-clamp-2 max-w-full break-words text-[0.8125rem] leading-tight font-medium"
+          title={participant.name}
+        >
+          {participant.name}
+          {isViewer && <span className="font-normal text-on-table-muted"> ({copy.seat.you})</span>}
+        </span>
         {groupBadge && (
           <span
             className="mt-0.5 flex max-w-full items-center justify-center gap-1 text-xs font-medium"
@@ -350,21 +325,13 @@ export function Seat({
             <span className="truncate">{groupBadge.name}</span>
           </span>
         )}
-        <span
-          className={
-            chipOnly
-              ? 'sr-only'
-              : 'mt-0.5 flex max-w-full items-center justify-center gap-1 text-xs'
-          }
-        >
+        <span className="mt-0.5 flex max-w-full items-center justify-center gap-1 text-xs">
           <span
             className={`flex items-center gap-1 ${
               participant.connected && showCard ? 'text-on-table-primary' : 'text-on-table-muted'
             }`}
           >
-            {!participant.connected && !chipOnly && (
-              <WifiOff className="size-3" aria-hidden="true" />
-            )}
+            {!participant.connected && <WifiOff className="size-3" aria-hidden="true" />}
             {statusText}
           </span>
           {extreme && (

@@ -31,7 +31,7 @@ import { EFFECT_KIND, useEffectsStore } from '../../stores/effects-store.ts'
 import { AimTargetOverlay } from './aim-target-overlay.tsx'
 import { FeltDust } from './felt-dust.tsx'
 import { PokerThrowLayer } from './poker-throw-layer.tsx'
-import { SEAT_PRESENTATION, Seat, type SeatPresentation } from './seat.tsx'
+import { Seat } from './seat.tsx'
 import { TableAnnouncements } from './table-announcements.tsx'
 import { TableCenter } from './table-center.tsx'
 
@@ -176,13 +176,11 @@ export function RoomTable({
     participant: (typeof viewerFirst)[number],
     index: number,
     side: SeatSide = 'bottom',
-    presentation: SeatPresentation = SEAT_PRESENTATION.full,
   ) => (
     <Seat
       participant={participant}
       index={index}
       side={side}
-      presentation={presentation}
       compact={compact}
       justArrived={arrivals.has(participant.id)}
       ambient={ambient}

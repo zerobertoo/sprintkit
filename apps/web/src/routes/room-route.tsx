@@ -205,6 +205,76 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
     () => void reset(),
   )
 
+  const flatTable = (
+    <main className="page-width flex flex-1 flex-col">
+      <h1 className="sr-only">{copy.room.title}</h1>
+      <div className="flex flex-1 flex-col gap-6 pt-6 min-[800px]:pt-[clamp(1.5rem,7svh,5rem)] pb-8">
+        <CardNoteStrip
+          note={view.cardNote}
+          isFacilitator={isFacilitator}
+          onSave={(note) => void setCardNote(note)}
+        />
+        <GroupControls
+          view={view}
+          isFacilitator={isFacilitator}
+          resetShortcutActive={
+            countdown === null && facilitatorShortcutFor('n', view.phase, false) === 'reset'
+          }
+          onSetGroups={(groups) => void setGroups(groups)}
+          onPickOwnGroup={(groupId) => void setParticipantGroup(groupId)}
+          onOpenTurn={(groupId) => void setGroupTurn(groupId)}
+          onVoteAgain={() => void reset()}
+          onNewCard={() => void startNextCard()}
+          onSetTotalEnabled={(enabled) => void setTotalEnabled(enabled)}
+        />
+        <RoomTable
+          view={view}
+          revealed={revealed}
+          countdown={countdown}
+          consensus={consensus}
+          extremes={extremes}
+          onReveal={() => void reveal()}
+          onReset={() => void reset()}
+          onStartTimer={(seconds) => void startTimer(seconds)}
+          onStopTimer={() => void stopTimer()}
+          onTransferFacilitator={(participantId) => void transferFacilitator(participantId)}
+          onRemoveParticipant={(participantId) => void removeParticipant(participantId)}
+          onSetLocked={(locked) => void setLocked(locked)}
+          onRegenerateAvatar={() => void regenerateAvatar()}
+          onSetGroups={(groups) => void setGroups(groups)}
+          onMoveParticipantToGroup={(participantId, groupId) =>
+            void setParticipantGroup(groupId, participantId)
+          }
+        />
+        <GroupResults
+          view={view}
+          isFacilitator={isFacilitator}
+          onSetFinal={(groupId, card) => void setGroupFinal(groupId, card)}
+        />
+        <ResultsPanel view={revealedView} revealed={revealed} />
+      </div>
+      <DeckStrip
+        deck={view.deck}
+        cards={view.cards}
+        phase={view.phase}
+        turnState={viewerTurnState(view)}
+        turnNotice={turnHintOf(view, copy)}
+        selected={view.viewerVote}
+        onVote={(card) => void vote(card)}
+        reactionsEnabled={view.reactionsEnabled}
+        throwsEnabled={view.throwsEnabled}
+        signal={
+          view.participants.find((participant) => participant.id === view.viewerId)?.signal ?? null
+        }
+        isFacilitator={isFacilitator}
+        onReact={sendReaction}
+        onSignal={(signal) => void setSignal(signal)}
+        onToggleReactions={(enabled) => void setReactionsEnabled(enabled)}
+        onToggleThrows={(enabled) => void setThrowsEnabled(enabled)}
+      />
+    </main>
+  )
+
   return (
     <div className="flex min-h-svh flex-col">
       <div ref={headerRef} className="relative">
@@ -226,10 +296,10 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
         {online && <PresenceLine announcement={presence} />}
       </div>
       {table3d.active ? (
-        <main>
-          <h1 className="sr-only">{copy.room.title}</h1>
-          <Table3dErrorBoundary>
-            <Suspense fallback={null}>
+        <Table3dErrorBoundary>
+          <Suspense fallback={flatTable}>
+            <main>
+              <h1 className="sr-only">{copy.room.title}</h1>
               <PovStage
                 view={view}
                 revealed={revealed}
@@ -272,78 +342,11 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
                   }}
                 />
               </PovStage>
-            </Suspense>
-          </Table3dErrorBoundary>
-        </main>
+            </main>
+          </Suspense>
+        </Table3dErrorBoundary>
       ) : (
-        <main className="page-width flex flex-1 flex-col">
-          <h1 className="sr-only">{copy.room.title}</h1>
-          <div className="flex flex-1 flex-col gap-6 pt-6 min-[800px]:pt-[clamp(1.5rem,7svh,5rem)] pb-8">
-            <CardNoteStrip
-              note={view.cardNote}
-              isFacilitator={isFacilitator}
-              onSave={(note) => void setCardNote(note)}
-            />
-            <GroupControls
-              view={view}
-              isFacilitator={isFacilitator}
-              resetShortcutActive={
-                countdown === null && facilitatorShortcutFor('n', view.phase, false) === 'reset'
-              }
-              onSetGroups={(groups) => void setGroups(groups)}
-              onPickOwnGroup={(groupId) => void setParticipantGroup(groupId)}
-              onOpenTurn={(groupId) => void setGroupTurn(groupId)}
-              onVoteAgain={() => void reset()}
-              onNewCard={() => void startNextCard()}
-              onSetTotalEnabled={(enabled) => void setTotalEnabled(enabled)}
-            />
-            <RoomTable
-              view={view}
-              revealed={revealed}
-              countdown={countdown}
-              consensus={consensus}
-              extremes={extremes}
-              onReveal={() => void reveal()}
-              onReset={() => void reset()}
-              onStartTimer={(seconds) => void startTimer(seconds)}
-              onStopTimer={() => void stopTimer()}
-              onTransferFacilitator={(participantId) => void transferFacilitator(participantId)}
-              onRemoveParticipant={(participantId) => void removeParticipant(participantId)}
-              onSetLocked={(locked) => void setLocked(locked)}
-              onRegenerateAvatar={() => void regenerateAvatar()}
-              onSetGroups={(groups) => void setGroups(groups)}
-              onMoveParticipantToGroup={(participantId, groupId) =>
-                void setParticipantGroup(groupId, participantId)
-              }
-            />
-            <GroupResults
-              view={view}
-              isFacilitator={isFacilitator}
-              onSetFinal={(groupId, card) => void setGroupFinal(groupId, card)}
-            />
-            <ResultsPanel view={revealedView} revealed={revealed} />
-          </div>
-          <DeckStrip
-            deck={view.deck}
-            cards={view.cards}
-            phase={view.phase}
-            turnState={viewerTurnState(view)}
-            turnNotice={turnHintOf(view, copy)}
-            selected={view.viewerVote}
-            onVote={(card) => void vote(card)}
-            reactionsEnabled={view.reactionsEnabled}
-            throwsEnabled={view.throwsEnabled}
-            signal={
-              view.participants.find((participant) => participant.id === view.viewerId)?.signal ??
-              null
-            }
-            isFacilitator={isFacilitator}
-            onReact={sendReaction}
-            onSignal={(signal) => void setSignal(signal)}
-            onToggleReactions={(enabled) => void setReactionsEnabled(enabled)}
-            onToggleThrows={(enabled) => void setThrowsEnabled(enabled)}
-          />
-        </main>
+        flatTable
       )}
       <RoundEasterEggOverlay
         easterEgg={easterEgg}
