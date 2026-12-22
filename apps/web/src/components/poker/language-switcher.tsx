@@ -25,7 +25,7 @@ export function LanguageSwitcher() {
       >
         {SHORT_LABELS[language]}
       </button>
-      <fieldset className="m-0 hidden min-[480px]:inline-flex min-w-0 gap-1 rounded-md border border-border-strong bg-surface p-1">
+      <fieldset className="m-0 hidden min-[480px]:inline-flex h-11 min-w-0 gap-0.5 rounded-md border border-border-strong bg-surface p-0.5">
         <legend className="sr-only">{copy.language.label}</legend>
         {LANGUAGES.map((option) => {
           const selected = option === language
@@ -38,7 +38,7 @@ export function LanguageSwitcher() {
               aria-label={FULL_NAMES[option]}
               title={FULL_NAMES[option]}
               onClick={() => setLanguage(option)}
-              className={`min-h-11 min-w-11 cursor-pointer rounded-sm px-2 font-mono text-xs transition-colors ${
+              className={`relative min-w-11 cursor-pointer rounded-sm before:absolute before:inset-x-0 before:-inset-y-[3px] px-2 font-mono text-xs transition-colors ${
                 selected
                   ? 'bg-primary font-medium text-primary-foreground'
                   : 'text-foreground hover:bg-accent'

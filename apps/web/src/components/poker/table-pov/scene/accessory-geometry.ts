@@ -49,7 +49,7 @@ function capParts(bodyColor: string): BufferGeometry[] {
   const shade = (factor: number) => `#${new Color(bodyColor).multiplyScalar(factor).getHexString()}`
   const crown = shade(0.45)
   const trim = shade(0.22)
-  const tilt = turned([0, 0.012, -0.004], new Vector3(1, 0, 0), -0.4)
+  const tilt = turned([0, 0.012, -0.004], new Vector3(1, 0, 0), -0.3)
   return [
     painted(
       new SphereGeometry(0.214, 36, 16, 0, Math.PI * 2, 0, Math.PI / 2.35),
@@ -60,7 +60,7 @@ function capParts(bodyColor: string): BufferGeometry[] {
     painted(
       new CylinderGeometry(0.15, 0.15, 0.018, 36, 1, false, -Math.PI / 2, Math.PI),
       trim,
-      turned([0, 0.152, 0.17], new Vector3(1, 0, 0), -0.06).scale(new Vector3(1, 1, 0.95)),
+      turned([0, 0.062, 0.168], new Vector3(1, 0, 0), 0.34).scale(new Vector3(1, 1, 0.95)),
     ),
   ].map((part) => part.applyMatrix4(tilt))
 }
