@@ -58,6 +58,21 @@ describe('team routes', () => {
     expect(await createFrom('198.51.100.9, 203.0.113.1')).toBe(429)
   })
 
+  it('counts wrong codes against the creation limit', async () => {
+    const { app } = buildApp({
+      maintenanceIntervalMs: 0,
+      accessCode: 'sesame',
+      createRoomsPerMinute: 1,
+    })
+    apps.push(app)
+    const createWith = async (code: string) => {
+      const headers = { 'x-access-code': code }
+      return (await app.inject({ method: 'POST', url: '/api/teams', headers })).statusCode
+    }
+    expect(await createWith('wrong')).toBe(401)
+    expect(await createWith('sesame')).toBe(429)
+  })
+
   it('answers 404 for unknown secrets and 400 for a bad name', async () => {
     const { app, adminSecret } = await setup()
     expect((await app.inject({ method: 'GET', url: '/api/teams/admin/nope' })).statusCode).toBe(404)

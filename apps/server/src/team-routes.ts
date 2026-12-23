@@ -9,6 +9,7 @@ import {
 } from '@sprintkit/room-rules'
 import { ERROR_CODE } from '@sprintkit/shared'
 import type { FastifyInstance } from 'fastify'
+import { isAccessCodeValid } from './access-code.ts'
 import { clientAddressFrom } from './client-address.ts'
 import {
   hashTeamSecret,
@@ -49,17 +50,19 @@ export function registerTeamRoutes(app: FastifyInstance, options: TeamRoutesOpti
     secret.length > MAX_SECRET_LENGTH ? undefined : store.findByAdminHash(hashTeamSecret(secret))
 
   app.post('/api/teams', async (request, reply) => {
-    if (options.accessCode) {
-      const provided = request.headers['x-access-code']
-      if (provided !== options.accessCode)
-        return reply.code(401).send({ error: ERROR_CODE.unauthorized })
-    }
-    if (
-      !options.createLimiter.allow(
-        clientAddressFrom(request.socket.remoteAddress ?? '', request.headers['x-forwarded-for']),
-      )
-    ) {
+    const address = clientAddressFrom(
+      request.socket.remoteAddress ?? '',
+      request.headers['x-forwarded-for'],
+    )
+    if (!options.createLimiter.allow(address)) {
       return reply.code(429).send({ error: ERROR_CODE.rateLimited })
+    }
+    const provided = request.headers['x-access-code']
+    if (
+      options.accessCode &&
+      !isAccessCodeValid(options.accessCode, typeof provided === 'string' ? provided : undefined)
+    ) {
+      return reply.code(401).send({ error: ERROR_CODE.unauthorized })
     }
     const inviteSecret = newTeamSecret()
     const adminSecret = newTeamSecret()

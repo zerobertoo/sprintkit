@@ -61,6 +61,16 @@ describe('access code', () => {
     ).toEqual({ ok: false, error: 'UNAUTHORIZED' })
   })
 
+  it('counts wrong codes against the creation limit, so the code cannot be guessed', async () => {
+    const server = await startServer({ accessCode: 'sesame', createRoomsPerMinute: 1 })
+    const client = await server.connectClient()
+    const create = (accessCode: string) =>
+      client.emitWithAck('room:create', { name: 'Ana', deck: 'fibonacci', accessCode })
+
+    expect(await create('wrong')).toEqual({ ok: false, error: 'UNAUTHORIZED' })
+    expect(await create('sesame')).toEqual({ ok: false, error: 'RATE_LIMITED' })
+  })
+
   it('creates the room with the right code, and joining by link needs no code', async () => {
     const server = await startServer({ accessCode: 'sesame' })
     const ana = await server.connectClient()

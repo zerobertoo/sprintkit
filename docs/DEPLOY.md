@@ -32,7 +32,7 @@ There are two ways to deploy, and both run the same image. Pick **Docker Compose
 
 - **WebSocket.** Socket.IO falls back to long polling, but real time needs WebSocket. Traefik, which Dokploy uses, proxies it by default. If votes only update after a delay, check that no middleware in front of the app strips the `Upgrade` header.
 - **One replica only.** Room state is per process. Running two instances splits rooms between them, and a participant could reach a room that lives on the other instance. Keep the replica count at 1 until a shared store exists (planned for a later phase).
-- **Client address.** The per-address limit on creating rooms (10 a minute) reads the last `X-Forwarded-For` entry, and only when the connection comes from a private network or the same machine, so keep the reverse proxy there (as with Traefik in Dokploy). With a CDN or a second proxy in front of the first one, make the first one pass the real client address on, or everyone behind the CDN shares one limit.
+- **Client address.** The per-address limit on creating rooms (10 a minute) reads the last `X-Forwarded-For` entry, and only when the connection comes from a private network or the same machine, so keep the reverse proxy there (as with Traefik in Dokploy). The proxy must append or overwrite that header (Traefik does by default). Publishing the port straight to a local network, without a proxy, lets a client there send its own header and dodge the limit. With a CDN or a second proxy in front of the first one, make the first one overwrite `X-Forwarded-For` with the real client address as a single value, or everyone behind the same CDN edge shares one limit.
 - **Outbound HTTPS.** The weekly wall pictures of the 3D view are CC0 paintings from the Cleveland Museum of Art, downloaded by the server from `openaccess-api.clevelandart.org` and `openaccess-cdn.clevelandart.org`. Without access to both hosts, the last saved pictures stay on the walls, or the built-in paintings if there are none.
 - **Health check.** `GET /health` answers `{"status":"ok"}`. The image already declares a Docker `HEALTHCHECK` against it.
 - **Auto deploy.** Enable it for the `main` branch if you want each merge to publish. The CI runs on every push, so a red CI is a good reason to hold a deploy.
@@ -56,7 +56,7 @@ docker run -d --restart unless-stopped -p 3000:3000 -v sprintkit-data:/data spri
 
 The `-v` flag is what keeps the teams; leave it out if you do not use them.
 
-Put a reverse proxy with HTTPS in front of it and forward WebSocket upgrades. For nginx, that means the `Upgrade` and `Connection` headers on the `/socket.io/` location.
+Put a reverse proxy with HTTPS in front of it and forward WebSocket upgrades. For nginx, that means the `Upgrade` and `Connection` headers on the `/socket.io/` location, and `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` on both `/` and `/socket.io/`, without which a client can choose the address the limits count.
 
 ## Environment variables
 

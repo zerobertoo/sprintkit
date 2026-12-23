@@ -88,9 +88,11 @@ function normalizePublicUrl(publicUrl: string | undefined): string {
 }
 
 export function buildApp(options: AppOptions = {}) {
-  // trustProxy is for the request logs only: it takes the first X-Forwarded-For entry, which a client can
-  // forge, so anything that limits by address goes through clientAddressFrom.
-  const app = Fastify({ logger: options.logger ?? false, trustProxy: true })
+  // Only for the address in the request logs: the limits go through clientAddressFrom.
+  const app = Fastify({
+    logger: options.logger ?? false,
+    trustProxy: 'loopback, linklocal, uniquelocal',
+  })
   const io: PokerServer = new Server(app.server, {
     serveClient: false,
     maxHttpBufferSize: MAX_SOCKET_PAYLOAD_BYTES,
