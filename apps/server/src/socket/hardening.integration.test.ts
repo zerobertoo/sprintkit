@@ -18,8 +18,12 @@ async function startServer(options: AppOptions = {}) {
 
   return {
     ...server,
-    async connectClient(): Promise<ClientSocket> {
-      const socket: ClientSocket = connect(url, { transports: ['websocket'], forceNew: true })
+    async connectClient(extraHeaders?: Record<string, string>): Promise<ClientSocket> {
+      const socket: ClientSocket = connect(url, {
+        transports: ['websocket'],
+        forceNew: true,
+        extraHeaders,
+      })
       openSockets.push(socket)
       await new Promise<void>((resolve) => socket.once('connect', () => resolve()))
       return socket
@@ -55,6 +59,16 @@ describe('access code', () => {
         accessCode: 'wrong',
       }),
     ).toEqual({ ok: false, error: 'UNAUTHORIZED' })
+  })
+
+  it('counts wrong codes against the creation limit, so the code cannot be guessed', async () => {
+    const server = await startServer({ accessCode: 'sesame', createRoomsPerMinute: 1 })
+    const client = await server.connectClient()
+    const create = (accessCode: string) =>
+      client.emitWithAck('room:create', { name: 'Ana', deck: 'fibonacci', accessCode })
+
+    expect(await create('wrong')).toEqual({ ok: false, error: 'UNAUTHORIZED' })
+    expect(await create('sesame')).toEqual({ ok: false, error: 'RATE_LIMITED' })
   })
 
   it('creates the room with the right code, and joining by link needs no code', async () => {
@@ -97,6 +111,18 @@ describe('limits', () => {
     }
     expect(results.map((result) => result.ok)).toEqual([true, true, false])
     expect(results[2]).toEqual({ ok: false, error: 'RATE_LIMITED' })
+  })
+
+  it('gives each client behind the proxy its own room budget', async () => {
+    const server = await startServer({ createRoomsPerMinute: 1 })
+    const create = async (forwardedFor: string) => {
+      const client = await server.connectClient({ 'x-forwarded-for': forwardedFor })
+      return (await client.emitWithAck('room:create', { name: 'Ana', deck: 'fibonacci' })).ok
+    }
+
+    expect(await create('203.0.113.1')).toBe(true)
+    expect(await create('203.0.113.2')).toBe(true)
+    expect(await create('198.51.100.9, 203.0.113.1')).toBe(false)
   })
 
   it('throttles a socket that floods events', async () => {

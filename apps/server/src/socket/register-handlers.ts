@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from 'node:crypto'
 import {
   addRetroActionItem,
   addRetroCard,
@@ -111,6 +110,8 @@ import {
   updateRetroDraftPayloadSchema,
   voteRetroCardPayloadSchema,
 } from '@sprintkit/shared'
+import { isAccessCodeValid } from '../access-code.ts'
+import { clientAddressFrom } from '../client-address.ts'
 import { broadcastRoomState } from './broadcast.ts'
 import type { PokerSocket, SocketDependencies } from './types.ts'
 
@@ -122,15 +123,8 @@ const DEFAULT_RETRO_COLUMNS: { title: string; tone: RetroColumnTone }[] = [
   { title: 'Could improve', tone: 'negative' },
 ]
 
-// Hashing first gives both sides the same length, which timingSafeEqual requires.
-function isAccessCodeValid(expected: string, received: string | undefined): boolean {
-  if (received === undefined) return false
-  const digest = (value: string) => createHash('sha256').update(value).digest()
-  return timingSafeEqual(digest(expected), digest(received))
-}
-
-function clientAddressOf(socket: PokerSocket): string {
-  return socket.handshake.address
+function clientAddressOf({ handshake }: PokerSocket): string {
+  return clientAddressFrom(handshake.address, handshake.headers['x-forwarded-for'])
 }
 
 export function registerSocketHandlers(dependencies: SocketDependencies): void {
@@ -198,11 +192,12 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     const parsed = createRoomPayloadSchema.safeParse(payload)
     if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
 
+    // Before the access code, so that guessing it spends the same budget as creating rooms.
+    if (!limits.createRoomLimiter.allow(clientAddressOf(socket)))
+      return fail(ERROR_CODE.rateLimited)
     if (limits.accessCode && !isAccessCodeValid(limits.accessCode, parsed.data.accessCode)) {
       return fail(ERROR_CODE.unauthorized)
     }
-    if (!limits.createRoomLimiter.allow(clientAddressOf(socket)))
-      return fail(ERROR_CODE.rateLimited)
     // Counted after the rate check on purpose: a flood must not be able to read the room total from the error.
     if ((await store.list()).length >= limits.maxRooms) return fail(ERROR_CODE.rateLimited)
 
