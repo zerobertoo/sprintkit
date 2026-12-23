@@ -26,6 +26,12 @@ export function voteTickDue(
   )
 }
 
+export const SIGNAL_SOUND_CUE: Record<SignalKind, SoundCue> = {
+  hand: SOUND_CUE.handSignal,
+  context: SOUND_CUE.contextSignal,
+  time: SOUND_CUE.timeSignal,
+}
+
 interface SignalHolder {
   id: string
   signal: SignalKind | null
@@ -39,7 +45,7 @@ export function signalsByParticipant(
 
 interface SignalStep {
   baseline: ReadonlyMap<string, SignalKind | null> | null
-  ring: boolean
+  raised: SignalKind[]
 }
 
 /** Offline keeps the last view on screen, so it is no baseline: the first state after a reconnect only sets one. */
@@ -49,28 +55,30 @@ export function signalStep(
   participants: readonly SignalHolder[],
   viewerId: string,
 ): SignalStep {
-  if (!online) return { baseline: null, ring: false }
+  if (!online) return { baseline: null, raised: [] }
   return {
     baseline: signalsByParticipant(participants),
-    ring: signalCueDue(previous, participants, viewerId),
+    raised: raisedSignals(previous, participants, viewerId),
   }
 }
 
 /**
- * True when someone other than the viewer went from nothing, or from another signal, to a signal.
+ * The signals that someone other than the viewer just went to, from nothing or from another one, each kind once.
  * `previous` is null on the first list the screen sees, and a participant missing from it just arrived,
  * so a signal raised before joining stays silent.
  */
-export function signalCueDue(
+export function raisedSignals(
   previous: ReadonlyMap<string, SignalKind | null> | null,
   participants: readonly SignalHolder[],
   viewerId: string,
-): boolean {
-  if (previous === null) return false
-  return participants.some(
-    ({ id, signal }) =>
-      id !== viewerId && signal !== null && previous.has(id) && previous.get(id) !== signal,
+): SignalKind[] {
+  if (previous === null) return []
+  const raised = participants.flatMap(({ id, signal }) =>
+    id !== viewerId && signal !== null && previous.has(id) && previous.get(id) !== signal
+      ? [signal]
+      : [],
   )
+  return [...new Set(raised)]
 }
 
 /** `wasRevealed` is null on the first render, so joining a revealed room stays silent. */

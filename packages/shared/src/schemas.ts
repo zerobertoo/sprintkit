@@ -152,7 +152,6 @@ const throwAimSchema = z.discriminatedUnion('type', [
 export const sendThrowPayloadSchema = z.object({
   kind: z.enum(THROW_KINDS),
   aim: throwAimSchema,
-  named: z.boolean().default(false),
 })
 export const setThrowsEnabledPayloadSchema = z.object({ enabled: z.boolean() })
 

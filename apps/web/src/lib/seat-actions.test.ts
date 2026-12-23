@@ -50,8 +50,7 @@ describe('seatActionsOf', () => {
 })
 
 describe('seatAimOf', () => {
-  const holding = (kind: 'confetti' | 'tomato') =>
-    ({ phase: AIMING_PHASE.aiming, kind, named: false }) as const
+  const holding = (kind: 'confetti' | 'tomato') => ({ phase: AIMING_PHASE.aiming, kind }) as const
   const other = { id: 'other', name: 'Bia' } as ParticipantView
   const aimOf = (aiming: Parameters<typeof seatAimOf>[0]['aiming'], target = other) =>
     seatAimOf({ aiming, viewerId: 'me', copy: en.throws, onThrow: () => {} }, target)

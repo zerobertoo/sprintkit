@@ -81,7 +81,6 @@ export function ReactionPopover({
 }: ReactionPopoverProps) {
   const copy = useCopy()
   const aiming = useAimingStore((state) => state.aiming)
-  const namedPreference = useAimingStore((state) => state.namedPreference)
   const dispatch = useAimingStore((state) => state.dispatch)
   const { muted: throwsMuted, toggleMuted: toggleThrowsMuted } = useThrowPlayback()
   const [open, setOpen] = useState(false)
@@ -272,12 +271,6 @@ export function ReactionPopover({
             {!throwsEnabled && (
               <p className="mt-1 text-xs text-muted-foreground">{copy.throws.switchedOffReason}</p>
             )}
-            <SwitchRow
-              label={copy.throws.showName}
-              checked={namedPreference}
-              onToggle={() => dispatch({ type: 'toggleNamed' })}
-              className="mt-1"
-            />
             {throwsEnabled && (
               <SwitchRow
                 label={copy.throws.showIncoming}

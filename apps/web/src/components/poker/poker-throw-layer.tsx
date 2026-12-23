@@ -11,7 +11,7 @@ import { usePokerThrows } from '../../hooks/use-poker-throws.ts'
 import { useThrowPlayback } from '../../hooks/use-throw-playback.ts'
 import type { PixelPoint } from '../../lib/throws/flight.ts'
 import { THROW_PLAYBACK } from '../../lib/throws/motion-preference.ts'
-import { describeThrowAnnouncement, THROW_ANNOUNCEMENT } from '../../lib/throws/poker-throws.ts'
+import { landsOnViewer } from '../../lib/throws/poker-throws.ts'
 import { type LandingLookup, resolveLanding } from '../../lib/throws/resolve-landing.ts'
 import { ThrowLayer } from '../throws/throw-layer.tsx'
 
@@ -69,7 +69,7 @@ function toFlight(thrown: ThrowThrownEvent): Flight {
     event: {
       id: thrown.id,
       kind: thrown.kind,
-      authorName: thrown.authorName,
+      authorName: null,
       from: { x: from.x / width, y: from.y / height },
       to: { x: to.x / width, y: to.y / height },
     },
@@ -89,7 +89,7 @@ export function PokerThrowLayer({ viewerId }: { viewerId: string }) {
     for (const thrown of live) {
       if (announced.current.has(thrown.id)) continue
       announced.current.add(thrown.id)
-      if (describeThrowAnnouncement(thrown, viewerId).kind === THROW_ANNOUNCEMENT.toYou) {
+      if (landsOnViewer(thrown, viewerId)) {
         setToYou(copy.throws.toYou(copy.throws.names[thrown.kind]))
       }
     }

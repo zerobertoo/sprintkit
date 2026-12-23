@@ -27,22 +27,17 @@ describe('throw kinds', () => {
 })
 
 describe('sendThrowPayloadSchema', () => {
-  it('accepts a throw at the table, not named by default', () => {
+  it('accepts a throw at the table', () => {
     const parsed = sendThrowPayloadSchema.parse({ kind: 'tomato', aim: { type: THROW_AIM.table } })
-    expect(parsed).toEqual({ kind: 'tomato', aim: { type: 'table' }, named: false })
+    expect(parsed).toEqual({ kind: 'tomato', aim: { type: 'table' } })
   })
 
   it('accepts a throw at a seat', () => {
     const parsed = sendThrowPayloadSchema.parse({
       kind: 'confetti',
       aim: { type: THROW_AIM.seat, participantId: 'p-2' },
-      named: true,
     })
-    expect(parsed).toEqual({
-      kind: 'confetti',
-      aim: { type: 'seat', participantId: 'p-2' },
-      named: true,
-    })
+    expect(parsed).toEqual({ kind: 'confetti', aim: { type: 'seat', participantId: 'p-2' } })
   })
 
   it.each([
@@ -65,8 +60,9 @@ describe('sendThrowPayloadSchema', () => {
       from: { x: 0.5, y: 1 },
       to: { x: 0.2, y: 0.2 },
       senderId: 'p-1',
+      named: true,
     })
-    expect(parsed).toEqual({ kind: 'paper-plane', aim: { type: 'table' }, named: false })
+    expect(parsed).toEqual({ kind: 'paper-plane', aim: { type: 'table' } })
   })
 })
 

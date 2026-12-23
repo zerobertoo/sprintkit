@@ -57,8 +57,8 @@ class Client {
     return result
   }
 
-  throwItem(kind: string, aim: ThrowAim, named = false): Promise<Ack> {
-    return this.socket.emitWithAck('throw:send', { kind, aim, named } as never)
+  throwItem(kind: string, aim: ThrowAim, extra: object = {}): Promise<Ack> {
+    return this.socket.emitWithAck('throw:send', { kind, aim, ...extra } as never)
   }
 
   setThrowsEnabled(enabled: boolean): Promise<Ack> {
@@ -134,8 +134,8 @@ describe('throws at the table', () => {
       await vi.waitFor(() => expect(client.throws).toHaveLength(1))
     }
 
-    expect(cris.throws[0]).toMatchObject({ kind: 'tomato', aim: TABLE, authorName: null })
-    expect(Object.keys(cris.throws[0] ?? {}).sort()).toEqual(['aim', 'authorName', 'id', 'kind'])
+    expect(cris.throws[0]).toMatchObject({ kind: 'tomato', aim: TABLE })
+    expect(Object.keys(cris.throws[0] ?? {}).sort()).toEqual(['aim', 'id', 'kind'])
   })
 
   it('never carries the thrower in the bytes an observer receives', async () => {
@@ -149,12 +149,12 @@ describe('throws at the table', () => {
     expect(raw).not.toContain('Bia')
   })
 
-  it('names the thrower only when they chose to', async () => {
+  it('stays anonymous even when a client asks to be named', async () => {
     const { bia, cris } = await threePeople()
-    await bia.throwItem('confetti', TABLE, true)
+    await bia.throwItem('confetti', TABLE, { named: true })
     await vi.waitFor(() => expect(cris.throws).toHaveLength(1))
-    expect(cris.throws[0]?.authorName).toBe('Bia')
-    expect(cris.rawThrows[0]).not.toContain(bia.id)
+    expect(cris.throws[0]).not.toHaveProperty('authorName')
+    expect(cris.rawThrows[0]).not.toContain('Bia')
   })
 
   it('is never part of the room state and a late joiner never sees it', async () => {
@@ -179,7 +179,7 @@ describe('throws at a seat', () => {
     expect((await bia.throwItem('confetti', seat(ana))).ok).toBe(true)
     await vi.waitFor(() => expect(cris.throws).toHaveLength(1))
 
-    expect(cris.throws[0]).toMatchObject({ kind: 'confetti', aim: seat(ana), authorName: null })
+    expect(cris.throws[0]).toMatchObject({ kind: 'confetti', aim: seat(ana) })
     expect(cris.rawThrows[0]).not.toContain(bia.id)
     expect(cris.rawThrows[0]).not.toContain(bia.session?.token ?? 'no-token')
   })

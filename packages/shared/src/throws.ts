@@ -31,11 +31,10 @@ export const MAX_THROWS_PER_ROOM_PER_MINUTE = MAX_RETRO_THROWS_PER_ROOM_PER_MINU
 // Keeps one person from being pelted by the whole room.
 export const MAX_SEAT_THROWS_PER_TARGET_PER_MINUTE = 6
 
-// Carries no participant id, socket id or origin of the sender: an anonymous throw is not traceable.
+// Carries no name, participant id, socket id or origin of the sender: a throw is not traceable.
 // The receiving client decides where the item comes from.
 export interface ThrowThrownEvent {
   id: string
   kind: ThrowKind
   aim: ThrowAim
-  authorName: string | null
 }

@@ -22,7 +22,7 @@ export function useAimThrow(): (target: AimTarget) => Promise<void> {
     async (target) => {
       const { aiming, dispatch, setNotice } = useAimingStore.getState()
       if (!isAiming(aiming)) return
-      const error = await sendPokerThrow({ kind: aiming.kind, aim: target, named: aiming.named })
+      const error = await sendPokerThrow({ kind: aiming.kind, aim: target })
       if (!error) {
         dispatch({ type: 'thrown' })
         returnFocusToThrowTrigger()

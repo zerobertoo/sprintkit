@@ -160,22 +160,12 @@ describe('setThrowsEnabled', () => {
 })
 
 describe('resolveThrow', () => {
-  const tableThrow = { kind: 'tomato', aim: { type: 'table' }, named: false } as const
+  const tableThrow = { kind: 'tomato', aim: { type: 'table' } } as const
   const seatThrow = (kind: ThrowKind, participantId: string) =>
-    ({ kind, aim: { type: 'seat', participantId }, named: false }) as const
+    ({ kind, aim: { type: 'seat', participantId } }) as const
 
-  it('lets a participant throw anything at the table, anonymously by default', () => {
-    expect(resolveThrow(buildTable(), 'p2', tableThrow)).toEqual({
-      ok: true,
-      value: { authorName: null },
-    })
-  })
-
-  it('names the thrower only when they chose to', () => {
-    const named = resolveThrow(buildTable(), 'p2', { ...tableThrow, named: true })
-    expect(named).toEqual({ ok: true, value: { authorName: expect.any(String) } })
-    if (!named.ok) throw new Error('expected ok')
-    expect(named.value.authorName).toBe(buildTable().participants.p2?.name)
+  it('lets a participant throw anything at the table', () => {
+    expect(resolveThrow(buildTable(), 'p2', tableThrow)).toEqual({ ok: true, value: null })
   })
 
   it('lets a participant throw the friendly items at another seat', () => {

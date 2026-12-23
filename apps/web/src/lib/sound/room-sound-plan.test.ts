@@ -4,8 +4,8 @@ import { easterEggDelayMs, UNANIMOUS_CARD_LANDING_MS } from '../easter-egg-timin
 import {
   easterEggSoundPlan,
   newVoterIds,
+  raisedSignals,
   revealCueDue,
-  signalCueDue,
   signalStep,
   signalsByParticipant,
   voteTickDue,
@@ -59,64 +59,70 @@ describe('voteTickDue', () => {
   })
 })
 
-describe('signalCueDue', () => {
+describe('raisedSignals', () => {
   const VIEWER = 'me'
   const raised = (entries: Record<string, SignalKind | null>) =>
     Object.entries(entries).map(([id, signal]) => ({ id, signal }))
   const snapshot = (entries: Record<string, SignalKind | null>) =>
     signalsByParticipant(raised(entries))
 
-  it('rings when someone else raises a signal', () => {
+  it('reports a signal someone else raises', () => {
     const before = snapshot({ me: null, ana: null })
-    expect(signalCueDue(before, raised({ me: null, ana: 'hand' }), VIEWER)).toBe(true)
+    expect(raisedSignals(before, raised({ me: null, ana: 'hand' }), VIEWER)).toEqual(['hand'])
   })
 
-  it.each(SIGNAL_KINDS)('rings for the %s signal', (kind) => {
+  it.each(SIGNAL_KINDS)('reports the %s signal', (kind) => {
     const before = snapshot({ ana: null })
-    expect(signalCueDue(before, raised({ ana: kind }), VIEWER)).toBe(true)
+    expect(raisedSignals(before, raised({ ana: kind }), VIEWER)).toEqual([kind])
   })
 
-  it('rings when someone switches to another signal', () => {
+  it('reports each kind once when several people raise at the same time', () => {
+    const before = snapshot({ ana: null, bob: null, cris: null })
+    const after = raised({ ana: 'time', bob: 'hand', cris: 'time' })
+    expect(raisedSignals(before, after, VIEWER)).toEqual(['time', 'hand'])
+  })
+
+  it('reports the new signal when someone switches', () => {
     const before = snapshot({ ana: 'hand' })
-    expect(signalCueDue(before, raised({ ana: 'time' }), VIEWER)).toBe(true)
+    expect(raisedSignals(before, raised({ ana: 'time' }), VIEWER)).toEqual(['time'])
   })
 
-  it('stays silent for the first state after a reconnect, then rings for later raises', () => {
+  it('stays silent for the first state after a reconnect, then reports later raises', () => {
     const online = signalStep(null, true, raised({ ana: null }), VIEWER)
     const dropped = signalStep(online.baseline, false, raised({ ana: null }), VIEWER)
-    expect(dropped).toEqual({ baseline: null, ring: false })
+    expect(dropped).toEqual({ baseline: null, raised: [] })
     const reconnected = signalStep(dropped.baseline, true, raised({ ana: 'hand' }), VIEWER)
-    expect(reconnected.ring).toBe(false)
+    expect(reconnected.raised).toEqual([])
     const later = signalStep(
       reconnected.baseline,
       true,
       raised({ ana: 'hand', bob: 'time' }),
       VIEWER,
     )
-    expect(later.ring).toBe(false)
+    expect(later.raised).toEqual([])
     expect(
-      signalStep(later.baseline, true, raised({ ana: 'hand', bob: 'context' }), VIEWER).ring,
-    ).toBe(true)
+      signalStep(later.baseline, true, raised({ ana: 'hand', bob: 'context' }), VIEWER).raised,
+    ).toEqual(['context'])
   })
 
   it("stays silent for the viewer's own signal", () => {
     const before = snapshot({ me: null })
-    expect(signalCueDue(before, raised({ me: 'hand' }), VIEWER)).toBe(false)
+    expect(raisedSignals(before, raised({ me: 'hand' }), VIEWER)).toEqual([])
   })
 
   it('stays silent when a signal is lowered or nothing changes', () => {
     const before = snapshot({ ana: 'hand', bob: null })
-    expect(signalCueDue(before, raised({ ana: null, bob: null }), VIEWER)).toBe(false)
-    expect(signalCueDue(before, raised({ ana: 'hand', bob: null }), VIEWER)).toBe(false)
+    expect(raisedSignals(before, raised({ ana: null, bob: null }), VIEWER)).toEqual([])
+    expect(raisedSignals(before, raised({ ana: 'hand', bob: null }), VIEWER)).toEqual([])
   })
 
   it('stays silent on the first list the screen sees', () => {
-    expect(signalCueDue(null, raised({ ana: 'hand' }), VIEWER)).toBe(false)
+    expect(raisedSignals(null, raised({ ana: 'hand' }), VIEWER)).toEqual([])
   })
 
   it('stays silent for someone who arrives already holding a signal', () => {
     const before = snapshot({ me: null })
-    expect(signalCueDue(before, raised({ me: null, ana: 'hand' }), VIEWER)).toBe(false)
+    expect(raisedSignals(before, raised({ me: null, ana: 'hand' }), VIEWER)).toEqual([])
   })
 })
 

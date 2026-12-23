@@ -100,13 +100,13 @@ describe('createSoundEngine', () => {
     const audio = fakeAudio()
     const engine = createSoundEngine(audio.AudioContextClass, () => clock)
     engine.unlock()
-    engine.play(SOUND_CUE.signalRaised)
+    engine.play(SOUND_CUE.handSignal)
     clock += 50
-    engine.play(SOUND_CUE.signalRaised)
-    expect(audio.oscillators).toHaveLength(SOUND_CUE_DEFINITIONS.signalRaised.notes.length)
+    engine.play(SOUND_CUE.handSignal)
+    expect(audio.oscillators).toHaveLength(SOUND_CUE_DEFINITIONS.handSignal.notes.length)
     clock += 400
-    engine.play(SOUND_CUE.signalRaised)
-    expect(audio.oscillators).toHaveLength(SOUND_CUE_DEFINITIONS.signalRaised.notes.length * 2)
+    engine.play(SOUND_CUE.handSignal)
+    expect(audio.oscillators).toHaveLength(SOUND_CUE_DEFINITIONS.handSignal.notes.length * 2)
   })
 
   it('resumes a suspended context on unlock', () => {

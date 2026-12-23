@@ -66,12 +66,12 @@ export function setThrowsEnabled<Kind extends Room>(
   return { ok: true, value: { ...room, throwsEnabled: enabled } }
 }
 
-// A throw is never stored: this only decides whether it may go out and under which name.
+// A throw is never stored: this only decides whether it may go out.
 export function resolveThrow(
   room: Room,
   participantId: string,
-  request: { kind: ThrowKind; aim: ThrowAim; named: boolean },
-): RuleResult<{ authorName: string | null }> {
+  request: { kind: ThrowKind; aim: ThrowAim },
+): RuleResult<null> {
   if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
   const thrower = room.participants[participantId]
   if (!thrower || !room.throwsEnabled) return { ok: false, error: ERROR_CODE.forbidden }
@@ -87,5 +87,5 @@ export function resolveThrow(
     }
     if (!isSeatThrowKind(kind)) return { ok: false, error: ERROR_CODE.invalidPayload }
   }
-  return { ok: true, value: { authorName: request.named ? thrower.name : null } }
+  return { ok: true, value: null }
 }
