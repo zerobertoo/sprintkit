@@ -2,20 +2,23 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   AlwaysStencilFunc,
-  FramebufferTexture,
   MathUtils,
   type Mesh,
   type MeshBasicMaterial,
-  NotEqualStencilFunc,
-  type Quaternion,
   ReplaceStencilOp,
-  ShaderMaterial,
   type Texture,
-  Vector2,
 } from 'three'
 import { useMotionLevel } from '../../../../hooks/use-motion-level.ts'
 import { useThemeStore } from '../../../../stores/theme-store.ts'
 import { cityTexture, orbTexture, skyTexture, type WindowSide } from './textures.ts'
+import {
+  createDissolveMaterial,
+  disposeRoomPicture,
+  fadeRoomPicture,
+  type RoomPicture,
+  showRoomPicture,
+  takeRoomPicture,
+} from './theme-dissolve.ts'
 import { GLASS, WINDOW_HEIGHT } from './window-geometry.ts'
 
 const TRANSITION_SECONDS = 2.4
@@ -38,32 +41,8 @@ function paintSky({ night, sun, moon }: Sheets, darkness: number) {
   moon.offset.y = (1 - MathUtils.smootherstep(darkness, 0.5, 1)) * SET_DROP
 }
 
-const DISSOLVE_VERTEX = `
-  varying vec2 at;
-  void main() {
-    at = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }
-`
-// the picture was taken from the screen, already tone mapped, so it goes back untouched
-const DISSOLVE_FRAGMENT = `
-  uniform sampler2D picture;
-  uniform float opacity;
-  varying vec2 at;
-  void main() {
-    gl_FragColor = vec4(texture2D(picture, at).rgb, opacity);
-  }
-`
-
-function setUniform(material: ShaderMaterial, name: string, value: unknown) {
-  const uniform = material.uniforms[name]
-  if (uniform) uniform.value = value
-}
-
 interface Dissolve {
-  picture: FramebufferTexture
-  facing: Quaternion
-  size: Vector2
+  picture: RoomPicture
   progress: number
 }
 
@@ -84,20 +63,7 @@ function ThemeTransition({ dark, paint }: { dark: boolean; paint: (darkness: num
   const dissolve = useRef<Dissolve | null>(null)
   const cover = useRef<Mesh>(null)
   // built by hand: declared as JSX, the uniforms would be copied and writing to them would do nothing
-  const [material] = useState(
-    () =>
-      new ShaderMaterial({
-        uniforms: { picture: { value: null }, opacity: { value: 0 } },
-        vertexShader: DISSOLVE_VERTEX,
-        fragmentShader: DISSOLVE_FRAGMENT,
-        transparent: true,
-        depthTest: false,
-        depthWrite: false,
-        stencilWrite: true,
-        stencilRef: SKY_STENCIL,
-        stencilFunc: NotEqualStencilFunc,
-      }),
-  )
+  const [material] = useState(() => createDissolveMaterial(SKY_STENCIL))
   useEffect(() => () => material.dispose(), [material])
 
   // The store tells before React redraws, which is the last moment the old room is still there.
@@ -105,28 +71,30 @@ function ThemeTransition({ dark, paint }: { dark: boolean; paint: (darkness: num
     if (calm) return
     return useThemeStore.subscribe((state, before) => {
       if (state.dark === before.dark) return
-      tick.current = performance.now()
       const { gl, scene, camera } = get()
-      const size = gl.getDrawingBufferSize(new Vector2())
-      const picture = new FramebufferTexture(size.x, size.y)
-      gl.render(scene, camera)
-      gl.copyFramebufferToTexture(picture)
-      dissolve.current?.picture.dispose()
-      dissolve.current = { picture, size, facing: camera.quaternion.clone(), progress: 0 }
-      setUniform(material, 'picture', picture)
-      setUniform(material, 'opacity', 1)
+      const picture = takeRoomPicture(gl, scene, camera)
+      if (dissolve.current) disposeRoomPicture(dissolve.current.picture)
+      dissolve.current = { picture, progress: 0 }
+      showRoomPicture(material, picture)
       if (cover.current) cover.current.visible = true
+      // read after the pictures, so that taking them does not eat into the day
+      tick.current = performance.now()
     })
   }, [calm, get, material])
 
-  useEffect(() => () => dissolve.current?.picture.dispose(), [])
+  useEffect(
+    () => () => {
+      if (dissolve.current) disposeRoomPicture(dissolve.current.picture)
+    },
+    [],
+  )
   useLayoutEffect(() => {
     if (calm) darkness.current = dark ? 1 : 0
     paint(darkness.current)
   })
   useEffect(() => invalidate(), [dark, invalidate])
 
-  useFrame(({ gl, camera }) => {
+  useFrame(() => {
     const goal = dark ? 1 : 0
     const current = dissolve.current
     if (darkness.current === goal && !current) return
@@ -137,13 +105,9 @@ function ThemeTransition({ dark, paint }: { dark: boolean; paint: (darkness: num
     paint(darkness.current)
     if (current) {
       current.progress += step
-      // the picture only lines up while the head and the window stay as they were
-      const stale =
-        current.facing.angleTo(camera.quaternion) > 0.002 ||
-        !gl.getDrawingBufferSize(new Vector2()).equals(current.size)
-      setUniform(material, 'opacity', 1 - MathUtils.smootherstep(current.progress, 0, 1))
-      if (stale || current.progress >= 1) {
-        current.picture.dispose()
+      fadeRoomPicture(material, current.progress)
+      if (current.progress >= 1) {
+        disposeRoomPicture(current.picture)
         dissolve.current = null
         if (cover.current) cover.current.visible = false
       }
