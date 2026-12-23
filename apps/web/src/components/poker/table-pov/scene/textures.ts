@@ -230,20 +230,137 @@ export function skyTexture(dark: boolean): CanvasTexture {
   })
 }
 
-export function digitalClockTexture(time: string): CanvasTexture {
+const DIAL_FONT = '700 72px "DM Sans", sans-serif'
+
+export function clockDialTexture(onRepainted: () => void): CanvasTexture {
+  return canvasTexture('clock-dial', 512, 512, (context) => {
+    const paint = () => {
+      const age = context.createRadialGradient(256, 256, 60, 256, 256, 256)
+      age.addColorStop(0, '#f4efe0')
+      age.addColorStop(1, '#ddd0ae')
+      context.fillStyle = age
+      context.fillRect(0, 0, 512, 512)
+      context.strokeStyle = '#2b2118'
+      for (let minute = 0; minute < 60; minute += 1) {
+        const quarter = minute % 15 === 0
+        const hour = minute % 5 === 0 && !quarter
+        context.save()
+        context.translate(256, 256)
+        context.rotate((minute / 60) * Math.PI * 2)
+        context.lineWidth = hour ? 11 : 4
+        context.beginPath()
+        context.moveTo(0, hour ? -208 : -228)
+        context.lineTo(0, -242)
+        context.stroke()
+        context.restore()
+      }
+      context.fillStyle = '#2b2118'
+      context.font = DIAL_FONT
+      context.textAlign = 'center'
+      context.textBaseline = 'middle'
+      context.fillText('12', 256, 72)
+      context.fillText('3', 444, 259)
+      context.fillText('6', 256, 446)
+      context.fillText('9', 68, 259)
+    }
+    paintWhenFontReady(document.fonts, DIAL_FONT, paint, () => {
+      const texture = cache.peek('clock-dial')
+      if (texture) texture.needsUpdate = true
+      onRepainted()
+    })
+  })
+}
+
+// the lit bars of each figure, in the usual a to g naming of a seven segment display
+const LIT_SEGMENTS = [
+  'abcdef',
+  'bc',
+  'abdeg',
+  'abcdg',
+  'bcfg',
+  'acdfg',
+  'acdefg',
+  'abc',
+  'abcdefg',
+  'abcdfg',
+]
+
+const SEGMENT_BARS = [
+  ['a', 37, 6, 'across'],
+  ['b', 68, 33, 'down'],
+  ['c', 68, 87, 'down'],
+  ['d', 37, 114, 'across'],
+  ['e', 6, 87, 'down'],
+  ['f', 6, 33, 'down'],
+  ['g', 37, 60, 'across'],
+] as const
+
+function paintFigure(context: CanvasRenderingContext2D, figure: number, x: number, y: number) {
+  for (const [segment, centerX, centerY, direction] of SEGMENT_BARS) {
+    const lit = LIT_SEGMENTS[figure]?.includes(segment)
+    context.save()
+    context.translate(x + centerX, y + centerY)
+    if (direction === 'down') context.rotate(Math.PI / 2)
+    context.fillStyle = lit ? '#8df2b4' : 'rgba(141,242,180,0.09)'
+    context.shadowColor = '#3ddc84'
+    context.shadowBlur = lit ? 14 : 0
+    context.beginPath()
+    context.moveTo(-28, 0)
+    context.lineTo(-21, -7)
+    context.lineTo(21, -7)
+    context.lineTo(28, 0)
+    context.lineTo(21, 7)
+    context.lineTo(-21, 7)
+    context.closePath()
+    context.fill()
+    context.restore()
+  }
+}
+
+export function digitalClockTexture(time: string, date: string): CanvasTexture {
   // one texture repainted on each new minute: a key per time would pile up in the cache
   const texture = canvasTexture('digital-clock', 512, 216, () => {})
   const context = (texture.image as HTMLCanvasElement).getContext('2d')
-  if (context && texture.userData.time !== time) {
-    context.fillStyle = '#101814'
+  const shown = `${date} ${time}`
+  if (context && texture.userData.shown !== shown) {
+    context.fillStyle = '#0c1410'
     context.fillRect(0, 0, 512, 216)
-    context.fillStyle = '#8df2b4'
-    context.font = 'bold 150px ui-monospace, Consolas, monospace'
+    context.fillStyle = '#6fbf8f'
+    context.font = '600 34px "DM Sans", sans-serif'
     context.textAlign = 'center'
     context.textBaseline = 'middle'
-    context.fillText(time, 256, 116)
-    texture.userData.time = time
+    context.fillText(date, 256, 40)
+    const [hours = '', minutes = ''] = time.split(':')
+    const places = [60, 152, 286, 378]
+    for (const [place, figure] of [...hours, ...minutes].entries()) {
+      paintFigure(context, Number(figure), places[place] ?? 0, 76)
+    }
+    context.fillStyle = '#8df2b4'
+    context.fillRect(249, 108, 14, 14)
+    context.fillRect(249, 150, 14, 14)
+    texture.userData.shown = shown
     texture.needsUpdate = true
   }
   return texture
+}
+
+/** The inside of the lamp shade, brightest up by the bulb. */
+export function lampShadeTexture(): CanvasTexture {
+  return canvasTexture('lamp-shade', 4, 128, (context) => {
+    const gradient = context.createLinearGradient(0, 0, 0, 128)
+    gradient.addColorStop(0, '#fbe3a6')
+    gradient.addColorStop(1, '#a8772c')
+    context.fillStyle = gradient
+    context.fillRect(0, 0, 4, 128)
+  })
+}
+
+export function lampGlowTexture(): CanvasTexture {
+  return canvasTexture('lamp-glow', 128, 128, (context) => {
+    const gradient = context.createRadialGradient(64, 64, 6, 64, 64, 64)
+    gradient.addColorStop(0, 'rgba(255,214,130,0.55)')
+    gradient.addColorStop(1, 'rgba(255,214,130,0)')
+    context.fillStyle = gradient
+    context.fillRect(0, 0, 128, 128)
+  })
 }

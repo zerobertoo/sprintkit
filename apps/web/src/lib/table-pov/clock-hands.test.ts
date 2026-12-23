@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { clockHandAngles, digitalTimeOf, millisecondsToNextMinute } from './clock-hands.ts'
+import {
+  clockHandAngles,
+  digitalDateOf,
+  digitalTimeOf,
+  millisecondsToNextMinute,
+} from './clock-hands.ts'
 
 const at = (hours: number, minutes: number, seconds = 0) =>
   new Date(2026, 0, 1, hours, minutes, seconds)
@@ -28,5 +33,12 @@ describe('digitalTimeOf', () => {
   it('pads both halves on a 24 hour clock', () => {
     expect(digitalTimeOf(at(9, 5))).toBe('09:05')
     expect(digitalTimeOf(at(23, 40))).toBe('23:40')
+  })
+})
+
+describe('digitalDateOf', () => {
+  it('writes weekday, day and month in the language of the page', () => {
+    expect(digitalDateOf(at(9, 0), 'en')).toBe('THU 01 JAN')
+    expect(digitalDateOf(at(9, 0), 'pt-BR')).toBe('QUI 01 JAN')
   })
 })
