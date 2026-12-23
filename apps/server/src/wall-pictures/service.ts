@@ -1,13 +1,21 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { WALL_PICTURE_SLOTS, type WallPictureSlot } from '@sprintkit/shared'
+import {
+  ERROR_CODE,
+  WALL_PICTURE_REFRESH_COOLDOWN_MS,
+  WALL_PICTURE_SLOTS,
+  type WallPictureSlot,
+} from '@sprintkit/shared'
 import { type Credit, parseStoredCredit } from './credit.ts'
 import {
   type Artwork,
+  CALENDAR_ROTATION,
+  editionAt,
   MAX_IMAGE_BYTES,
+  nextChangeAfter,
   parseArtworks,
   pickArtwork,
-  weekIndexOf,
+  type Rotation,
 } from './selection.ts'
 
 const CATALOG_URL =
@@ -27,6 +35,35 @@ export interface WallPicture extends Picture {
   stale: boolean
 }
 
+export interface RotationStatus {
+  edition: number
+  nextChangeAt: number
+  refreshAvailableAt: number
+}
+
+export type RefreshOutcome =
+  | { ok: true; edition: number }
+  | { ok: false; error: typeof ERROR_CODE.rateLimited | typeof ERROR_CODE.unavailable }
+
+export interface WallPictures {
+  get(slot: WallPictureSlot): Promise<WallPicture | undefined>
+  status(): Promise<RotationStatus>
+  /** Downloads a new set ahead of time and starts a new week with it. */
+  refresh(): Promise<RefreshOutcome>
+}
+
+function parseRotation(text: string): Rotation {
+  try {
+    const { edition, startedAt, refreshedAt } = Object(JSON.parse(text))
+    if ([edition, startedAt, refreshedAt].every(Number.isSafeInteger)) {
+      return { edition, startedAt, refreshedAt }
+    }
+  } catch {
+    // Missing or damaged: the calendar weeks still work.
+  }
+  return CALENDAR_ROTATION
+}
+
 interface SavedPicture extends Picture {
   week: number
 }
@@ -40,13 +77,31 @@ export function createWallPictures(options: {
   fetch: typeof fetch
   now: () => number
   onError?: (error: unknown) => void
-}): { get(slot: WallPictureSlot): Promise<WallPicture | undefined> } {
+}): WallPictures {
   const { directory, now, onError } = options
   const memory = new Map<WallPictureSlot, SavedPicture>()
   const failedAt = new Map<WallPictureSlot, number>()
   const pending = new Map<string, Promise<WallPicture | undefined>>()
 
   let catalog: { week: number; artworks: Promise<Artwork[]> } | undefined
+  let rotation: Promise<Rotation> | undefined
+  let refreshing = false
+  let refreshFailedAt: number | undefined
+
+  function currentRotation(): Promise<Rotation> {
+    rotation ??= directory
+      ? readFile(join(directory, 'rotation.json'), 'utf8').then(
+          parseRotation,
+          () => CALENDAR_ROTATION,
+        )
+      : Promise.resolve(CALENDAR_ROTATION)
+    return rotation
+  }
+
+  // a slow download of an older set must not take the place of a newer one
+  function remember(slot: WallPictureSlot, week: number, picture: Picture): void {
+    if ((memory.get(slot)?.week ?? week) <= week) memory.set(slot, { week, ...picture })
+  }
 
   async function request(url: string, timeoutMs: number): Promise<Response> {
     const response = await options.fetch(url, {
@@ -143,7 +198,7 @@ export function createWallPictures(options: {
   async function load(slot: WallPictureSlot, week: number): Promise<WallPicture | undefined> {
     const saved = await readSaved(slot, week)
     if (saved?.credit) {
-      memory.set(slot, { week, ...saved })
+      remember(slot, week, saved)
       return { ...saved, stale: false }
     }
     // A picture saved without a credit is asked again, and still served if the museum fails.
@@ -161,14 +216,72 @@ export function createWallPictures(options: {
       return fallback()
     }
     failedAt.delete(slot)
-    memory.set(slot, { week, ...picture })
+    remember(slot, week, picture)
     await save(slot, week, picture).catch((error: unknown) => onError?.(error))
     return { ...picture, stale: false }
   }
 
+  async function replaceAll(edition: number, startedAt: number): Promise<void> {
+    // a new listing, so that the museum's latest additions can show up
+    catalog = undefined
+    const pictures = await Promise.all(
+      WALL_PICTURE_SLOTS.map(async (slot) => ({ slot, picture: await download(slot, edition) })),
+    )
+    const next = { edition, startedAt, refreshedAt: startedAt }
+    rotation = Promise.resolve(next)
+    failedAt.clear()
+    for (const { slot, picture } of pictures) memory.set(slot, { week: edition, ...picture })
+    if (!directory) return
+    try {
+      for (const { slot, picture } of pictures) await save(slot, edition, picture)
+      await writeAtomically(join(directory, 'rotation.json'), JSON.stringify(next))
+      const older = (await savedFiles()).filter((file) => file.week < edition)
+      const names = older.flatMap((file) => [file.name, `${file.week}-${file.slot}.json`])
+      await Promise.all(names.map((name) => rm(join(directory, name), { force: true })))
+    } catch (error) {
+      // The new set is up from memory; only a restart would bring the old one back.
+      onError?.(error)
+    }
+  }
+
   return {
+    async status() {
+      const current = await currentRotation()
+      const { refreshedAt } = current
+      return {
+        edition: editionAt(current, now()),
+        nextChangeAt: nextChangeAfter(current, now()),
+        refreshAvailableAt:
+          refreshedAt === null ? 0 : refreshedAt + WALL_PICTURE_REFRESH_COOLDOWN_MS,
+      }
+    },
+
+    async refresh() {
+      const current = await currentRotation()
+      const at = now()
+      const cooling =
+        current.refreshedAt !== null && at - current.refreshedAt < WALL_PICTURE_REFRESH_COOLDOWN_MS
+      if (refreshing || cooling) return { ok: false, error: ERROR_CODE.rateLimited }
+      // A museum that just failed is left alone for a while, as for the weekly download.
+      if (refreshFailedAt !== undefined && at - refreshFailedAt < RETRY_DELAY_MS) {
+        return { ok: false, error: ERROR_CODE.unavailable }
+      }
+      refreshing = true
+      const edition = editionAt(current, at) + 1
+      try {
+        await replaceAll(edition, at)
+        return { ok: true, edition }
+      } catch (error) {
+        refreshFailedAt = at
+        onError?.(error)
+        return { ok: false, error: ERROR_CODE.unavailable }
+      } finally {
+        refreshing = false
+      }
+    },
+
     async get(slot) {
-      const week = weekIndexOf(now())
+      const week = editionAt(await currentRotation(), now())
       const remembered = memory.get(slot)
       if (remembered?.week === week) {
         return { body: remembered.body, credit: remembered.credit, stale: false }

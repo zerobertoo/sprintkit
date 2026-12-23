@@ -16,6 +16,17 @@ export const en = {
     loading: 'Loading the artworks…',
     failed: 'The artworks could not be loaded right now.',
     newTab: '(opens in a new tab)',
+    nextChange: (date: string) => `Next change: ${date}.`,
+    refresh: 'Change the pictures now',
+    refreshWarning:
+      'The pictures change for every room on this server, and the week starts counting from today.',
+    confirm: 'Change',
+    cancel: 'Cancel',
+    refreshing: 'Fetching new pictures, this can take a few seconds…',
+    refreshed: 'New pictures are up. A new week started today.',
+    availableAgain: (time: string) => `The pictures can be changed again on ${time}.`,
+    tooSoon: 'The pictures were changed a moment ago. Try again later.',
+    refreshFailed: 'The museum did not answer. The current pictures stay.',
   },
   brandLabel: 'SprintKit home',
   home: {

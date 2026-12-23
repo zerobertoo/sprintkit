@@ -17,6 +17,17 @@ export const ptBR: Copy = {
     loading: 'Carregando as obras…',
     failed: 'Não foi possível carregar as obras agora.',
     newTab: '(abre em nova aba)',
+    nextChange: (date: string) => `Próxima troca: ${date}.`,
+    refresh: 'Trocar os quadros agora',
+    refreshWarning:
+      'Os quadros mudam para todas as salas deste servidor, e a semana passa a contar de hoje.',
+    confirm: 'Trocar',
+    cancel: 'Cancelar',
+    refreshing: 'Buscando quadros novos, pode levar alguns segundos…',
+    refreshed: 'Quadros novos no ar. Uma nova semana começou hoje.',
+    availableAgain: (time: string) => `Dá para trocar os quadros de novo em ${time}.`,
+    tooSoon: 'Os quadros foram trocados há pouco. Tente mais tarde.',
+    refreshFailed: 'O museu não respondeu. Os quadros atuais continuam.',
   },
   brandLabel: 'Página inicial do SprintKit',
   home: {

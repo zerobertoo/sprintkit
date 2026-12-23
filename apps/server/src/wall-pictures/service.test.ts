@@ -244,3 +244,81 @@ describe('createWallPictures', () => {
     expect(await createService().get('landscape')).toBeUndefined()
   })
 })
+
+// one artwork of each shape, twice, so that a new edition has something else to show
+const everyShape = {
+  data: [
+    '900x600',
+    '600x900',
+    '900x900',
+    '900x300',
+    '900x600',
+    '600x900',
+    '900x900',
+    '900x300',
+  ].map((size, id) => {
+    const [width, height] = size.split('x')
+    return {
+      id,
+      title: `Painting ${id}`,
+      technique: 'oil on canvas',
+      images: { web: { url: `${CDN}/${id}.jpg`, width, height, filesize: '1000' } },
+    }
+  }),
+}
+
+describe('refresh', () => {
+  const HOUR = 60 * 60 * 1000
+
+  beforeEach(() => {
+    fakeFetch.mockImplementation(async (input) => {
+      if (museumDown) return new Response('down', { status: 503 })
+      const url = String(input)
+      return url.startsWith(CDN) ? new Response(imageBytes(url)) : Response.json(everyShape)
+    })
+  })
+
+  it('puts up other pictures and counts the week from that moment', async () => {
+    const service = createService()
+    const before = await service.get('landscape')
+
+    expect(await service.refresh()).toMatchObject({ ok: true })
+
+    expect((await service.get('landscape'))?.body).not.toEqual(before?.body)
+    expect(await service.status()).toMatchObject({
+      nextChangeAt: START + 7 * DAY,
+      refreshAvailableAt: START + HOUR,
+    })
+    expect(readdirSync(directory).filter((name) => name.endsWith('.jpg'))).toHaveLength(4)
+  })
+
+  it('keeps the new week across a restart', async () => {
+    await createService().refresh()
+    currentTime += 6 * DAY
+    const restarted = createService()
+
+    expect((await restarted.status()).nextChangeAt).toBe(START + 7 * DAY)
+  })
+
+  it('can only be asked again after an hour', async () => {
+    const service = createService()
+    await service.refresh()
+    currentTime += HOUR - 1
+
+    expect(await service.refresh()).toEqual({ ok: false, error: 'RATE_LIMITED' })
+    currentTime += 1
+    expect(await service.refresh()).toMatchObject({ ok: true })
+  })
+
+  it('keeps the current pictures when the museum fails', async () => {
+    const service = createService()
+    const before = await service.get('landscape')
+    const status = await service.status()
+    museumDown = true
+
+    expect(await service.refresh()).toEqual({ ok: false, error: 'UNAVAILABLE' })
+
+    expect((await service.get('landscape'))?.body).toEqual(before?.body)
+    expect(await service.status()).toEqual(status)
+  })
+})

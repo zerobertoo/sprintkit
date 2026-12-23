@@ -130,7 +130,7 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
 
       <ViewerChip view={view} reactions={reactions} actions={actions} />
 
-      <ArtworksMenu />
+      <ArtworksMenu isFacilitator={isFacilitator} />
     </>
   )
 }

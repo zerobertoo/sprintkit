@@ -1,13 +1,14 @@
 import { useEffect, useMemo } from 'react'
 import { type BufferGeometry, CylinderGeometry } from 'three'
 import { wallFramesFor } from '../../../../lib/table-pov/wall-frames.ts'
+import { useWallPictureStore } from '../../../../stores/wall-picture-store.ts'
 import { airConditionerParts } from './air-conditioner-geometry.ts'
 import { bookcaseParts } from './bookcase-geometry.ts'
 import { doorParts } from './door-geometry.ts'
 import { box, limb, merged, type Point, painted, placed, stood } from './geometry-parts.ts'
 import { coffeeParts, sideboardParts, waterCoolerParts } from './kitchen-geometry.ts'
 import { sofaParts } from './sofa-geometry.ts'
-import { boardTexture, rugTexture, wallPictureTexture } from './textures.ts'
+import { boardTexture, reloadWallPictures, rugTexture, wallPictureTexture } from './textures.ts'
 import { WallClock } from './wall-clock.tsx'
 import { windowParts } from './window-geometry.ts'
 
@@ -138,6 +139,10 @@ export function Decor(props: DecorProps) {
     ])
   }, [rx, rz, wall, halfWidth, windowX, dark])
   useEffect(() => () => solid.dispose(), [solid])
+  const edition = useWallPictureStore((state) => state.edition)
+  useEffect(() => {
+    if (edition !== null) reloadWallPictures(edition)
+  }, [edition])
 
   return (
     <group>

@@ -22,8 +22,30 @@ export interface Artwork {
   credit?: Credit
 }
 
+/** Which set is up, and since when the weeks are counted. */
+export interface Rotation {
+  edition: number
+  startedAt: number
+  refreshedAt: number | null
+}
+
+// Until someone refreshes, weeks are the calendar ones and the edition counts them.
+export const CALENDAR_ROTATION: Rotation = {
+  edition: 0,
+  startedAt: -MONDAY_OFFSET_MS,
+  refreshedAt: null,
+}
+
+export function editionAt({ edition, startedAt }: Rotation, now: number): number {
+  return edition + Math.floor((now - startedAt) / WEEK_MS)
+}
+
+export function nextChangeAfter({ startedAt }: Rotation, now: number): number {
+  return startedAt + (Math.floor((now - startedAt) / WEEK_MS) + 1) * WEEK_MS
+}
+
 export function weekIndexOf(now: number): number {
-  return Math.floor((now + MONDAY_OFFSET_MS) / WEEK_MS)
+  return editionAt(CALENDAR_ROTATION, now)
 }
 
 export function slotOfRatio(ratio: number): WallPictureSlot {
