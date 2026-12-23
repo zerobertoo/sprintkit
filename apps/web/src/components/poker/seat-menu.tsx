@@ -123,7 +123,7 @@ export function SeatMenu({
         title={copy.seat.optionsFor(participantName)}
         aria-expanded={open}
         onClick={() => (open ? close() : setStep('options'))}
-        className="group relative size-11 cursor-pointer rounded-full"
+        className="group relative block cursor-pointer rounded-full"
       >
         {children}
         <span className="absolute -top-1.5 -left-1.5 grid size-6 place-items-center rounded-full border-2 border-background bg-foreground text-background opacity-0 group-hover:bg-primary group-hover:text-primary-foreground group-hover:opacity-100 group-focus-visible:opacity-100 group-aria-expanded:opacity-100">

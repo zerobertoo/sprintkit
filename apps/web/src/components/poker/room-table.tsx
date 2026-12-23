@@ -33,6 +33,7 @@ import {
   MIN_TABLE_SCALE,
   PHONE_TABLE_LAYOUT_MIN_WIDTH,
   phoneSeatsBySide,
+  ROOMY_TABLE_MAX_SEATS,
   requiredTableLayoutWidth,
   type SeatSide,
   seatsBySide,
@@ -48,6 +49,9 @@ import { PokerThrowLayer } from './poker-throw-layer.tsx'
 import { Seat } from './seat.tsx'
 import { TableAnnouncements } from './table-announcements.tsx'
 import { TableCenter } from './table-center.tsx'
+
+const ROOMY_GRID_MIN_WIDTH = 1000
+const ROOMY_GRID_MIN_HEIGHT = 800
 
 // Width in CSS pixels normalized to a 16px root, so it compares with the rem-based seat sizes,
 // and how far down the page the table starts.
@@ -207,6 +211,7 @@ export function RoomTable({
       side={side}
       compact={compact}
       dense={narrow && fitsAroundTable}
+      roomy={roomy}
       justArrived={arrivals.has(participant.id)}
       ambient={ambient}
       waiting={
@@ -251,25 +256,37 @@ export function RoomTable({
     : viewerFirst.length <= MAX_SEATS_AROUND_TABLE_ON_DESKTOP &&
       (layoutWidth === null ||
         requiredTableLayoutWidth(sides, compact) * MIN_TABLE_SCALE <= layoutWidth)
+  // Larger faces only where they do not push the results off the screen: not with four seats on each end,
+  // and on the felt grid only on a screen big enough to still show it whole.
+  const roomy =
+    !narrow &&
+    (fitsAroundTable
+      ? viewerFirst.length <= ROOMY_TABLE_MAX_SEATS
+      : layoutWidth !== null &&
+        layoutWidth >= ROOMY_GRID_MIN_WIDTH &&
+        viewportHeight >= ROOMY_GRID_MIN_HEIGHT)
   const withGroups = view.groups.length > 0
   // The phone's table grows on a tablet held upright, where there is width to spare.
   const phoneScale = layoutWidth !== null && layoutWidth >= 560 ? 1.3 : 1
-  const { scale: tableScale, topSpace } =
-    narrow || layoutWidth === null
-      ? { scale: narrow ? phoneScale : 1, topSpace: 0 }
-      : fitTableToScreen({
-          sides: sidesForFit,
-          layoutWidth,
-          availableHeight: tableAreaHeight({
-            viewportHeight,
-            tableTop,
-            withGroups,
-            cardCount: view.cards.length,
-            layoutWidth,
-          }),
-          compact,
+  const {
+    scale: tableScale,
+    topSpace,
+    wide: wideTable,
+  } = narrow || layoutWidth === null
+    ? { scale: narrow ? phoneScale : 1, topSpace: 0, wide: false }
+    : fitTableToScreen({
+        sides: sidesForFit,
+        layoutWidth,
+        availableHeight: tableAreaHeight({
+          viewportHeight,
+          tableTop,
           withGroups,
-        })
+          cardCount: view.cards.length,
+          layoutWidth,
+        }),
+        compact,
+        withGroups,
+      })
   const phoneFit =
     narrow && fitsAroundTable ? fitPhoneTable((viewportHeight - tableTop) / phoneScale) : null
 
@@ -360,7 +377,7 @@ export function RoomTable({
     </ul>
   )
 
-  const desktopShape = `min-h-[11rem] min-w-[26rem] px-8 py-3 ${
+  const desktopShape = `min-h-[11rem] ${wideTable ? 'min-w-[30rem]' : 'min-w-[26rem]'} px-8 py-3 ${
     sides.left.length > 1 ? 'rounded-[3.5rem]' : 'rounded-[100px]'
   }`
   const tableShape = narrow ? 'rounded-[3rem] px-1 py-3' : desktopShape
@@ -370,7 +387,7 @@ export function RoomTable({
   // Same height as one seat; the phone's seat is 1px shorter.
   const reservedRowHeights = narrow
     ? { plain: 'h-[5.0625rem]', grouped: 'h-[6.1875rem]' }
-    : { plain: 'h-[5.125rem]', grouped: 'h-[6.25rem]' }
+    : { plain: 'h-[5.875rem]', grouped: 'h-[7rem]' }
   const reservedRowHeight = reservedRowHeights[view.groups.length > 0 ? 'grouped' : 'plain']
 
   // The center comes first in the document so the facilitator reaches "Reveal" before the seats;
@@ -382,7 +399,7 @@ export function RoomTable({
         className={`mx-auto grid items-center justify-center gap-y-3 ${
           narrow
             ? 'w-full max-w-[26rem] grid-cols-[4.25rem_minmax(0,1fr)_4.25rem] gap-x-1'
-            : 'w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] gap-x-4'
+            : 'w-fit max-w-full grid-cols-[auto_minmax(14rem,max-content)_auto] gap-x-6'
         }`}
         data-table-scale={tableScale}
         style={

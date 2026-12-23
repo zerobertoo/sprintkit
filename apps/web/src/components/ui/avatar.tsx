@@ -10,6 +10,7 @@ interface AvatarProps {
 const AVATAR_SIZES = {
   small: { pixels: 32, className: 'size-8' },
   medium: { pixels: 44, className: 'size-11' },
+  large: { pixels: 56, className: 'size-14' },
 } as const
 
 type AvatarSize = keyof typeof AVATAR_SIZES

@@ -36,7 +36,7 @@ export function HomeArt() {
 
   return (
     <div
-      className="relative mx-auto h-[25rem] w-full max-w-[32rem] min-[800px]:h-[34rem]"
+      className="relative mx-auto h-[27rem] w-full max-w-[32rem] min-[800px]:h-[34rem]"
       onPointerMove={(event) => {
         if (reduced || event.pointerType === 'touch') return
         const rect = event.currentTarget.getBoundingClientRect()

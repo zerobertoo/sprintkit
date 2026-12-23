@@ -51,8 +51,7 @@ const layoutOf = (page) =>
     const onPage = (element) => {
       const box = element.getBoundingClientRect().toJSON()
       const top = box.top + window.scrollY
-      const tenth = (value) => Math.round(value * 10) / 10
-      return { x: tenth(box.x), y: tenth(top), width: tenth(box.width), height: tenth(box.height) }
+      return { x: box.x, y: top, width: box.width, height: box.height }
     }
     const deck = document.querySelector('section[aria-labelledby="deck-title"]')
     return JSON.stringify({
@@ -61,6 +60,23 @@ const layoutOf = (page) =>
       height: document.documentElement.scrollHeight,
     })
   })
+// A fractional scroll position alone moves a box by a fraction of a pixel.
+const SUBPIXEL_TOLERANCE = 0.5
+const isSameLayout = (before, after) => {
+  const first = JSON.parse(before)
+  const second = JSON.parse(after)
+  return (
+    first.height === second.height &&
+    first.deck.width === second.deck.width &&
+    first.deck.height === second.deck.height &&
+    first.boxes.length === second.boxes.length &&
+    first.boxes.every((box, index) =>
+      Object.entries(box).every(
+        ([side, value]) => Math.abs(second.boxes[index][side] - value) <= SUBPIXEL_TOLERANCE,
+      ),
+    )
+  )
+}
 // Names what moved, so a failure points at a box instead of just saying "something".
 const describeShift = (before, after) => {
   const first = JSON.parse(before)
@@ -120,16 +136,18 @@ try {
           await host.waitForTimeout(300)
           await host.screenshot({ path: join(outputDir, `${tag}-${people}-${size.name}-aim.png`) })
           const whileAiming = await layoutOf(host)
-          check(`${label}: nothing moved while aiming`, whileAiming === before)
-          if (whileAiming !== before) console.log(`     ${describeShift(before, whileAiming)}`)
+          check(`${label}: nothing moved while aiming`, isSameLayout(before, whileAiming))
+          if (!isSameLayout(before, whileAiming))
+            console.log(`     ${describeShift(before, whileAiming)}`)
 
           await host.getByRole('button', { name: copy.table }).first().click()
           await flyingSprites(host).first().waitFor({ timeout: 5000 })
           await host.waitForTimeout(400)
           await host.screenshot({ path: join(outputDir, `${tag}-${people}-${size.name}-fly.png`) })
           const whileFlying = await layoutOf(host)
-          check(`${label}: nothing moved while a throw flew`, whileFlying === before)
-          if (whileFlying !== before) console.log(`     ${describeShift(before, whileFlying)}`)
+          check(`${label}: nothing moved while a throw flew`, isSameLayout(before, whileFlying))
+          if (!isSameLayout(before, whileFlying))
+            console.log(`     ${describeShift(before, whileFlying)}`)
           await host.waitForTimeout(THROW_COOLDOWN_MS)
         }
       }

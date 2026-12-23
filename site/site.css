@@ -126,6 +126,12 @@ nav a {
   text-decoration: none;
 }
 
+@media (pointer: coarse) {
+  nav a {
+    min-height: 2.75rem;
+  }
+}
+
 nav a[aria-current='page'] {
   background: var(--primary);
   color: var(--primary-foreground);
