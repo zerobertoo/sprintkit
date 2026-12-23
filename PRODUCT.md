@@ -31,21 +31,19 @@ Zero friction: no login, no install; a link and a name are enough. Rooms live in
 
 ## Capabilities and Constraints
 
-- Source of truth for product, scope and stack: `docs/PRD.md`. Closed stack: pnpm workspaces, strict TypeScript, React + Vite + declarative React Router, Tailwind with custom tokens, Zustand, Fastify + Socket.IO, Zod, Biome, Vitest.
+- Closed stack: pnpm workspaces, strict TypeScript, React + Vite + declarative React Router, Tailwind with custom tokens, Zustand, Fastify + Socket.IO, Zod, Biome, Vitest.
 - Rules: only the facilitator reveals and resets; if the facilitator stays disconnected for 60 s, the longest-connected participant takes over; mean and median use numeric votes only (T-shirt shows distribution only); consensus means all votes equal, ignoring ☕; duplicate names get a number suffix; empty rooms expire after 2 h; at most 30 participants and names up to 30 characters.
 - Connection status and who has voted are visible; the votes themselves stay hidden until reveal.
 - Out of scope for now: login, Redis, task queue, observer role, integrations. The only database is the team store (SQLite, built into Node).
 - Interface language: English and pt-BR, English by default. The first visit follows the browser language, a selector in the header overrides it, and the choice is stored per browser. Copy lives in typed dictionaries (`apps/web/src/lib/i18n`), so a missing translation fails the type check. No i18n library is needed. The project is public, so everything committed is in English, and the README also gets a pt-br version.
-- Project name: SprintKit (final). It was PlanPoker until the project was set to grow into a sprint kit (see `docs/SCRUMKIT.md`); `scrumkit` and `sprintdeck` were rejected because other products already use them. Packages are scoped `@sprintkit/*`; the repository is `sprintkit`. "planning poker." in the reference is provisional and is replaced by the wordmark "SprintKit". Planning poker is the first module of the kit.
-- Open in the PRD: license (suggested MIT) and confirmation of 60 s, 2 h and 30 participants.
+- Project name: SprintKit (final). It was PlanPoker until the project was set to grow into a sprint kit; `scrumkit` and `sprintdeck` were rejected because other products already use them. Packages are scoped `@sprintkit/*`; the repository is `sprintkit`. "planning poker." in the reference is provisional and is replaced by the wordmark "SprintKit". Planning poker is the first module of the kit.
 
 ## Brand Commitments
 
-Voice: direct and light. Personality only at key moments (consensus, divergence); the rest is functional, as suits a tool. Theme has a `#2f6f5e` accent and a warm `#f7f1e7` light background, with an equivalent dark variant; headings in serif, body in sans serif, numbers and labels in monospace (PRD). Name: SprintKit, with the wordmark in DM Serif Display. Logo: two tilted cards (`#2f6f5e` green in front, `#8a5c0a` ochre behind; dark variant `#65b694` and `#dcae55`).
+Voice: direct and light. Personality only at key moments (consensus, divergence); the rest is functional, as suits a tool. Theme has a `#2f6f5e` accent and a warm `#f7f1e7` light background, with an equivalent dark variant; headings in serif, body in sans serif, numbers and labels in monospace. Name: SprintKit, with the wordmark in DM Serif Display. Logo: two tilted cards (`#2f6f5e` green in front, `#8a5c0a` ochre behind; dark variant `#65b694` and `#dcae55`).
 
 ## Evidence on Hand
 
-- `docs/PRD.md`.
 - `reference/lovable`: a frontend generated in Lovable, visual reference only (do not import, do not edit, kept out of git). It holds tokens, cards, table, animations and English copy.
 - There are no testimonials, users, metrics or live demo; none of that may be invented in the README or the interface.
 

@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        SprintKit grows in phases, described in [`docs/PRD.md`](../blob/main/docs/PRD.md). Check whether your idea is already planned.
+        SprintKit grows in phases, described in [`PRODUCT.md`](../blob/main/PRODUCT.md). Check whether your idea is already there.
   - type: textarea
     id: problem
     attributes:

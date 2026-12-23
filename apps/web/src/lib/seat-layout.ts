@@ -8,12 +8,17 @@ export const MAX_SEATS_AROUND_TABLE_ON_DESKTOP = 18
 export const COMPACT_SEATS_FROM = 9
 
 export const MAX_SEATS_AROUND_TABLE_ON_PHONE = 12
+// Past this many, the larger desktop faces would push the results of a reveal off the screen.
+export const ROOMY_TABLE_MAX_SEATS = 15
 // Two phone seat columns (w-[4.25rem]), the narrowest table between them and the gaps.
 export const PHONE_TABLE_LAYOUT_MIN_WIDTH = 2 * 68 + 168 + 2 * 4
 
 // Below the minimum the names stop being readable, so the page scrolls instead.
 export const MIN_TABLE_SCALE = 0.75
-export const MAX_TABLE_SCALE = 1.25
+export const COMFORTABLE_TABLE_SCALE = 1.25
+export const MAX_TABLE_SCALE = 1.5
+// Verdict figures and distribution under the table, in page pixels.
+export const RESULTS_HEIGHT = 180
 
 // Seat info column (w-28, or w-24 when compact), card (w-10) and gaps, in pixels.
 const SEAT_INFO_WIDTH = 112
@@ -21,7 +26,9 @@ const COMPACT_SEAT_INFO_WIDTH = 96
 const SEAT_CARD_WIDTH = 40 + 8
 const ROW_GAP = 12
 export const NARROW_TABLE_MIN_WIDTH = 26 * 16
-const TABLE_COLUMN_GAP = 16
+// Used only where it fits, so tight windows keep the narrower table instead of shrinking further.
+export const WIDE_TABLE_MIN_WIDTH = 30 * 16
+const TABLE_COLUMN_GAP = 24
 
 /**
  * Splits seats around the table: the ends grow with the crowd (up to 4 each) and the rest is
@@ -105,6 +112,8 @@ export function requiredTableLayoutWidth(
 
 // Seat column with its status lines, the table's own minimum height and the gap between rows, in pixels.
 const SEAT_HEIGHT = 100
+// The larger face of a roomy seat.
+const ROOMY_SEAT_EXTRA_HEIGHT = 12
 // With groups: the badge row under each name (16px line plus 2px margin).
 const GROUP_BADGE_ROW_HEIGHT = 18
 const SEAT_COLUMN_GAP = 16
@@ -133,7 +142,11 @@ const PHONE_TABLE_MAX_HEIGHT = 360
  * table or the tallest side column.
  */
 export function requiredTableLayoutHeight(sides: SeatsBySide, withGroups = false): number {
-  const seatHeight = withGroups ? SEAT_HEIGHT + GROUP_BADGE_ROW_HEIGHT : SEAT_HEIGHT
+  const total = sides.top.length + sides.bottom.length + sides.left.length + sides.right.length
+  const seatHeight =
+    SEAT_HEIGHT +
+    (total <= ROOMY_TABLE_MAX_SEATS ? ROOMY_SEAT_EXTRA_HEIGHT : 0) +
+    (withGroups ? GROUP_BADGE_ROW_HEIGHT : 0)
   const tallestSide = Math.max(sides.left.length, sides.right.length)
   const sideColumn =
     tallestSide > 0 ? tallestSide * seatHeight + (tallestSide - 1) * SEAT_COLUMN_GAP : 0
@@ -186,8 +199,10 @@ interface TableFit {
 
 /**
  * How much the desktop table has to shrink (or may grow) to show everyone around it without scrolling,
- * so every screen keeps the same table instead of switching to another layout.
- * @returns the scale and the space left above the table once scaled
+ * so every screen keeps the same table instead of switching to another layout. Past the comfortable
+ * size it only grows while the results of a reveal still fit, so revealing never rescales it. With
+ * groups the results are taller, so it stops at the comfortable size.
+ * @returns the scale, the space left above the table once scaled and whether the wider table fits
  */
 export function fitTableToScreen({
   sides,
@@ -195,15 +210,23 @@ export function fitTableToScreen({
   availableHeight,
   compact = false,
   withGroups = false,
-}: TableFit): { scale: number; topSpace: number } {
+}: TableFit): { scale: number; topSpace: number; wide: boolean } {
   const height = requiredTableLayoutHeight(sides, withGroups)
-  const widthScale = layoutWidth / requiredTableLayoutWidth(sides, compact)
-  const scale = Math.max(
-    MIN_TABLE_SCALE,
-    Math.min(MAX_TABLE_SCALE, widthScale, availableHeight / height),
-  )
+  const wide = requiredTableLayoutWidth(sides, compact, WIDE_TABLE_MIN_WIDTH) <= layoutWidth
+  const tableMinWidth = wide ? WIDE_TABLE_MIN_WIDTH : NARROW_TABLE_MIN_WIDTH
+  const widthScale = layoutWidth / requiredTableLayoutWidth(sides, compact, tableMinWidth)
+  const comfortableScale = Math.min(COMFORTABLE_TABLE_SCALE, availableHeight / height)
+  const heightScale = withGroups
+    ? comfortableScale
+    : Math.max(comfortableScale, (availableHeight - RESULTS_HEIGHT) / height)
+  const scale = Math.max(MIN_TABLE_SCALE, Math.min(MAX_TABLE_SCALE, widthScale, heightScale))
   const spare = Math.max(0, availableHeight - height * scale)
-  return { scale, topSpace: Math.round(spare / 2) }
+  // A grown table moves up, leaving the room under it that the results need.
+  const topSpace =
+    scale > COMFORTABLE_TABLE_SCALE
+      ? Math.max(0, Math.min(spare / 2, spare - RESULTS_HEIGHT))
+      : spare / 2
+  return { scale, topSpace: Math.round(topSpace), wide }
 }
 
 /**

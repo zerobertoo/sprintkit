@@ -28,6 +28,8 @@ interface SeatProps {
   compact?: boolean
   // The phone's table: a narrow seat with a small card by the avatar and no written status.
   dense?: boolean
+  // Where there is room to spare, faces are drawn larger.
+  roomy?: boolean
   // True for a moment after the person joined or came back, so the avatar waves once.
   justArrived?: boolean
   // Breathing and the vote hop; the table decides, so every seat stops together.
@@ -172,6 +174,7 @@ export function Seat({
   side = 'bottom',
   compact = false,
   dense = false,
+  roomy = false,
   justArrived = false,
   ambient = false,
   waiting = false,
@@ -210,9 +213,11 @@ export function Seat({
                 ? 'left-[calc(50%+1.125rem)] origin-left'
                 : 'right-[calc(50%+1.125rem)] origin-right'
             }`
-          : `top-[-0.75rem] ${
-              side === 'left' ? 'left-[calc(50%+1.75rem)]' : 'right-[calc(50%+1.75rem)]'
-            }`
+          : roomy
+            ? `top-0 ${side === 'left' ? 'left-[calc(50%+2rem)]' : 'right-[calc(50%+2rem)]'}`
+            : `top-[-0.75rem] ${
+                side === 'left' ? 'left-[calc(50%+1.75rem)]' : 'right-[calc(50%+1.75rem)]'
+              }`
       }`}
     >
       <AnimatePresence initial={false}>
@@ -249,7 +254,7 @@ export function Seat({
       >
         <Avatar
           seed={participant.avatarSeed}
-          size="medium"
+          size={roomy ? 'large' : 'medium'}
           dimmed={!participant.connected || (dense && !inTurn)}
           className={onRegenerateAvatar ? 'transition-transform group-hover:scale-105' : undefined}
         />
@@ -271,7 +276,10 @@ export function Seat({
       >
         {cardSlot}
         {aim && <AimTargetOverlay {...aim} />}
-        <div className="relative size-11" data-participant-id={participant.id}>
+        <div
+          className={`relative ${roomy ? 'size-14' : 'size-11'}`}
+          data-participant-id={participant.id}
+        >
           <ReactionBubbles bubbles={bubbles} onDone={onBubbleDone} />
           {onRegenerateAvatar ? (
             <button
@@ -279,7 +287,7 @@ export function Seat({
               onClick={onRegenerateAvatar}
               aria-label={copy.seat.newFace}
               title={copy.seat.newFaceHint}
-              className="group relative size-11 cursor-pointer rounded-full"
+              className="group relative block cursor-pointer rounded-full"
             >
               {avatar}
               <span className="absolute -bottom-1 -left-1 grid size-5 place-items-center rounded-full border-2 border-background bg-surface text-muted-foreground group-hover:text-foreground">

@@ -6,7 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 First public version.
 
-The project is named SprintKit: planning poker is its first module, and a sprint retrospective is the second (see `docs/SCRUMKIT.md`).
+The project is named SprintKit: planning poker is its first module, and a sprint retrospective is the second, currently marked as coming soon on the home page.
 
 ### Added
 
@@ -17,9 +17,6 @@ The project is named SprintKit: planning poker is its first module, and a sprint
 - Retro action items (problem, action, owner, done), shown on the board and in the Markdown export.
 - Retro timer panel with a progress ring, a "+1 min" for the facilitator and an end chime that each person can mute.
 - Song of the retro plays in the page for YouTube, in sync for everyone, with a personal volume.
-- Retro canvas notes can be resized by whoever may arrange (drag the corner handle, or use the arrow keys), and everybody sees the new size.
-- On the retro canvas everyone can arrange by default, like on a shared whiteboard; the facilitator can restrict it to themselves. Live cursors now start switched off, and the facilitator can switch them on even while everyone arranges.
-- Reaction bar under each canvas note, shown on hover or focus, with the most used reactions on the note face.
 
 - Optional 3D view for poker rooms, off by default: you sit at your own place at the table, see your hand up close and your colleagues across from you, look around with the mouse or the arrow keys, and throw things at them. Calm mode keeps it still. It needs a wide and tall enough window, and the room goes back to the 2D table if the device cannot keep up with it or loses the WebGL context.
 
@@ -35,6 +32,8 @@ The project is named SprintKit: planning poker is its first module, and a sprint
 - Round timer started by the facilitator, with an end-of-time warning that never reveals or locks voting.
 - Manual facilitator handover, and automatic handover after 60 seconds of absence.
 - Keyboard voting with the number keys.
+- Group turns: split the room into groups that vote one at a time, confirm a final value per group and keep a history of the estimated cards.
+- Reactions, signals such as "I want to talk", a card link with a name on top of the table, synthesized sounds and a calm motion mode.
 - English and Brazilian Portuguese interface, light and dark themes, reduced motion respected.
 - Link preview (Open Graph and Twitter) through `PUBLIC_URL`.
 - Rate limits, room cap, optional access code and security headers.

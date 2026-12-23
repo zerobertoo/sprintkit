@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  COMFORTABLE_TABLE_SCALE,
   COMPACT_SEATS_FROM,
   fitPhoneTable,
   fitTableToScreen,
@@ -8,10 +9,12 @@ import {
   MAX_TABLE_SCALE,
   MIN_TABLE_SCALE,
   phoneSeatsBySide,
+  RESULTS_HEIGHT,
   requiredTableLayoutHeight,
   requiredTableLayoutWidth,
   seatsBySide,
   tableAreaHeight,
+  WIDE_TABLE_MIN_WIDTH,
 } from './seat-layout.ts'
 
 function seatedIndexes(total: number) {
@@ -126,10 +129,41 @@ describe('fitTableToScreen', () => {
     expect(big.topSpace).toBeGreaterThan(0)
   })
 
+  it('only grows past the comfortable size while the results still fit under the table', () => {
+    const roomy = { sides: seatsBySide(5), layoutWidth: 2000 }
+    const height = requiredTableLayoutHeight(roomy.sides)
+    const tight = fitTableToScreen({ ...roomy, availableHeight: height * COMFORTABLE_TABLE_SCALE })
+    expect(tight.scale).toBe(COMFORTABLE_TABLE_SCALE)
+
+    const availableHeight = height * MAX_TABLE_SCALE + RESULTS_HEIGHT
+    const tall = fitTableToScreen({ ...roomy, availableHeight })
+    expect(tall.scale).toBe(MAX_TABLE_SCALE)
+    expect(tall.topSpace).toBe(0)
+
+    const grouped = requiredTableLayoutHeight(roomy.sides, true)
+    const withGroups = fitTableToScreen({
+      ...roomy,
+      availableHeight: grouped * MAX_TABLE_SCALE + RESULTS_HEIGHT,
+      withGroups: true,
+    })
+    expect(withGroups.scale).toBe(COMFORTABLE_TABLE_SCALE)
+  })
+
+  it('widens the table only where the wider one fits', () => {
+    const sides = seatsBySide(5)
+    const width = requiredTableLayoutWidth(sides, false, WIDE_TABLE_MIN_WIDTH)
+    const fit = (layoutWidth: number) =>
+      fitTableToScreen({ sides, layoutWidth, availableHeight: 2000 })
+
+    expect(fit(width).wide).toBe(true)
+    expect(fit(width - 1).wide).toBe(false)
+  })
+
   it('never shrinks below the readable minimum', () => {
     expect(fitTableToScreen({ ...fit, availableHeight: 100 })).toEqual({
       scale: MIN_TABLE_SCALE,
       topSpace: 0,
+      wide: true,
     })
   })
 })

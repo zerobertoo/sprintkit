@@ -12,7 +12,11 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
 import { shortcutLabelOf, useVoteShortcuts } from '../../hooks/use-vote-shortcuts.ts'
-import { DECK_ACCESS_BY_TURN_STATE, type ViewerTurnState } from '../../lib/group-turn.ts'
+import {
+  DECK_ACCESS_BY_TURN_STATE,
+  VIEWER_TURN_STATE,
+  type ViewerTurnState,
+} from '../../lib/group-turn.ts'
 import { PlayingCard } from './playing-card.tsx'
 import { ReactionPopover } from './reaction-popover.tsx'
 import { ThrowAimBar } from './throw-aim-bar.tsx'
@@ -130,16 +134,16 @@ export function DeckStrip({
       <span className="sr-only">
         {copy.deckNames[deck]} · {copy.deck.cardsCount(cards.length)}
       </span>
-      {notice ? (
+      {/* With groups the row stays when the turn comes, so the deck keeps its height. */}
+      {(notice || (cardsShown && turnState !== VIEWER_TURN_STATE.noGroups)) && (
         <span
-          data-turn-notice
+          data-turn-notice={notice ? true : undefined}
           className="basis-full text-center text-[0.8125rem] font-medium text-foreground min-[480px]:h-6 min-[480px]:truncate max-[479px]:min-h-11"
         >
           {notice}
         </span>
-      ) : (
-        <span className={cardsShown ? 'sr-only' : ''}>{yourVote}</span>
       )}
+      {!notice && <span className={cardsShown ? 'sr-only' : ''}>{yourVote}</span>}
       {changeVoteButton}
     </div>
   )
