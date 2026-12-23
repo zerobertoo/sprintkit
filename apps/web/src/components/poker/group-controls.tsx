@@ -2,6 +2,7 @@ import { deckIsNumeric, hasPhase, PHASE, type PokerRoomView } from '@sprintkit/s
 import { ChevronDown, CircleDot, FilePlus2, RotateCcw, UserRound } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { activeGroup, hasKeptResults, viewerGroup } from '../../lib/group-turn.ts'
 import { Button } from '../ui/button.tsx'
 import { ShortcutKey } from '../ui/shortcut-key.tsx'
@@ -81,6 +82,7 @@ function TotalSwitch({
   onChange: (enabled: boolean) => void
 }) {
   const copy = useCopy()
+  const { calm } = useMotionLevel()
   return (
     <button
       type="button"
@@ -92,10 +94,10 @@ function TotalSwitch({
       {copy.groups.totalToggle}
       <span
         aria-hidden="true"
-        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${enabled ? 'bg-primary' : 'bg-border'}`}
+        className={`relative h-5 w-9 shrink-0 rounded-full ${calm ? '' : 'transition-colors'} ${enabled ? 'bg-primary' : 'bg-border'}`}
       >
         <span
-          className={`absolute top-0.5 size-4 rounded-full bg-background transition-[left] ${enabled ? 'left-[1.125rem]' : 'left-0.5'}`}
+          className={`absolute top-0.5 size-4 rounded-full bg-background ${calm ? '' : 'transition-[left]'} ${enabled ? 'left-[1.125rem]' : 'left-0.5'}`}
         />
       </span>
     </button>
@@ -211,6 +213,10 @@ export function GroupControls({
   const hadNoGroups = useRef(!hasGroups)
   useEffect(() => {
     if (!hasGroups) {
+      // Removing the last group unmounts the row that had the focus; the felt's button takes it.
+      if (!hadNoGroups.current && isFacilitator && document.activeElement === document.body) {
+        document.getElementById(GROUPS_EDITOR_TRIGGER_ID)?.focus()
+      }
       hadNoGroups.current = true
       return
     }
@@ -231,16 +237,16 @@ export function GroupControls({
       focusControl(VOTE_AGAIN_BUTTON_ID)
     }
   }, [isRevealed, isFacilitator])
-  if (!hasGroups) return null
+  if (!hasGroups && view.history.length === 0) return null
 
   return (
     <section
       aria-label={copy.groups.editorTitle}
       className="flex min-h-9 pointer-coarse:min-h-11 flex-wrap items-center gap-x-2 gap-y-1"
     >
-      <GroupPicker view={view} onPick={onPickOwnGroup} />
+      {hasGroups && <GroupPicker view={view} onPick={onPickOwnGroup} />}
       <HistoryPanel history={view.history} />
-      {isFacilitator && (
+      {hasGroups && isFacilitator && (
         <>
           <GroupsEditor view={view} onSave={onSetGroups} />
           <TurnPicker view={view} onOpenTurn={onOpenTurn} />

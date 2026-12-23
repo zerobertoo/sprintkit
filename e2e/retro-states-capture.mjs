@@ -46,7 +46,7 @@ try {
   for (const { locale, name, create, go, menu, edit, add } of LOCALES) {
     const page = await (await browser.newContext({ locale, colorScheme: 'light' })).newPage()
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto(baseUrl)
+    await page.goto(new URL('/?preview=retro', baseUrl).href)
     await page.getByLabel(name).fill('Ana')
     await page.getByRole('button', { name: create }).click()
     await page.getByRole('button', { name: go }).click()

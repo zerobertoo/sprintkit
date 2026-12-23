@@ -10,19 +10,22 @@ describe('povSeats', () => {
     expect(anglesOf(2)).toEqual([90, 270])
   })
 
-  it('keeps both colleagues in front in a room of three', () => {
-    expect(anglesOf(3)).toEqual([90, 240, 300])
-    expect(
-      povSeats(3)
-        .slice(1)
-        .every((seat) => seat.body[2] < 0),
-    ).toBe(true)
+  it('gives everyone an equal share of a table that is not crowded', () => {
+    expect(anglesOf(3)).toEqual([90, 210, 330])
+    expect(anglesOf(4)).toEqual([90, 180, 270, 0])
+    expect(anglesOf(5)).toEqual([90, 162, 234, 306, 18])
   })
 
-  it('puts the neighbours beside the viewer from four people on', () => {
-    const angles = anglesOf(8)
+  it('keeps the neighbours of a crowd from closing in on the viewer', () => {
+    const angles = anglesOf(12)
     expect(angles[1]).toBe(136)
     expect(angles.at(-1)).toBe(44)
+  })
+
+  it('lays every card the same way in from its own edge', () => {
+    const [viewer, , across] = povSeats(4)
+    const { rz } = tableSizeFor(4)
+    expect(rz - (viewer?.card[2] ?? 0)).toBeCloseTo(rz + (across?.card[2] ?? 0))
   })
 
   it('keeps bodies outside the felt and cards inside it', () => {

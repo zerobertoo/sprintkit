@@ -142,7 +142,7 @@ describe('card texture size', () => {
 })
 
 describe('cardPaletteFor', () => {
-  it('uses the playing card tokens of each theme', () => {
+  it('uses the playing card tokens of each theme, with a lighter back on the dark felt', () => {
     expect(cardPaletteFor(false)).toMatchObject({
       surface: '#fffcf6',
       foreground: '#2a241c',
@@ -155,7 +155,7 @@ describe('cardPaletteFor', () => {
       surface: '#2b231c',
       foreground: '#f4ecdf',
       border: '#46392d',
-      back: '#2d5a49',
+      back: '#8fc7a8',
       backInk: '#0d2016',
       outline: '#dcae55',
     })

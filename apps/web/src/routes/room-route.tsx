@@ -43,6 +43,7 @@ import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
 import { findExtremeCards } from '../lib/round.ts'
 import { nobodyVotedInTurn } from '../lib/table-mood.ts'
 import { measureDisplayFrameMs } from '../lib/table-pov/display-rate.ts'
+import { useGroupsEditorStore } from '../stores/groups-editor-store.ts'
 import { type RoomStatus, useRoomStore } from '../stores/room-store.ts'
 import { useTable3dStore } from '../stores/table3d-store.ts'
 
@@ -206,6 +207,11 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
 
   const extremes = revealedView ? findExtremeCards(view.cards, revealedView.votes) : null
   const isFacilitator = view.viewerId === view.facilitatorId
+  // Leaving the room or handing over the role drops an editor left open.
+  useEffect(() => {
+    if (!isFacilitator) return
+    return () => useGroupsEditorStore.getState().setOpen(false)
+  }, [isFacilitator])
   const nobodyVoted = nobodyVotedInTurn(view)
   useFacilitatorShortcuts(
     isFacilitator && countdown === null,

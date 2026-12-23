@@ -68,9 +68,10 @@ const DARK_PALETTE: CardPalette = {
   surface: '#2b231c',
   foreground: '#f4ecdf',
   border: '#46392d',
-  back: '#2d5a49',
+  // Light on purpose: the dark theme's card green all but disappears into the dark felt.
+  back: '#8fc7a8',
   backInk: '#0d2016',
-  pattern: 'rgba(244, 236, 223, 0.18)',
+  pattern: 'rgba(13, 32, 22, 0.35)',
   outline: '#dcae55',
 }
 

@@ -54,7 +54,7 @@ try {
     for (const scheme of ['light', 'dark']) {
       const ana = await (await browser.newContext({ locale, colorScheme: scheme })).newPage()
       await ana.setViewportSize({ width: 1440, height: 900 })
-      await ana.goto(baseUrl)
+      await ana.goto(new URL('/?preview=retro', baseUrl).href)
       await ana.getByLabel(name).fill('Ana')
       await ana.getByRole('button', { name: create }).click()
       await ana.getByRole('button', { name: go }).click()
