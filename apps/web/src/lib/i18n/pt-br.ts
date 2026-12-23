@@ -7,6 +7,7 @@ export const ptBR: Copy = {
   brand: 'SprintKit',
   pov: {
     stage: 'Mesa vista do seu lugar. As setas olham ao redor, Home olha para a frente.',
+    loading: 'Preparando a sala…',
     recentre: 'Olhar para a frente',
     mirror: 'Espelho',
   },

@@ -6,6 +6,7 @@ import {
   LatheGeometry,
   Matrix4,
   PlaneGeometry,
+  Quaternion,
   SphereGeometry,
   SplineCurve,
   TorusGeometry,
@@ -19,11 +20,13 @@ import { TABLE_HEIGHT } from '../../../../lib/table-pov/camera.ts'
 import { accessoryParts } from './accessory-geometry.ts'
 import { chairParts } from './chair-geometry.ts'
 import { drinkParts } from './drink-geometry.ts'
-import { limb, merged, painted, placed, turned } from './geometry-parts.ts'
+import { limb, merged, painted, placed, shade, turned } from './geometry-parts.ts'
 
 export const HEAD_HEIGHT = 1.28
 
 const TROUSERS = '#3a4152'
+const SHOES = '#2a2118'
+const COLLAR = '#f1ede1'
 
 // rounded shoulders and hips
 const TORSO_PROFILE = new SplineCurve(
@@ -67,7 +70,15 @@ function armParts(color: string): BufferGeometry[] {
       'centripetal',
     )
     const wrist = path.getPoint(1)
+    const cuffAt = path.getPointAt(0.86)
+    const along = path.getTangentAt(0.86)
+    const cuff = new Matrix4().compose(
+      cuffAt,
+      new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), along),
+      new Vector3(1, 1, 1),
+    )
     return [
+      painted(new TorusGeometry(ARM_RADIUS, 0.007, 8, 20), shade(color, 0.7), cuff),
       painted(new TubeGeometry(path, 40, ARM_RADIUS, 16, false), color),
       painted(new SphereGeometry(ARM_RADIUS, 16, 12), color, placed(wrist.toArray())),
       painted(
@@ -115,14 +126,34 @@ export function bodyGeometry(
 ): BufferGeometry {
   const legs = [-1, 1].flatMap((side) => [
     limb([side * 0.11, 0.53, -0.05], [side * 0.13, 0.53, 0.3], 0.08, TROUSERS),
-    limb([side * 0.13, 0.53, 0.3], [side * 0.13, 0.05, 0.32], 0.065, TROUSERS),
+    limb([side * 0.13, 0.53, 0.3], [side * 0.13, 0.08, 0.32], 0.065, TROUSERS),
+    painted(
+      new SphereGeometry(1, 16, 12),
+      SHOES,
+      placed([side * 0.132, 0.047, 0.37], [0.072, 0.047, 0.125]),
+    ),
   ])
   return merged([
     painted(new LatheGeometry(TORSO_PROFILE, 48), bodyColor, placed([0, 0.5, -0.08], [1, 1, 0.74])),
     painted(
       new TorusGeometry(0.085, 0.022, 8, 24),
-      '#f1ede1',
+      COLLAR,
       turned([0, 1.075, -0.08], new Vector3(1, 0, 0), Math.PI / 2),
+    ),
+    painted(
+      new TorusGeometry(0.198, 0.017, 8, 48),
+      shade(bodyColor, 0.7),
+      new Matrix4()
+        .makeScale(1, 1, 0.74)
+        .multiply(turned([0, 0, 0], new Vector3(1, 0, 0), Math.PI / 2))
+        .setPosition(0, 0.56, -0.08),
+    ),
+    ...[0.99, 0.91, 0.83].map((y) =>
+      painted(
+        new SphereGeometry(0.014, 10, 8),
+        COLLAR,
+        placed([0, y, -0.08 + (y > 0.95 ? 0.14 : y > 0.87 ? 0.172 : 0.168)]),
+      ),
     ),
     painted(new CylinderGeometry(0.06, 0.07, 0.1, 16), bodyColor, placed([0, 1.1, -0.08])),
     ...armParts(bodyColor),
@@ -141,6 +172,13 @@ export function bodyGeometry(
 export function headGeometry(bodyColor: string, accessory: AvatarAccessory): BufferGeometry {
   return merged([
     painted(new SphereGeometry(0.2, 32, 24), bodyColor, placed([0, 0, 0], [1, 1.06, 1])),
+    ...[-1, 1].map((side) =>
+      painted(
+        new SphereGeometry(0.038, 14, 10),
+        shade(bodyColor, 0.85),
+        placed([side * 0.196, -0.012, -0.012], [0.5, 1, 0.8]),
+      ),
+    ),
     ...accessoryParts(accessory, bodyColor),
   ])
 }

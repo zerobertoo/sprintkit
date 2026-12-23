@@ -1,16 +1,15 @@
 import { useEffect, useMemo } from 'react'
-import {
-  type BufferGeometry,
-  CylinderGeometry,
-  SphereGeometry,
-  TorusGeometry,
-  Vector3,
-} from 'three'
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { type BufferGeometry, CylinderGeometry } from 'three'
 import { wallFramesFor } from '../../../../lib/table-pov/wall-frames.ts'
-import { merged, type Point, painted, placed, rod, turned } from './geometry-parts.ts'
-import { boardTexture, wallPictureTexture } from './textures.ts'
+import { airConditionerParts } from './air-conditioner-geometry.ts'
+import { bookcaseParts } from './bookcase-geometry.ts'
+import { doorParts } from './door-geometry.ts'
+import { box, limb, merged, type Point, painted, placed, stood } from './geometry-parts.ts'
+import { coffeeParts, sideboardParts, waterCoolerParts } from './kitchen-geometry.ts'
+import { sofaParts } from './sofa-geometry.ts'
+import { boardTexture, rugTexture, wallPictureTexture } from './textures.ts'
 import { WallClock } from './wall-clock.tsx'
+import { windowParts } from './window-geometry.ts'
 
 const BRASS = '#c49a3f'
 const BOARD_Z = -0.9
@@ -27,169 +26,72 @@ export interface DecorProps {
   dark: boolean
 }
 
-function box(size: Point, position: Point, color: string, radius = 0.012): BufferGeometry {
-  const rounded = new RoundedBoxGeometry(...size, 3, Math.min(radius, Math.min(...size) / 2.1))
-  return painted(rounded, color, placed(position))
-}
-
 function skirtingParts({ wall, halfWidth, dark }: DecorProps): BufferGeometry[] {
   const trim = dark ? '#b7ad99' : '#e9e3d3'
-  // skirting and chair rail all around
   return [
-    [0.06, 0.12],
+    [0.07, 0.14],
     [1.02, 0.05],
-  ].flatMap(([y = 0, height = 0]) => [
-    ...[-1, 1].map((end) => box([2 * halfWidth, height, 0.035], [0, y, end * (wall + 0.02)], trim)),
-    ...[-1, 1].map((side) =>
-      box([0.035, height, -2 * wall], [side * (halfWidth - 0.02), y, 0], trim),
-    ),
-  ])
-}
-
-/** A cupboard with its open shelves on top, as one piece low enough for the clock above. */
-function bookcaseParts({ wall, dark }: DecorProps): BufferGeometry[] {
-  const wood = dark ? '#6b4a32' : '#80583a'
-  return [
-    box([1.56, 0.62, 0.42], [0, 0.4, wall + 0.25], wood, 0.03),
-    box([1.66, 0.05, 0.48], [0, 0.735, wall + 0.26], '#a5754b', 0.02),
-    ...[-0.37, 0.37].flatMap((x) => [
-      box([0.68, 0.46, 0.02], [x, 0.4, wall + 0.47], '#946a46', 0.008),
-      painted(
-        new SphereGeometry(0.022, 12, 8),
-        '#d9b25f',
-        placed([x - Math.sign(x) * 0.26, 0.42, wall + 0.49]),
-      ),
-    ]),
-    ...[-0.75, 0.75].map((x) => box([0.06, 1.4, 0.32], [x, 1.45, wall + 0.16], wood, 0.015)),
-    box([1.66, 0.07, 0.36], [0, 2.17, wall + 0.18], wood, 0.02),
-    // the back stands proud of the chair rail, which would otherwise cross the shelves
-    box([1.5, 1.4, 0.02], [0, 1.45, wall + 0.035], '#5a3d29'),
-  ]
-}
-
-/** Sill, rod and a gathered curtain on each side of both windows. */
-function windowDressingParts({ wall, windowX, dark }: DecorProps): BufferGeometry[] {
-  const trim = dark ? '#b7ad99' : '#e9e3d3'
-  const cloth = dark ? '#7b4a48' : '#b8645c'
-  return [-1, 1].flatMap((side) => {
-    const center = side * windowX
-    const folds = [-1.3, 1.3].flatMap((edge) =>
-      [0, 1, 2].map((fold) => {
-        const depth = wall + 0.11 + (fold % 2) * 0.04
-        return rod(
-          [center + edge + (fold - 1) * 0.085, 3.04, depth],
-          [center + edge + (fold - 1) * 0.1, 1.2, depth],
-          0.05,
-          0.066,
-          cloth,
-        )
-      }),
-    )
+    [0.985, 0.022],
+    [3.55, 0.09],
+    [3.62, 0.05],
+  ].flatMap(([y = 0, height = 0]) => {
+    const depth = y === 3.62 ? 0.09 : 0.035
     return [
-      box([2.55, 0.08, 0.2], [center, 1.14, wall + 0.1], trim, 0.025),
-      ...folds,
-      rod(
-        [center - 1.5, 3.07, wall + 0.14],
-        [center + 1.5, 3.07, wall + 0.14],
-        0.022,
-        0.022,
-        BRASS,
+      ...[-1, 1].map((end) =>
+        box([2 * halfWidth, height, depth], [0, y, end * (wall + 0.02)], trim),
+      ),
+      ...[-1, 1].map((side) =>
+        box([depth, height, -2 * wall], [side * (halfWidth - 0.02), y, 0], trim),
       ),
     ]
   })
+}
+
+/** A moulded frame with a brass liner, around a picture facing +z. */
+function pictureFrameParts(width: number, height: number, wood: string): BufferGeometry[] {
+  const bars = (inset: number, bar: number, depth: number, z: number, color: string) => [
+    ...[-1, 1].map((end) =>
+      box([width + 2 * inset + bar, bar, depth], [0, end * (height / 2 + inset), z], color, 0.014),
+    ),
+    ...[-1, 1].map((side) =>
+      box([bar, height + 2 * inset + bar, depth], [side * (width / 2 + inset), 0, z], color, 0.014),
+    ),
+  ]
+  return [
+    box([width + 0.06, height + 0.06, 0.03], [0, 0, 0.022], wood, 0.008),
+    ...bars(0.042, 0.06, 0.055, 0.05, wood),
+    ...bars(0.008, 0.02, 0.03, 0.055, BRASS),
+  ]
+}
+
+function boardFrameParts(halfWidth: number, wood: string): BufferGeometry[] {
+  const x = -halfWidth + 0.05
+  const marker = (z: number, color: string) =>
+    limb([x + 0.075, 1.125, z], [x + 0.075, 1.125, z + 0.13], 0.014, color)
+  return [
+    box([0.05, 1.52, 2.52], [-halfWidth + 0.03, 1.85, BOARD_Z], '#e4e0d4'),
+    ...[-1, 1].map((end) => box([0.07, 0.07, 2.56], [x, 1.85 + end * 0.745, BOARD_Z], wood, 0.02)),
+    ...[-1, 1].map((side) =>
+      box([0.07, 1.56, 0.07], [x, 1.85, BOARD_Z + side * 1.245], wood, 0.02),
+    ),
+    box([0.13, 0.025, 1.5], [x + 0.06, 1.095, BOARD_Z], wood, 0.01),
+    marker(BOARD_Z - 0.4, '#2f6f5e'),
+    marker(BOARD_Z - 0.2, '#c0473a'),
+    marker(BOARD_Z, '#4f6a93'),
+    box([0.08, 0.05, 0.16], [x + 0.075, 1.135, BOARD_Z + 0.4], '#5a3d29', 0.012),
+  ]
 }
 
 function frameParts(props: DecorProps): BufferGeometry[] {
   const { rz, halfWidth, dark } = props
   const wood = dark ? '#6b4a32' : '#80583a'
   return [
-    box([0.05, 1.52, 2.52], [-halfWidth + 0.03, 1.85, BOARD_Z], wood),
-    ...wallFramesFor(props).map(({ x, z, yaw, width, height }) =>
-      painted(
-        new RoundedBoxGeometry(width + 0.1, height + 0.1, 0.04, 3, 0.012),
-        wood,
-        turned(
-          [x + Math.sin(yaw) * 0.025, PICTURE_HEIGHT, z + Math.cos(yaw) * 0.025],
-          new Vector3(0, 1, 0),
-          yaw,
-        ),
-      ),
+    ...boardFrameParts(halfWidth, wood),
+    ...wallFramesFor(props).flatMap(({ x, z, yaw, width, height }) =>
+      stood(pictureFrameParts(width, height, wood), [x, PICTURE_HEIGHT, z], yaw),
     ),
     // the brass cap of the lamp
     painted(new CylinderGeometry(0.07, 0.1, 0.09, 24), BRASS, placed([0, 3.06, -rz * 0.15])),
-  ]
-}
-
-/** Coffee machine, mugs on a tray and a sugar jar, standing on the sideboard at (x, z). */
-function coffeeParts(x: number, z: number, accent: string): BufferGeometry[] {
-  const machine = '#33363b'
-  const china = '#f1ede1'
-  const top = 0.83
-  const handle = (at: Point, color: string) =>
-    painted(
-      new TorusGeometry(0.035, 0.01, 8, 20),
-      color,
-      turned(at, new Vector3(0, 1, 0), Math.PI / 2),
-    )
-  const brewer = z - 0.45
-  const pot = [x + 0.06, top + 0.15, brewer] as const
-
-  return [
-    box([0.34, 0.06, 0.36], [x, top + 0.03, brewer], machine),
-    box([0.14, 0.46, 0.36], [x - 0.1, top + 0.27, brewer], machine),
-    box([0.36, 0.15, 0.36], [x, top + 0.48, brewer], machine, 0.03),
-    painted(new SphereGeometry(0.02, 12, 8), '#d9534f', placed([x + 0.18, top + 0.48, brewer])),
-    painted(new CylinderGeometry(0.075, 0.095, 0.18, 24), '#4a2a18', placed([...pot])),
-    painted(
-      new CylinderGeometry(0.08, 0.08, 0.03, 24),
-      accent,
-      placed([pot[0], top + 0.255, brewer]),
-    ),
-    handle([pot[0], pot[1], brewer + 0.1], machine),
-    box([0.34, 0.02, 0.56], [x, top + 0.01, z + 0.2], '#a5754b', 0.008),
-    ...[china, accent, '#4f6a93'].flatMap((color, index) => {
-      const mugZ = z + 0.03 + index * 0.17
-      return [
-        painted(
-          new CylinderGeometry(0.052, 0.046, 0.11, 20),
-          color,
-          placed([x, top + 0.075, mugZ]),
-        ),
-        handle([x, top + 0.075, mugZ + 0.058], color),
-      ]
-    }),
-    painted(new CylinderGeometry(0.075, 0.075, 0.14, 24), china, placed([x, top + 0.07, z + 0.66])),
-    painted(new SphereGeometry(0.028, 12, 8), accent, placed([x, top + 0.16, z + 0.66])),
-  ]
-}
-
-/** Water cooler with its upturned bottle, two taps and a dispenser of disposable cups. */
-function waterCoolerParts(x: number, z: number): BufferGeometry[] {
-  const shell = '#e4e6e8'
-  const dark = '#33363b'
-  const water = '#7fb6e0'
-  const cup = '#f7f7f2'
-  const front = x + 0.19
-
-  return [
-    box([0.36, 0.98, 0.38], [x, 0.49, z], shell, 0.04),
-    box([0.02, 0.3, 0.28], [front - 0.01, 0.74, z], dark, 0.008),
-    ...[
-      [-0.07, '#4f8fd0'],
-      [0.07, '#d9534f'],
-    ].map(([offset, color]) =>
-      box([0.05, 0.05, 0.05], [front + 0.02, 0.84, z + Number(offset)], String(color)),
-    ),
-    box([0.09, 0.025, 0.28], [front + 0.03, 0.6, z], dark, 0.008),
-    painted(new CylinderGeometry(0.06, 0.06, 0.1, 20), water, placed([x, 1.03, z])),
-    painted(new CylinderGeometry(0.16, 0.07, 0.09, 28), water, placed([x, 1.12, z])),
-    painted(new CylinderGeometry(0.16, 0.16, 0.34, 28), water, placed([x, 1.33, z])),
-    painted(new CylinderGeometry(0.168, 0.168, 0.025, 28), '#5d9bcb', placed([x, 1.33, z])),
-    painted(new SphereGeometry(0.16, 28, 10), water, placed([x, 1.5, z], [1, 0.3, 1])),
-    // the tube of cups on the side that faces the viewer, the last one poking out
-    painted(new CylinderGeometry(0.048, 0.048, 0.34, 20), dark, placed([x + 0.08, 0.8, z - 0.24])),
-    painted(new CylinderGeometry(0.042, 0.032, 0.09, 20), cup, placed([x + 0.08, 0.6, z - 0.24])),
-    painted(new CylinderGeometry(0.042, 0.032, 0.09, 20), cup, placed([front + 0.03, 0.66, z])),
   ]
 }
 
@@ -197,49 +99,29 @@ function waterCoolerParts(x: number, z: number): BufferGeometry[] {
 function rearParts({ rz, wall, halfWidth, dark }: DecorProps): BufferGeometry[] {
   const wood = dark ? '#6b4a32' : '#80583a'
   const panel = dark ? '#946a46' : '#a5754b'
-  const cloth = dark ? '#7b4a48' : '#b8645c'
-  const cushion = dark ? '#8d7458' : '#e7cfa3'
-  const back = -wall
+  const cloth = dark ? '#8a4f4c' : '#b8645c'
+  const cushion = dark ? '#a08a68' : '#e7cfa3'
+  const trim = dark ? '#b7ad99' : '#f1ead9'
+  const teal = dark ? '#3a5f5c' : '#4c807a'
+  const sand = dark ? '#8f8270' : '#d9cbb0'
+  const sideboard: Point = [-halfWidth + 0.28, 0, rz + 0.35]
 
-  const doorZ = doorDepthOf(rz)
-  const door = [
-    box([0.06, 2.3, 1.18], [halfWidth - 0.03, 1.15, doorZ], wood),
-    box([0.05, 2.18, 1], [halfWidth - 0.06, 1.09, doorZ], panel),
-    ...[0.55, 1.6].map((y) => box([0.02, 0.8, 0.7], [halfWidth - 0.09, y, doorZ], wood, 0.008)),
-    painted(
-      new SphereGeometry(0.045, 16, 12),
-      BRASS,
-      placed([halfWidth - 0.13, 1.05, doorZ - 0.38]),
+  return [
+    ...stood(airConditionerParts(), [halfWidth, 3.17, 0.75], -Math.PI / 2),
+    ...stood(doorParts(wood, trim), [halfWidth, 0, doorDepthOf(rz)], -Math.PI / 2),
+    ...stood([...sideboardParts(wood, panel), ...coffeeParts(cloth)], sideboard, Math.PI / 2),
+    ...stood(waterCoolerParts(), [-halfWidth + 0.24, 0, rz + 1.72], Math.PI / 2),
+    ...stood(
+      sofaParts({ cloth, seat: cushion, wood }, 'left'),
+      [-halfWidth * 0.5, 0, -wall - 0.45],
+      Math.PI,
+    ),
+    ...stood(
+      sofaParts({ cloth: teal, seat: sand, wood }, 'right'),
+      [halfWidth * 0.5, 0, -wall - 0.45],
+      Math.PI,
     ),
   ]
-
-  const sideX = -halfWidth + 0.28
-  const sideZ = rz + 0.35
-  const sideboard = [
-    box([0.44, 0.6, 1.7], [sideX, 0.48, sideZ], wood, 0.03),
-    box([0.5, 0.05, 1.8], [sideX, 0.805, sideZ], panel, 0.02),
-    ...[-0.75, 0.75].map((z) => box([0.36, 0.18, 0.08], [sideX, 0.09, sideZ + z], wood)),
-    ...[-0.42, 0.42].map((z) => box([0.02, 0.44, 0.76], [sideX + 0.225, 0.48, sideZ + z], panel)),
-    ...coffeeParts(sideX, sideZ, cloth),
-  ]
-  const cooler = waterCoolerParts(-halfWidth + 0.22, rz + 1.7)
-
-  const sofas = [-1, 1].flatMap((side) => {
-    const x = side * halfWidth * 0.5
-    return [
-      box([2, 0.3, 0.8], [x, 0.27, back - 0.45], cloth, 0.08),
-      box([2, 0.62, 0.24], [x, 0.68, back - 0.17], cloth, 0.1),
-      ...[-0.95, 0.95].map((arm) =>
-        box([0.22, 0.34, 0.8], [x + arm, 0.55, back - 0.45], cloth, 0.08),
-      ),
-      ...[-0.42, 0.42].map((seat) =>
-        box([0.8, 0.14, 0.58], [x + seat, 0.47, back - 0.54], cushion, 0.06),
-      ),
-      ...[-0.8, 0.8].map((foot) => box([0.1, 0.12, 0.6], [x + foot, 0.06, back - 0.42], wood)),
-    ]
-  })
-
-  return [...door, ...sideboard, ...cooler, ...sofas]
 }
 
 /** Furniture and wall pieces, merged into one mesh besides the printed surfaces. */
@@ -249,8 +131,8 @@ export function Decor(props: DecorProps) {
     const size = { rx, rz, wall, halfWidth, windowX, dark }
     return merged([
       ...skirtingParts(size),
-      ...bookcaseParts(size),
-      ...windowDressingParts(size),
+      ...bookcaseParts(wall, dark),
+      ...windowParts(windowX, wall, dark),
       ...frameParts(size),
       ...rearParts(size),
     ])
@@ -260,7 +142,7 @@ export function Decor(props: DecorProps) {
   return (
     <group>
       <mesh geometry={solid}>
-        <meshStandardMaterial vertexColors roughness={0.75} />
+        <meshStandardMaterial vertexColors roughness={0.7} />
       </mesh>
       <mesh position={[-halfWidth + 0.065, 1.85, BOARD_Z]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[2.4, 1.4]} />
@@ -277,14 +159,14 @@ export function Decor(props: DecorProps) {
         </mesh>
       ))}
       <WallClock position={[0, CLOCK_HEIGHT, wall]} dark={dark} />
-      {/* the border of the rug */}
       <mesh
         position={[0, 0.008, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
         scale={[rx + 1.5, rz + 1.4, 1]}
+        receiveShadow
       >
-        <ringGeometry args={[0.86, 0.9, 96]} />
-        <meshStandardMaterial color={dark ? '#8d7458' : '#e7cfa3'} roughness={1} />
+        <circleGeometry args={[1, 96]} />
+        <meshStandardMaterial map={rugTexture(dark)} roughness={1} />
       </mesh>
     </group>
   )

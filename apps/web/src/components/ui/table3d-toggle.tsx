@@ -2,6 +2,7 @@ import { Box, Square } from 'lucide-react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
 import { useTable3d } from '../../hooks/use-table3d.ts'
+import { preloadPovStage } from '../../lib/table-pov/load-pov-stage.ts'
 import { useTable3dStore } from '../../stores/table3d-store.ts'
 import { Button } from './button.tsx'
 
@@ -30,6 +31,8 @@ export function Table3dToggle({ seatCount }: { seatCount: number }) {
         title={reasonText ?? copy.table3d.label}
         disabled={!available}
         onClick={() => setEnabled(!enabled)}
+        onPointerEnter={enabled ? undefined : preloadPovStage}
+        onFocus={enabled ? undefined : preloadPovStage}
       >
         {enabled ? (
           <Square className="size-4" aria-hidden="true" />

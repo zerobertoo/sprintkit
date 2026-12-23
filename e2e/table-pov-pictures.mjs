@@ -174,6 +174,7 @@ async function captureRoom({ name, theme, handle, expectedStatus, guests = 0, wi
   await page.waitForURL(/\/r\//)
   const stage = page.locator('[data-pov-stage]')
   await stage.locator('canvas').waitFor()
+  await page.locator('[data-pov-loading]').waitFor({ state: 'detached' })
   const roomId = page.url().split('/r/')[1]
   for (let guest = 1; guest <= guests; guest += 1) await joinGuest(roomId, `Guest ${guest}`)
   for (let wait = 0; wait < 120 && answers.length < SLOT_COUNT; wait += 1)

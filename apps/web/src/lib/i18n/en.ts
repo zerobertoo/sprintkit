@@ -6,6 +6,7 @@ export const en = {
   brand: 'SprintKit',
   pov: {
     stage: 'Table seen from your seat. Arrow keys look around, Home looks ahead.',
+    loading: 'Setting up the room…',
     recentre: 'Look ahead',
     mirror: 'Mirror',
   },
