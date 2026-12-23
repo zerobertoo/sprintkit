@@ -21,7 +21,7 @@ export function createSoundEngine(
 ): SoundEngine {
   let context: AudioContext | null = null
   let master: GainNode | null = null
-  const lastPlayedAt = new Map<SoundCue, number>()
+  const lastPlayedAt = new Map<string, number>()
 
   // Browsers only allow audio after a user gesture, so the context is born on the first click, tap or key.
   function unlock() {
@@ -42,10 +42,10 @@ export function createSoundEngine(
 
   function play(cue: SoundCue) {
     if (!context || !master || context.state !== 'running') return
-    const { notes, minGapMs } = SOUND_CUE_DEFINITIONS[cue]
+    const { notes, minGapMs, cooldownKey = cue } = SOUND_CUE_DEFINITIONS[cue]
     const playedAt = now()
-    if (!isCueOffCooldown(lastPlayedAt.get(cue), playedAt, minGapMs)) return
-    lastPlayedAt.set(cue, playedAt)
+    if (!isCueOffCooldown(lastPlayedAt.get(cooldownKey), playedAt, minGapMs)) return
+    lastPlayedAt.set(cooldownKey, playedAt)
     try {
       const start = context.currentTime
       for (const sound of notes) {

@@ -130,7 +130,7 @@ export interface ServerToClientEvents {
   'retro:thrown': (event: RetroThrownEvent) => void
   // Ephemeral like a throw: relayed to the room and never stored, so nobody who joins later receives it.
   'reaction:sent': (event: ReactionSentEvent) => void
-  // Ephemeral like a reaction. Its payload never names the sender unless they chose to show it.
+  // Ephemeral like a reaction. Its payload never names the sender.
   'throw:thrown': (event: ThrowThrownEvent) => void
   // Sent to a participant the facilitator removed; the server then closes that connection.
   'room:removed': () => void

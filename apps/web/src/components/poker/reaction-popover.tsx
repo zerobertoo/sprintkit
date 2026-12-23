@@ -273,6 +273,7 @@ export function ReactionPopover({
             )}
             {throwsEnabled && (
               <SwitchRow
+                className="mt-1"
                 label={copy.throws.showIncoming}
                 checked={!throwsMuted}
                 onToggle={toggleThrowsMuted}
