@@ -1,36 +1,36 @@
 ---
 name: SprintKit
-description: A card table where the team estimates together in real time: light paper, felt green, and cards that move.
+description: A card table where the team estimates together in real time: warm paper, felt green, and cards that move.
 colors:
   primary: "#2f6f5e"
   primary-foreground: "#fbfcf8"
-  background: "#f4f6f2"
-  surface: "#fdfefb"
-  foreground: "#1a2b20"
-  muted: "#e7eae4"
-  muted-foreground: "#5f685e"
-  accent: "#d2eada"
-  border: "#cfd6c9"
-  border-strong: "#7d897a"
-  table: "#c9dfc5"
-  table-ring: "#b4d1b6"
-  olive: "#66723a"
-  olive-foreground: "#fbfcf8"
+  background: "#f7f1e7"
+  surface: "#fffcf6"
+  foreground: "#2a241c"
+  muted: "#ede5d6"
+  muted-foreground: "#6a604f"
+  accent: "#dcead6"
+  border: "#e0d5c1"
+  border-strong: "#8b7d66"
+  table: "#b5d5b4"
+  table-ring: "#a5c9a7"
+  ochre: "#8a5c0a"
+  ochre-foreground: "#fffcf6"
   danger: "#b04838"
-  dark-background: "#151513"
-  dark-surface: "#21201e"
-  dark-foreground: "#ecebe4"
-  dark-muted: "#1b1b19"
-  dark-muted-foreground: "#9d9c94"
-  dark-primary: "#7fae95"
-  dark-primary-foreground: "#0a1d12"
-  dark-accent: "#2a3a30"
-  dark-border: "#383733"
-  dark-border-strong: "#75746c"
-  dark-table: "#1a2a20"
-  dark-table-ring: "#2c3b31"
-  dark-olive: "#969e66"
-  dark-olive-foreground: "#181a07"
+  dark-background: "#1e1813"
+  dark-surface: "#2b231c"
+  dark-foreground: "#f4ecdf"
+  dark-muted: "#251e18"
+  dark-muted-foreground: "#b3a695"
+  dark-primary: "#8fc7a8"
+  dark-primary-foreground: "#0d2016"
+  dark-accent: "#324636"
+  dark-border: "#46392d"
+  dark-border-strong: "#8a7964"
+  dark-table: "#234636"
+  dark-table-ring: "#3a5a48"
+  dark-ochre: "#dcae55"
+  dark-ochre-foreground: "#231804"
   dark-danger: "#e0796a"
   avatar-mint: "#a3d9c0"
   avatar-peach: "#f6c6ab"
@@ -152,14 +152,14 @@ components:
 
 **Creative North Star: "The Card Table"**
 
-A planning meeting seen from above: a felt-green table on light paper, cards face down, and the small joy of everyone flipping at once. This is a tool (Operate mode), so the table organizes the task and the personality lives in the cards: the weight of the paper, the diamond-pattern back, the flip on reveal. Everything else stays quiet: small readable text, thin borders, nothing decorative for its own sake.
+The team's own room: corporate enough for work, warm enough to feel like a team. A felt-green table on warm paper, cards face down, and the small joy of everyone flipping at once. This is a tool (Operate mode), so the table organizes the task and the personality lives in the cards: the weight of the paper, the diamond-pattern back, the flip on reveal. Everything else stays quiet: small readable text, thin borders, nothing decorative for its own sake.
 
-The palette is felt green and paper, with olive as a second tone. Headings use a serif (a notebook voice), body text uses a sans, and anything that is a number, label or card value uses a monospace. The same structure holds in light and dark: dark is the table at night, not an inversion. In dark the room is a near-neutral warm graphite and only the felt, the primary and the olive stay green, so the green table is what stands out; a green-tinted page background made the whole screen look muddy.
+The palette is felt green over warm paper, with ochre as a second tone. Headings use a serif (a notebook voice), body text uses a sans, and anything that is a number, label or card value uses a monospace. The same structure holds in light and dark: dark is the table at night, not an inversion. In dark the room is a warm brown charcoal, like wood under a lamp, and only the felt and the primary stay green, so the green table is what stands out; a green-tinted page background made the whole screen look muddy, and a neutral graphite one felt like a developer tool.
 
 Motion is the product's identity, within limits: the table is meant to feel alive, because a remote team has little contact and the room is where it meets. Votes, reveals, reactions, signals, arrivals and a faint ambient life all move; what bounds them is that nothing shifts the layout, nothing carries meaning that is not also written, and a calm mode is always one tap away.
 
 **Key Characteristics:**
-- Light paper, felt green and olive; the `#2f6f5e` accent on roughly 10% of a screen at most.
+- Warm paper, felt green and ochre; the `#2f6f5e` accent on roughly 10% of a screen at most.
 - Flat surfaces with a thin border; shadow only on cards and on things that lift.
 - Three families with fixed jobs: serif for voice, sans for reading, mono for data.
 - Physical cards as the main component, with front, back and flip.
@@ -168,30 +168,30 @@ Motion is the product's identity, within limits: the table is meant to feel aliv
 
 ## Colors
 
-Felt green over paper, with olive and a pastel avatar set. Values are hex, normalized from the reference's `oklch` tokens. `#2f6f5e` and `#f4f6f2` come from the PRD and win over the reference.
+Felt green over warm paper, with ochre and a team-coloured avatar set. Values are hex. `#2f6f5e` comes from the PRD; the neutrals are warm on purpose, because the green-grey ones read as cold.
 
 ### Primary
-- **Felt Green** (`#2f6f5e`; dark `#7fae95`): primary button, card backs, selected card, focus, active status and text highlight. Rare by rule.
+- **Felt Green** (`#2f6f5e`; dark `#8fc7a8`): primary button, card backs, selected card, focus, active status and text highlight. Rare by rule.
 
 ### Secondary
-- **Olive** (`#66723a`; dark `#969e66`): second accent. Alternating bars in the distribution and the outline on extreme cards in a divergent round. White text on it passes at 5.05:1. The reference used `#788445`, which only reaches 3.92:1.
+- **Ochre** (`#8a5c0a`; dark `#dcae55`): second accent, the warm one. The outline on extreme cards in a divergent round, the facilitator crown and one of the home cards. It passes 4.5:1 as text on the page in both themes.
 
 ### Neutral
-- **Paper** (`#f4f6f2`; dark `#151513`): page background.
-- **Fresh Paper** (`#fdfefb`; dark `#21201e`): cards, fields and raised surfaces.
-- **Forest Ink** (`#1a2b20`; dark `#ecebe4`): primary text.
-- **Muted Moss** (`#5f685e`; dark `#9d9c94`): secondary text. Darkened from the reference (`#636c62`) so it also passes 4.5:1 on `muted`.
-- **Mist Green** (`#d2eada`; dark `#2a3a30`): selected-option and hover background.
-- **Paper Line** (`#cfd6c9`; dark `#383733`): dividers and decorative borders.
-- **Firm Line** (`#7d897a`; dark `#75746c`): border of fields and controls, where the outline is the only visual cue. New token: the reference border reaches only 1.37:1 and would fail the 3:1 requirement.
-- **Felt** (`#c9dfc5`, lit `#dcecd8` at the center, `#b2ceae` at the edge; dark `#1a2a20`, `#23392b`, `#121d16`): the table, lit from above with a faint grain.
-- **Rail** (walnut `#8d7053` → `#6f5640` → `#54412f`; dark `#4d3c2c` → `#3a2d21` → `#291f17`): the padded wooden edge around the felt, the only warm tone in the room.
+- **Paper** (`#f7f1e7`; dark `#1e1813`): page background.
+- **Fresh Paper** (`#fffcf6`; dark `#2b231c`): cards, fields and raised surfaces.
+- **Coffee Ink** (`#2a241c`; dark `#f4ecdf`): primary text.
+- **Muted Clay** (`#6a604f`; dark `#b3a695`): secondary text. It passes 4.5:1 on `muted` too.
+- **Mist Green** (`#dcead6`; dark `#324636`): selected-option and hover background.
+- **Paper Line** (`#e0d5c1`; dark `#46392d`): dividers and decorative borders.
+- **Firm Line** (`#8b7d66`; dark `#8a7964`): border of fields and controls, where the outline is the only visual cue, so it keeps 3:1.
+- **Felt** (`#b5d5b4`, lit `#cde6c9` at the center, `#95bd9a` at the edge; dark `#234636`, `#2e5945`, `#183326`): the table, lit from above with a faint grain. The 3D felt is a step deeper (`#86b892`; dark `#2b5543`) because the scene light brightens it.
+- **Rail** (walnut `#8d7053` → `#6f5640` → `#54412f`; dark `#4d3c2c` → `#3a2d21` → `#291f17`): the padded wooden edge around the felt, the darkest warm tone in the room.
 
 ### Feedback
 - **Terracotta** (`#b04838`; dark `#e0796a`): error. The reference has no error styling beyond generic toasts.
 
 ### Avatars
-Six pastels (mint, peach, lilac, olive, blue, rose) with `#24352a` text, all above 8:1. They identify a person, not a state; never use them to signal vote or connection.
+Six pastel backgrounds (mint, peach, lilac, olive, blue, rose) behind a body in one family (brand green, terracotta, mustard, denim, plum, violet). Initials use `#24352a` on the pastels, all above 8:1. They identify a person, not a state; never use them to signal vote or connection.
 
 ### Named Rules
 **The Rare Felt Rule.** Primary green covers roughly 10% of a screen at most. Its rarity is what makes the main button and the chosen card stand out.
@@ -225,7 +225,7 @@ Six pastels (mint, peach, lilac, olive, blue, rose) with `#24352a` text, all abo
 
 A container up to 1200px with 24px gutters on phones (narrower side margins at intermediate breakpoints), with a thin-bordered header and footer. Spacing follows a 4, 8, 16, 24, 40, 64px scale, with varied rhythm (more air between blocks than inside them).
 
-- **Home:** two columns (copy and form on the left, card art on the right) from 800px; a single column below, with the art after the form.
+- **Home:** two columns (copy and form on the left, card art with teammates seated around it on the right) from 800px; a single column below, with the art after the form.
 - **Room:** table on the left and results panel on the right (from 800px); stacked on phones. The deck is a strip at the bottom of the room.
 - **Participants:** seats sit on four sides of the table: the viewer in the middle of the bottom, the ends take up to 3 each (4 from 16 people) and the long sides share the rest, clockwise; the table grows with the rows. From 9 people seats get narrower, so up to 18 still fit around it on desktop. When the measured width cannot fit them (phones, narrow windows, more than 18 people), seats become an ordered grid inside the table itself, which supports the PRD's 30 without breaking the metaphor. Each seat's card always faces the table. The reference has only 6 fixed seats at hand-written positions; that does not scale and must not be copied.
 - **Phone:** the deck wraps into rows rather than a fan; each card has a touch target of at least 44px.
@@ -269,10 +269,10 @@ Soft, short corners: 4px on badges, 8px on buttons, fields and cards, a full cir
 Two side-by-side buttons, 48px, with an icon, deck name and a mono sample. Selected: `accent` background, `primary` border and text, a check icon replacing the sample. `aria-pressed` is mandatory.
 
 ### Playing Card (signature component)
-A rectangle with 8px radius, an index in two corners (mono value plus suit) and a central value in serif on large cards or mono on small ones. Tones: paper (default), primary, olive, mist green. The back is `primary` with an 8px inner frame and a 45-degree diamond pattern, with a central medallion carrying the suit.
+A rectangle with 8px radius, an index in two corners (mono value plus suit) and a central value in serif on large cards or mono on small ones. Tones: paper (default), primary, ochre, mist green. The back is `primary` with an 8px inner frame and a 45-degree diamond pattern, with a central medallion carrying the suit.
 - **In the deck:** 48 x 68px on desktop, with no visible heading: the raised card is the vote. The selected card turns `primary` and rises 12px; on phones, a grid that wraps into rows.
 - **At a seat:** 39 x 56px, face down until reveal, flips on Y (180 degrees) staggered per seat.
-- **Extremes:** in a divergent round, the lowest and highest cards get a 2px olive outline and a short shake. A text label accompanies it so it does not depend on color.
+- **Extremes:** in a divergent round, the lowest and highest cards get a 2px ochre outline and a short shake. A text label accompanies it so it does not depend on color. An end that holds more than half of the votes is not marked: singling out the majority reads as blame.
 - **Accessibility:** the visual is `aria-hidden`; each button has an `aria-label` ("Vote 5", "Remove vote 5") and `aria-pressed`.
 
 ### Table & Seats
@@ -282,7 +282,7 @@ A stadium-shaped table with lit felt, a printed line and a wooden rail, with eve
 An icon button at the right end of the deck (present in every phase) opens a panel above it, rendered in the page body so the scrolling deck never clips it. It holds five reaction stickers, three signal toggles (`aria-pressed`), a "Throw" row with the four items and a "Show my name" switch (off by default) and, for the facilitator only, switches that turn reactions and throws off for the room. Picking an item closes the panel and starts aiming: a pill above the deck says what to do, the table and every other seat become targets, and Escape cancels. With reactions or throws off the matching buttons are disabled and the panel says why. Too many reactions in a row show a short "slow down" line instead of failing silently. It closes on Escape or an outside press and returns focus to its button.
 
 ### Results Panel
-Empty: three tilted cards and "Ready when you are". After reveal: a title (consensus or divergence), a description, mean and median in large serif, and a horizontal bar distribution with mono counts. On the T-shirt deck, distribution only. Bars alternate `primary` and `olive`; the value and count are always also shown as text.
+Empty: three tilted cards and "Ready when you are". After reveal: a title (consensus or divergence), a description, mean and median in large serif, and a horizontal bar distribution with mono counts. On the T-shirt deck, distribution only. Bars use `primary` and `border-strong`; the value and count are always also shown as text.
 
 ### Navigation / Header
 A header with a serif wordmark and a two-tilted-cards mark, a "Copy link" button (icon and text; icon only on phones), the 3D table toggle and a preferences menu (language, sound, motion, theme). In a poker room it also carries the room's own bar: round, phase and vote count, the card link, and timer, groups and lock as labeled buttons; it sits inline from 1280px and as a second row below that. A footer strip with a back action and a short note.

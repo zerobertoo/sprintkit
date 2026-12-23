@@ -2,6 +2,8 @@ import { thumbs } from '@dicebear/collection'
 import { createAvatar } from '@dicebear/core'
 
 const BACKGROUND_COLORS = ['a3d9c0', 'f6c6ab', 'd3cdf0', 'ced299', 'b4d4e7', 'f5cbcd']
+// Brand green, terracotta, mustard, denim, plum and violet: one family, as a team.
+const BODY_COLORS = ['2f6f5e', 'c4643f', 'd79e2e', '4f7596', '8d506c', '6f66a8']
 
 export const AVATAR_ACCESSORY = {
   none: 'none',
@@ -33,7 +35,12 @@ function cached<Value>(build: (seed: string) => Value): (seed: string) => Value 
 }
 
 const avatarOf = (seed: string) =>
-  createAvatar(thumbs, { seed, backgroundColor: BACKGROUND_COLORS, radius: 50 })
+  createAvatar(thumbs, {
+    seed,
+    backgroundColor: BACKGROUND_COLORS,
+    shapeColor: BODY_COLORS,
+    radius: 50,
+  })
 
 /**
  * Draws the avatar locally, so a person's seed never leaves the browser to be fetched as an image.

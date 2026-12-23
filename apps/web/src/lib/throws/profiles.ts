@@ -59,7 +59,7 @@ export const THROW_PROFILES: Record<RetroThrowKind, ThrowProfile> = {
       spread: 70,
       startVelocity: 30,
       scalar: 1,
-      colorTokens: ['--primary', '--olive', '--avatar-mint', '--avatar-peach', '--danger'],
+      colorTokens: ['--primary', '--ochre', '--avatar-mint', '--avatar-peach', '--danger'],
     },
   },
 }

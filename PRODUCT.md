@@ -41,7 +41,7 @@ Zero friction: no login, no install; a link and a name are enough. Rooms live in
 
 ## Brand Commitments
 
-Voice: direct and light. Personality only at key moments (consensus, divergence); the rest is functional, as suits a tool. Theme has a `#2f6f5e` accent and a `#f4f6f2` light background, with an equivalent dark variant; headings in serif, body in sans serif, numbers and labels in monospace (PRD). Name: SprintKit, with the wordmark in DM Serif Display. Logo: two tilted cards (`#2f6f5e` green in front, `#66723a` olive behind; dark variant `#65b694` and `#969e66`).
+Voice: direct and light. Personality only at key moments (consensus, divergence); the rest is functional, as suits a tool. Theme has a `#2f6f5e` accent and a warm `#f7f1e7` light background, with an equivalent dark variant; headings in serif, body in sans serif, numbers and labels in monospace (PRD). Name: SprintKit, with the wordmark in DM Serif Display. Logo: two tilted cards (`#2f6f5e` green in front, `#8a5c0a` ochre behind; dark variant `#65b694` and `#dcae55`).
 
 ## Evidence on Hand
 

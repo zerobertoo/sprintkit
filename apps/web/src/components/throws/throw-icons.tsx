@@ -82,7 +82,7 @@ export function ThrowIcon({ kind, className = 'size-6' }: ThrowIconProps) {
       return (
         <Confetti
           weight="fill"
-          color="var(--olive)"
+          color="var(--ochre)"
           className={className}
           aria-hidden="true"
           focusable="false"

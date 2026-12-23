@@ -117,7 +117,7 @@ function SeatCard({
       className="relative h-14 w-10 rounded-sm"
       style={{
         perspective: 700,
-        outline: extreme ? '2px solid var(--olive)' : undefined,
+        outline: extreme ? '2px solid var(--ochre)' : undefined,
         outlineOffset: 1,
       }}
       initial={{ opacity: 0, y: calm ? 0 : isViewer ? 120 : 10, scale: calm ? 1 : 0.7 }}
@@ -301,7 +301,7 @@ export function Seat({
           <SignalBadge signal={participant.signal} />
           {isFacilitator && (
             <span
-              className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-background bg-olive text-olive-foreground"
+              className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-background bg-ochre text-ochre-foreground"
               title={copy.seat.facilitator}
             >
               <Crown className="size-2.5" aria-hidden="true" />
@@ -349,7 +349,7 @@ export function Seat({
             <span className={statusHidden ? 'sr-only' : undefined}>{statusText}</span>
           </span>
           {extreme && (
-            <span className="font-medium text-on-table-olive">
+            <span className="font-medium text-on-table-ochre">
               {!statusHidden && <span aria-hidden="true">· </span>}
               {copy.seat[extreme]}
             </span>

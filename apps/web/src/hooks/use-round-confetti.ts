@@ -5,7 +5,7 @@ import { easterEggDelayMs, UNANIMOUS_CARD_LANDING_MS } from '../lib/easter-egg-t
 import { confettiLauncher, readCssColors } from '../lib/effects/confetti-burst.ts'
 
 const CONSENSUS_DELAY_MS = 650
-const ROUND_CONFETTI_TOKENS = ['--primary', '--olive', '--avatar-mint', '--avatar-peach']
+const ROUND_CONFETTI_TOKENS = ['--primary', '--ochre', '--avatar-mint', '--avatar-peach']
 const ROUND_BURST_VELOCITY = 45
 
 function fireRoundBurst(particleCount: number, spread: number, origin: { x: number; y: number }) {

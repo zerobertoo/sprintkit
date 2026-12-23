@@ -144,20 +144,20 @@ describe('card texture size', () => {
 describe('cardPaletteFor', () => {
   it('uses the playing card tokens of each theme', () => {
     expect(cardPaletteFor(false)).toMatchObject({
-      surface: '#fdfefb',
-      foreground: '#1a2b20',
-      border: '#cfd6c9',
+      surface: '#fffcf6',
+      foreground: '#2a241c',
+      border: '#e0d5c1',
       back: '#2f6f5e',
       backInk: '#fbfcf8',
-      outline: '#66723a',
+      outline: '#573a04',
     })
     expect(cardPaletteFor(true)).toMatchObject({
-      surface: '#21201e',
-      foreground: '#ecebe4',
-      border: '#383733',
+      surface: '#2b231c',
+      foreground: '#f4ecdf',
+      border: '#46392d',
       back: '#2d5a49',
-      backInk: '#0a1d12',
-      outline: '#969e66',
+      backInk: '#0d2016',
+      outline: '#dcae55',
     })
   })
 })

@@ -1,5 +1,6 @@
 import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { avatarDataUriOf } from '../../lib/avatar.ts'
 import { type CardTone, PlayingCard } from './playing-card.tsx'
 
 interface ArtCard {
@@ -10,11 +11,19 @@ interface ArtCard {
 }
 
 const ART_CARDS: ArtCard[] = [
-  { value: '3', tone: 'olive', placement: '-translate-x-[7.5rem] translate-y-6 -rotate-[25deg]' },
+  { value: '3', tone: 'ochre', placement: '-translate-x-[7.5rem] translate-y-6 -rotate-[25deg]' },
   { value: '13', tone: 'paper', placement: 'translate-x-[7rem] -translate-y-2 rotate-[21deg]' },
   { value: '8', tone: 'accent', placement: '-translate-x-11 -translate-y-14 -rotate-[10deg]' },
   { value: '', back: true, placement: 'translate-x-12 translate-y-12 rotate-12' },
   { value: '5', tone: 'primary', placement: '-translate-x-7 translate-y-14 -rotate-[8deg]' },
+]
+
+const TEAMMATES = [
+  { seed: 'ana', position: 'top-0 left-1/2' },
+  { seed: 'bruno', position: 'top-[18%] left-[11%]' },
+  { seed: 'carla', position: 'top-[18%] left-[89%]' },
+  { seed: 'diego', position: 'top-[82%] left-[11%] max-[799px]:hidden' },
+  { seed: 'elisa', position: 'top-[82%] left-[89%] max-[799px]:hidden' },
 ]
 
 export function HomeArt() {
@@ -70,6 +79,19 @@ export function HomeArt() {
           </div>
         ))}
       </motion.div>
+      <div
+        className="pointer-events-none absolute top-6 left-1/2 z-10 aspect-square w-[min(28rem,90%)] -translate-x-1/2"
+        aria-hidden="true"
+      >
+        {TEAMMATES.map(({ seed, position }) => (
+          <img
+            key={seed}
+            src={avatarDataUriOf(seed)}
+            alt=""
+            className={`absolute size-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface shadow-small-card min-[800px]:size-14 ${position}`}
+          />
+        ))}
+      </div>
       <p className="absolute bottom-2 w-full text-center font-mono text-xs text-muted-foreground">
         {copy.home.artCaption}
       </p>

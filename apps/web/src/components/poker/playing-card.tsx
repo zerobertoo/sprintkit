@@ -2,7 +2,7 @@ import { COFFEE_CARD } from '@sprintkit/shared'
 import { Club, Coffee } from 'lucide-react'
 
 export type CardSize = 'large' | 'deck' | 'seat' | 'mini'
-export type CardTone = 'paper' | 'primary' | 'olive' | 'accent'
+export type CardTone = 'paper' | 'primary' | 'ochre' | 'accent'
 
 interface PlayingCardProps {
   value?: string

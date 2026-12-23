@@ -89,10 +89,10 @@
     color: var(--primary-foreground);
   }
 
-  .playing-card[data-tone='olive'] {
-    border-color: var(--olive);
-    background: var(--olive);
-    color: var(--olive-foreground);
+  .playing-card[data-tone='ochre'] {
+    border-color: var(--ochre);
+    background: var(--ochre);
+    color: var(--ochre-foreground);
   }
 
   .playing-card[data-tone='accent'] {

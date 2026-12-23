@@ -112,7 +112,7 @@ export function SeatTags({ view, colleagues, votes, actions, register, aimOf }: 
               <SignalBadge signal={participant.signal} />
               {participant.id === view.facilitatorId && (
                 <span
-                  className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-background bg-olive text-olive-foreground"
+                  className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-background bg-ochre text-ochre-foreground"
                   title={copy.seat.facilitator}
                 >
                   <Crown className="size-2.5" aria-hidden="true" />

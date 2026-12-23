@@ -144,15 +144,15 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
       </mesh>
       <mesh position={[0, 3.2, 0]}>
         <boxGeometry args={[2 * halfWidth, 6.4, 2 * (rz + 3.25)]} />
-        <meshStandardMaterial color={dark ? '#41604f' : '#dfe7d6'} roughness={1} side={BackSide} />
+        <meshStandardMaterial color={dark ? '#6b5648' : '#f0e2cc'} roughness={1} side={BackSide} />
       </mesh>
       <mesh position={[0, 0.5, wall - 0.02]}>
         <planeGeometry args={[2 * halfWidth, 1]} />
-        <meshStandardMaterial color={dark ? '#5c4230' : '#9a7450'} roughness={0.7} />
+        <meshStandardMaterial color={dark ? '#4a3325' : '#9a7450'} roughness={0.7} />
       </mesh>
       <mesh position={[0, 0.5, 0.02 - wall]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[2 * halfWidth, 1]} />
-        <meshStandardMaterial color={dark ? '#5c4230' : '#9a7450'} roughness={0.7} />
+        <meshStandardMaterial color={dark ? '#4a3325' : '#9a7450'} roughness={0.7} />
       </mesh>
       <Decor rx={rx} rz={rz} wall={wall} halfWidth={halfWidth} windowX={windowX} dark={dark} />
       <CityWindow position={[-windowX, 2.05, wall]} dark={dark} />
@@ -165,7 +165,7 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
       <Plant position={[0.6 - halfWidth, 0, -wall - 0.7]} />
       <Plant position={[halfWidth - 0.6, 0, -wall - 0.7]} />
       <group position={[0, 2.85, -rz * 0.15]}>
-        {/* Mustard outside and lit inside: the walls are green, and a green shade melts into them. */}
+        {/* Mustard outside and lit inside, so the shade stands out from the warm walls. */}
         <mesh>
           <coneGeometry args={[0.55, 0.34, 40, 1, true]} />
           <meshStandardMaterial color="#c49a3f" emissive="#3d2c0c" />

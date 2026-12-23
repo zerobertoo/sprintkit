@@ -85,7 +85,8 @@ function hairShell(): BufferGeometry {
 }
 
 function hairParts(bodyColor: string): BufferGeometry[] {
-  const color = HAIR[bodyColor.charCodeAt(1) % HAIR.length] ?? '#2b1d14'
+  const shade = [...bodyColor].reduce((sum, digit) => sum + digit.charCodeAt(0), 0)
+  const color = HAIR[shade % HAIR.length] ?? '#2b1d14'
   const withBun = bodyColor.charCodeAt(2) % 2 === 0
   return [
     painted(hairShell(), color),

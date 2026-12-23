@@ -10,6 +10,9 @@ export const useThemeStore = create<ThemeStore>((set, get) => ({
   toggle() {
     const dark = !get().dark
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', dark ? '#1e1813' : '#f7f1e7')
     try {
       localStorage.setItem('sprintkit:theme', dark ? 'dark' : 'light')
     } catch {

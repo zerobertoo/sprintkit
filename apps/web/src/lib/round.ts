@@ -1,8 +1,8 @@
 import { COFFEE_CARD, UNSURE_CARD } from '@sprintkit/shared'
 
 export interface ExtremeCards {
-  lowest: string
-  highest: string
+  lowest: string | null
+  highest: string | null
 }
 
 // Only meaningful cards count: "?" and the coffee break say nothing about size.
@@ -29,5 +29,11 @@ export function findExtremeCards(
   const lowest = order[Math.min(...positions)]
   const highest = order[Math.max(...positions)]
   if (lowest === undefined || highest === undefined || lowest === highest) return null
-  return { lowest, highest }
+  // Marking the card most people chose would single out the majority.
+  const heldByMost = (position: number) =>
+    positions.filter((other) => other === position).length * 2 > positions.length
+  return {
+    lowest: heldByMost(order.indexOf(lowest)) ? null : lowest,
+    highest: heldByMost(order.indexOf(highest)) ? null : highest,
+  }
 }
