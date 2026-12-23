@@ -25,7 +25,7 @@ export const ptBR: Copy = {
     cancel: 'Cancelar',
     refreshing: 'Buscando quadros novos, pode levar alguns segundos…',
     refreshed: 'Quadros novos no ar. Uma nova semana começou hoje.',
-    availableAgain: (time: string) => `Dá para trocar os quadros de novo em ${time}.`,
+    availableAgain: (time: string) => `Liberado de novo em ${time}`,
     tooSoon: 'Os quadros foram trocados há pouco. Tente mais tarde.',
     refreshFailed: 'O museu não respondeu. Os quadros atuais continuam.',
   },

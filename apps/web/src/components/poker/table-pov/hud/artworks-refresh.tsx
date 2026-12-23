@@ -14,7 +14,7 @@ export function ArtworksRefresh({ availableAt }: { availableAt: number }) {
   const [result, setResult] = useState<Ack | null>(null)
   const cooling = Date.now() < availableAt
 
-  const warningId = useId()
+  const messageId = useId()
   const confirmRef = useRef<HTMLButtonElement>(null)
   const refreshRef = useRef<HTMLButtonElement>(null)
   const wasConfirming = useRef(false)
@@ -32,7 +32,8 @@ export function ArtworksRefresh({ availableAt }: { availableAt: number }) {
     setResult(await refresh())
   }
 
-  let message: string | null = null
+  // the warning holds the place of every later message, so that no step resizes the panel
+  let message = copy.artworks.refreshWarning
   if (refreshing) message = copy.artworks.refreshing
   else if (result?.ok) message = copy.artworks.refreshed
   else if (result) {
@@ -42,23 +43,28 @@ export function ArtworksRefresh({ availableAt }: { availableAt: number }) {
 
   return (
     <>
+      <p
+        id={messageId}
+        role="status"
+        className={`m-0 min-h-8 leading-4 ${confirming ? '' : 'text-muted-foreground'}`}
+      >
+        {message}
+      </p>
       {confirming ? (
-        <>
-          <p id={warningId} className="m-0">
-            {copy.artworks.refreshWarning}
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="primary"
-              ref={confirmRef}
-              aria-describedby={warningId}
-              onClick={() => void confirm()}
-            >
-              {copy.artworks.confirm}
-            </Button>
-            <Button onClick={() => setConfirming(false)}>{copy.artworks.cancel}</Button>
-          </div>
-        </>
+        <div className="flex gap-2">
+          <Button
+            variant="primary"
+            className="flex-1"
+            ref={confirmRef}
+            aria-describedby={messageId}
+            onClick={() => void confirm()}
+          >
+            {copy.artworks.confirm}
+          </Button>
+          <Button className="flex-1" onClick={() => setConfirming(false)}>
+            {copy.artworks.cancel}
+          </Button>
+        </div>
       ) : (
         // not `disabled`: the button has to keep the keyboard focus
         <Button
@@ -71,20 +77,15 @@ export function ArtworksRefresh({ availableAt }: { availableAt: number }) {
             setConfirming(true)
           }}
         >
-          {copy.artworks.refresh}
+          {cooling
+            ? copy.artworks.availableAgain(
+                new Intl.DateTimeFormat(language, {
+                  dateStyle: 'short',
+                  timeStyle: 'short',
+                }).format(availableAt),
+              )
+            : copy.artworks.refresh}
         </Button>
-      )}
-      <p role="status" className="m-0 empty:hidden">
-        {message}
-      </p>
-      {cooling && (
-        <p className="m-0 text-muted-foreground">
-          {copy.artworks.availableAgain(
-            new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'short' }).format(
-              availableAt,
-            ),
-          )}
-        </p>
       )}
     </>
   )
