@@ -9,6 +9,7 @@ import {
 } from '@sprintkit/room-rules'
 import { ERROR_CODE } from '@sprintkit/shared'
 import type { FastifyInstance } from 'fastify'
+import { clientAddressFrom } from './client-address.ts'
 import {
   hashTeamSecret,
   newParticipantId,
@@ -53,7 +54,11 @@ export function registerTeamRoutes(app: FastifyInstance, options: TeamRoutesOpti
       if (provided !== options.accessCode)
         return reply.code(401).send({ error: ERROR_CODE.unauthorized })
     }
-    if (!options.createLimiter.allow(request.ip)) {
+    if (
+      !options.createLimiter.allow(
+        clientAddressFrom(request.socket.remoteAddress ?? '', request.headers['x-forwarded-for']),
+      )
+    ) {
       return reply.code(429).send({ error: ERROR_CODE.rateLimited })
     }
     const inviteSecret = newTeamSecret()

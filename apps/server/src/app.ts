@@ -88,7 +88,8 @@ function normalizePublicUrl(publicUrl: string | undefined): string {
 }
 
 export function buildApp(options: AppOptions = {}) {
-  // Behind a reverse proxy (Traefik) the client address is only real through X-Forwarded-For.
+  // trustProxy is for the request logs only: it takes the first X-Forwarded-For entry, which a client can
+  // forge, so anything that limits by address goes through clientAddressFrom.
   const app = Fastify({ logger: options.logger ?? false, trustProxy: true })
   const io: PokerServer = new Server(app.server, {
     serveClient: false,

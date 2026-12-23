@@ -111,6 +111,7 @@ import {
   updateRetroDraftPayloadSchema,
   voteRetroCardPayloadSchema,
 } from '@sprintkit/shared'
+import { clientAddressFrom } from '../client-address.ts'
 import { broadcastRoomState } from './broadcast.ts'
 import type { PokerSocket, SocketDependencies } from './types.ts'
 
@@ -129,8 +130,8 @@ function isAccessCodeValid(expected: string, received: string | undefined): bool
   return timingSafeEqual(digest(expected), digest(received))
 }
 
-function clientAddressOf(socket: PokerSocket): string {
-  return socket.handshake.address
+function clientAddressOf({ handshake }: PokerSocket): string {
+  return clientAddressFrom(handshake.address, handshake.headers['x-forwarded-for'])
 }
 
 export function registerSocketHandlers(dependencies: SocketDependencies): void {
