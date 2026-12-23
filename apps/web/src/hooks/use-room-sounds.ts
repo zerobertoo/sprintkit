@@ -19,7 +19,7 @@ function voterIdsOf(view: PokerRoomView): string {
 }
 
 /**
- * Plays the poker room's own sounds: a tick when someone votes, a sound of its own for each signal someone else raises, and the reveal with its scene.
+ * Plays the poker room's own sounds: a tick when someone votes, a sound of its own for each signal raised, and the reveal with its scene.
  * Joining a room that is already revealed stays silent, like the reveal animation does.
  */
 export function useRoomSounds(
@@ -50,15 +50,10 @@ export function useRoomSounds(
     // Coming back online reruns this with the stale list; only a state that arrived after it may set the baseline.
     if (online && lastParticipants.current === view.participants) return
     lastParticipants.current = view.participants
-    const { baseline, raised } = signalStep(
-      previousSignals.current,
-      online,
-      view.participants,
-      view.viewerId,
-    )
+    const { baseline, raised } = signalStep(previousSignals.current, online, view.participants)
     previousSignals.current = baseline
     for (const signal of raised) play(SIGNAL_SOUND_CUE[signal])
-  }, [online, view.participants, view.viewerId, play])
+  }, [online, view.participants, play])
 
   const wasRevealed = useRef<boolean | null>(null)
   useEffect(() => {

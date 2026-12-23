@@ -60,69 +60,63 @@ describe('voteTickDue', () => {
 })
 
 describe('raisedSignals', () => {
-  const VIEWER = 'me'
   const raised = (entries: Record<string, SignalKind | null>) =>
     Object.entries(entries).map(([id, signal]) => ({ id, signal }))
   const snapshot = (entries: Record<string, SignalKind | null>) =>
     signalsByParticipant(raised(entries))
 
-  it('reports a signal someone else raises', () => {
+  it('reports a signal that goes up', () => {
     const before = snapshot({ me: null, ana: null })
-    expect(raisedSignals(before, raised({ me: null, ana: 'hand' }), VIEWER)).toEqual(['hand'])
+    expect(raisedSignals(before, raised({ me: null, ana: 'hand' }))).toEqual(['hand'])
   })
 
   it.each(SIGNAL_KINDS)('reports the %s signal', (kind) => {
     const before = snapshot({ ana: null })
-    expect(raisedSignals(before, raised({ ana: kind }), VIEWER)).toEqual([kind])
+    expect(raisedSignals(before, raised({ ana: kind }))).toEqual([kind])
   })
 
   it('reports each kind once when several people raise at the same time', () => {
     const before = snapshot({ ana: null, bob: null, cris: null })
     const after = raised({ ana: 'time', bob: 'hand', cris: 'time' })
-    expect(raisedSignals(before, after, VIEWER)).toEqual(['time', 'hand'])
+    expect(raisedSignals(before, after)).toEqual(['time', 'hand'])
   })
 
   it('reports the new signal when someone switches', () => {
     const before = snapshot({ ana: 'hand' })
-    expect(raisedSignals(before, raised({ ana: 'time' }), VIEWER)).toEqual(['time'])
+    expect(raisedSignals(before, raised({ ana: 'time' }))).toEqual(['time'])
   })
 
   it('stays silent for the first state after a reconnect, then reports later raises', () => {
-    const online = signalStep(null, true, raised({ ana: null }), VIEWER)
-    const dropped = signalStep(online.baseline, false, raised({ ana: null }), VIEWER)
+    const online = signalStep(null, true, raised({ ana: null }))
+    const dropped = signalStep(online.baseline, false, raised({ ana: null }))
     expect(dropped).toEqual({ baseline: null, raised: [] })
-    const reconnected = signalStep(dropped.baseline, true, raised({ ana: 'hand' }), VIEWER)
+    const reconnected = signalStep(dropped.baseline, true, raised({ ana: 'hand' }))
     expect(reconnected.raised).toEqual([])
-    const later = signalStep(
-      reconnected.baseline,
-      true,
-      raised({ ana: 'hand', bob: 'time' }),
-      VIEWER,
-    )
+    const later = signalStep(reconnected.baseline, true, raised({ ana: 'hand', bob: 'time' }))
     expect(later.raised).toEqual([])
     expect(
-      signalStep(later.baseline, true, raised({ ana: 'hand', bob: 'context' }), VIEWER).raised,
+      signalStep(later.baseline, true, raised({ ana: 'hand', bob: 'context' })).raised,
     ).toEqual(['context'])
   })
 
-  it("stays silent for the viewer's own signal", () => {
+  it("reports the viewer's own signal", () => {
     const before = snapshot({ me: null })
-    expect(raisedSignals(before, raised({ me: 'hand' }), VIEWER)).toEqual([])
+    expect(raisedSignals(before, raised({ me: 'hand' }))).toEqual(['hand'])
   })
 
   it('stays silent when a signal is lowered or nothing changes', () => {
     const before = snapshot({ ana: 'hand', bob: null })
-    expect(raisedSignals(before, raised({ ana: null, bob: null }), VIEWER)).toEqual([])
-    expect(raisedSignals(before, raised({ ana: 'hand', bob: null }), VIEWER)).toEqual([])
+    expect(raisedSignals(before, raised({ ana: null, bob: null }))).toEqual([])
+    expect(raisedSignals(before, raised({ ana: 'hand', bob: null }))).toEqual([])
   })
 
   it('stays silent on the first list the screen sees', () => {
-    expect(raisedSignals(null, raised({ ana: 'hand' }), VIEWER)).toEqual([])
+    expect(raisedSignals(null, raised({ ana: 'hand' }))).toEqual([])
   })
 
   it('stays silent for someone who arrives already holding a signal', () => {
     const before = snapshot({ me: null })
-    expect(raisedSignals(before, raised({ me: null, ana: 'hand' }), VIEWER)).toEqual([])
+    expect(raisedSignals(before, raised({ me: null, ana: 'hand' }))).toEqual([])
   })
 })
 
