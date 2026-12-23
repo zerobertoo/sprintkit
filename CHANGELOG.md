@@ -22,7 +22,7 @@ The project is named SprintKit: planning poker is its first module, and a sprint
 
 - Weekly wall pictures: the server offers CC0 paintings from the Cleveland Museum of Art, a new set every week, for the walls of the 3D view. Set `WALL_PICTURES_PATH` to keep them across restarts. A button in the 3D view lists the four paintings with title, artist, date and a link to the museum page.
 
-- Poker throws: aim a paper plane, a paper ball, confetti or a tomato at the table or at a seat. Anonymous by default, never stored, rate limited, switchable by the facilitator and shown as a fade in calm mode. The throw engine is shared with the retrospective and plays its flights with transform keyframes, so the paper plane no longer stutters.
+- Poker throws: aim a paper plane, a paper ball, confetti or a tomato at the table or at a seat. Always anonymous, never stored, rate limited, switchable by the facilitator and shown as a fade in calm mode. The throw engine is shared with the retrospective and plays its flights with transform keyframes, so the paper plane no longer stutters.
 
 - Confetti (the round reveal and the throws) now comes from party.js, which replaces canvas-confetti: one particle library, main thread only, so it works under the server's content security policy.
 

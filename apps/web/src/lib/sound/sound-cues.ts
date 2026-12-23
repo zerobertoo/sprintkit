@@ -1,5 +1,7 @@
 export const SOUND_CUE = {
-  signalRaised: 'signalRaised',
+  handSignal: 'handSignal',
+  contextSignal: 'contextSignal',
+  timeSignal: 'timeSignal',
   gavelThud: 'gavelThud',
   arrival: 'arrival',
   vote: 'vote',
@@ -22,6 +24,8 @@ interface CueDefinition {
   notes: readonly CueNote[]
   silencedByCalm: boolean
   minGapMs: number
+  // Cues with the same key share one cooldown, so they never play over each other.
+  cooldownKey?: string
 }
 
 function note(
@@ -36,10 +40,31 @@ function note(
 
 // Calm spares only the timer end: it is a deadline cue, not decoration.
 export const SOUND_CUE_DEFINITIONS: Record<SoundCue, CueDefinition> = {
-  signalRaised: {
-    notes: [note(880, 0, 0.1, 0.09, 'triangle'), note(1046.5, 0.09, 0.16, 0.09, 'triangle')],
+  // Two knocks, like at a door.
+  handSignal: {
+    notes: [note(330, 0, 0.07, 0.11, 'triangle'), note(330, 0.14, 0.07, 0.11, 'triangle')],
     silencedByCalm: true,
-    minGapMs: 400,
+    minGapMs: 600,
+    cooldownKey: 'signal',
+  },
+  // Rises like a question.
+  contextSignal: {
+    notes: [note(587.33, 0, 0.14, 0.09), note(880, 0.14, 0.26, 0.09)],
+    silencedByCalm: true,
+    minGapMs: 600,
+    cooldownKey: 'signal',
+  },
+  // A clock: tick, tock, tick, tock.
+  timeSignal: {
+    notes: [
+      note(1400, 0, 0.05, 0.06, 'triangle'),
+      note(1050, 0.16, 0.05, 0.06, 'triangle'),
+      note(1400, 0.32, 0.05, 0.06, 'triangle'),
+      note(1050, 0.48, 0.05, 0.06, 'triangle'),
+    ],
+    silencedByCalm: true,
+    minGapMs: 600,
+    cooldownKey: 'signal',
   },
   gavelThud: {
     notes: [note(110, 0, 0.14, 0.11), note(72, 0.03, 0.22, 0.11)],

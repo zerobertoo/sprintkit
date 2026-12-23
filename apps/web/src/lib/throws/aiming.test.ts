@@ -4,11 +4,10 @@ import { type AimingState, aimTargets, availableKinds, nextAimingState } from '.
 const idle: AimingState = { phase: 'idle' }
 
 describe('nextAimingState', () => {
-  it('starts aiming, anonymous, when an item is picked from idle', () => {
+  it('starts aiming when an item is picked from idle', () => {
     expect(nextAimingState(idle, { type: 'pick', kind: 'confetti' })).toEqual({
       phase: 'aiming',
       kind: 'confetti',
-      named: false,
     })
   })
 
@@ -17,14 +16,11 @@ describe('nextAimingState', () => {
     expect(nextAimingState(aiming, { type: 'pick', kind: 'confetti' })).toEqual(idle)
   })
 
-  it('switches to another item without losing the chosen visibility', () => {
-    const named = nextAimingState(nextAimingState(idle, { type: 'pick', kind: 'confetti' }), {
-      type: 'toggleNamed',
-    })
-    expect(nextAimingState(named, { type: 'pick', kind: 'tomato' })).toEqual({
+  it('switches to another item while aiming', () => {
+    const aiming = nextAimingState(idle, { type: 'pick', kind: 'confetti' })
+    expect(nextAimingState(aiming, { type: 'pick', kind: 'tomato' })).toEqual({
       phase: 'aiming',
       kind: 'tomato',
-      named: true,
     })
   })
 
@@ -32,12 +28,6 @@ describe('nextAimingState', () => {
     const aiming = nextAimingState(idle, { type: 'pick', kind: 'paper-ball' })
     expect(nextAimingState(aiming, { type: 'cancel' })).toEqual(idle)
     expect(nextAimingState(aiming, { type: 'thrown' })).toEqual(idle)
-  })
-
-  it('flips the name switch while aiming and ignores it when idle', () => {
-    const aiming = nextAimingState(idle, { type: 'pick', kind: 'paper-ball' })
-    expect(nextAimingState(aiming, { type: 'toggleNamed' })).toMatchObject({ named: true })
-    expect(nextAimingState(idle, { type: 'toggleNamed' })).toEqual(idle)
   })
 })
 

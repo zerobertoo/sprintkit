@@ -262,7 +262,6 @@ export const ptBR: Copy = {
       tomato: 'Tomate',
       confetti: 'Confete',
     },
-    showName: 'Mostrar meu nome',
     showIncoming: 'Mostrar arremessos de outras pessoas',
     switchLabel: 'Permitir arremessos',
     switchedOffReason: 'A facilitação desligou os arremessos',

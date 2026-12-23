@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import {
   easterEggSoundPlan,
   revealCueDue,
+  SIGNAL_SOUND_CUE,
   signalStep,
   voteTickDue,
 } from '../lib/sound/room-sound-plan.ts'
@@ -18,7 +19,7 @@ function voterIdsOf(view: PokerRoomView): string {
 }
 
 /**
- * Plays the poker room's own sounds: a tick when someone votes, a chime when someone else raises a signal, and the reveal with its scene.
+ * Plays the poker room's own sounds: a tick when someone votes, a sound of its own for each signal someone else raises, and the reveal with its scene.
  * Joining a room that is already revealed stays silent, like the reveal animation does.
  */
 export function useRoomSounds(
@@ -49,14 +50,14 @@ export function useRoomSounds(
     // Coming back online reruns this with the stale list; only a state that arrived after it may set the baseline.
     if (online && lastParticipants.current === view.participants) return
     lastParticipants.current = view.participants
-    const { baseline, ring } = signalStep(
+    const { baseline, raised } = signalStep(
       previousSignals.current,
       online,
       view.participants,
       view.viewerId,
     )
     previousSignals.current = baseline
-    if (ring) play(SOUND_CUE.signalRaised)
+    for (const signal of raised) play(SIGNAL_SOUND_CUE[signal])
   }, [online, view.participants, view.viewerId, play])
 
   const wasRevealed = useRef<boolean | null>(null)

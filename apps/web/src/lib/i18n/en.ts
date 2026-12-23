@@ -258,7 +258,6 @@ export const en = {
       tomato: 'Tomato',
       confetti: 'Confetti',
     },
-    showName: 'Show my name',
     showIncoming: 'Show throws from others',
     switchLabel: 'Allow throws',
     switchedOffReason: 'The facilitator turned throws off',

@@ -39,7 +39,9 @@ describe('sound cue registry', () => {
   it('has no cue for reactions: only signals and room moments make a sound', () => {
     expect(Object.keys(SOUND_CUE_DEFINITIONS).sort()).toEqual(
       [
-        SOUND_CUE.signalRaised,
+        SOUND_CUE.handSignal,
+        SOUND_CUE.contextSignal,
+        SOUND_CUE.timeSignal,
         SOUND_CUE.gavelThud,
         SOUND_CUE.arrival,
         SOUND_CUE.vote,
@@ -49,6 +51,15 @@ describe('sound cue registry', () => {
         SOUND_CUE.timerEnd,
       ].sort(),
     )
+  })
+})
+
+describe('signal cues', () => {
+  it('gives each signal a sound of its own, so it can be told apart by ear', () => {
+    const tunes = [SOUND_CUE.handSignal, SOUND_CUE.contextSignal, SOUND_CUE.timeSignal].map((cue) =>
+      JSON.stringify(SOUND_CUE_DEFINITIONS[cue].notes),
+    )
+    expect(new Set(tunes).size).toBe(tunes.length)
   })
 })
 

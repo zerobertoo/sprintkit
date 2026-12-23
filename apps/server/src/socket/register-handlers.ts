@@ -388,7 +388,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
   }
 
   // A poker throw is only relayed: nothing is saved or logged, and a late joiner never sees it. The event carries
-  // no sender id and no origin, so an anonymous throw cannot be traced back to anyone.
+  // no sender id and no origin, so a throw cannot be traced back to anyone.
   async function relayPokerThrow(socket: PokerSocket, payload: SendThrowPayload): Promise<Ack> {
     const session = socket.data.session
     if (!session) return fail(ERROR_CODE.forbidden)
@@ -418,7 +418,6 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         id: dependencies.newToken(),
         kind: payload.kind,
         aim: payload.aim,
-        authorName: resolved.value.authorName,
       }
       for (const other of await io.in(room.id).fetchSockets()) {
         const otherSession = other.data.session
