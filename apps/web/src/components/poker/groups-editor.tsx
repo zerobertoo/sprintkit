@@ -11,14 +11,9 @@ import {
   normalizeGroupName,
   removalNeedsConfirmation,
 } from '../../lib/group-editing.ts'
+import { type DraftGroup, useGroupsEditorStore } from '../../stores/groups-editor-store.ts'
 import { Button } from '../ui/button.tsx'
 import { GroupPopover } from './group-popover.tsx'
-
-interface DraftGroup {
-  key: number
-  id: string | null
-  name: string
-}
 
 interface GroupsEditorProps {
   view: Pick<PokerRoomView, 'groups' | 'participants' | 'groupResults'>
@@ -32,12 +27,16 @@ interface EditorFormProps extends GroupsEditorProps {
 
 function EditorForm({ view, onSave, onDone, onDirtyChange }: EditorFormProps) {
   const copy = useCopy()
-  const nextKey = useRef(view.groups.length)
-  const [drafts, setDrafts] = useState<DraftGroup[]>(() =>
+  const [initialDrafts] = useState<DraftGroup[]>(() =>
     view.groups.length === 0
       ? [{ key: 0, id: null, name: '' }]
       : view.groups.map((group, key) => ({ key, id: group.id, name: group.name })),
   )
+  const drafts = useGroupsEditorStore((state) => state.drafts) ?? initialDrafts
+  const storeDrafts = useGroupsEditorStore((state) => state.setDrafts)
+  const setDrafts = (change: (current: DraftGroup[]) => DraftGroup[]) =>
+    storeDrafts(change(useGroupsEditorStore.getState().drafts ?? initialDrafts))
+  const nextKey = useRef(Math.max(...drafts.map((draft) => draft.key), 0))
   const [pendingRemovalKey, setPendingRemovalKey] = useState<number | null>(null)
   const [showProblems, setShowProblems] = useState(false)
   const dirty = groupDraftsAreDirty(view.groups, drafts)
@@ -195,8 +194,12 @@ export function GroupsEditor({
 }: GroupsEditorProps & { triggerClassName?: string }) {
   const copy = useCopy()
   const hasGroups = view.groups.length > 0
+  const open = useGroupsEditorStore((state) => state.open)
+  const setOpen = useGroupsEditorStore((state) => state.setOpen)
   return (
     <GroupPopover
+      open={open}
+      onOpenChange={setOpen}
       triggerLabel={
         <>
           <Users className="size-4" aria-hidden="true" />

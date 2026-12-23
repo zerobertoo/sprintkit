@@ -1,11 +1,10 @@
 const VIEWER_ANGLE = Math.PI / 2
 const NEIGHBOR_GAP = (46 * Math.PI) / 180
-// Below four people nobody sits beside the viewer: there would be no one left across the table.
-export const SIDE_NEIGHBORS_FROM = 4
+// Below this the equal shares of the oval would put the neighbours behind the camera's view.
+export const CROWDED_TABLE_FROM = Math.floor((2 * Math.PI) / NEIGHBOR_GAP) + 1
 const BODY_OFFSET = 0.32
-const CARD_INSET = 0.34
-// The viewer's card lies further in, or the hand of cards would cover it.
-const VIEWER_CARD_INSET = 0.7
+// Equal for everyone, and far enough in for the viewer's card to show above the hand of cards.
+const CARD_INSET = 0.55
 export const TABLE_CARD_WIDTH = 0.2
 
 type Vector = [number, number, number]
@@ -24,10 +23,7 @@ export function tableSizeFor(count: number): { rx: number; rz: number } {
 }
 
 function colleagueAngle(index: number, count: number): number {
-  if (count < SIDE_NEIGHBORS_FROM) {
-    const spread = Math.PI / 3
-    return (Math.PI * 3) / 2 + (index - 1 - (count - 2) / 2) * spread
-  }
+  if (count < CROWDED_TABLE_FROM) return VIEWER_ANGLE + (index * 2 * Math.PI) / count
   const span = 2 * Math.PI - 2 * NEIGHBOR_GAP
   return VIEWER_ANGLE + NEIGHBOR_GAP + ((index - 1) * span) / (count - 2)
 }
@@ -44,11 +40,10 @@ export function povSeats(count: number): PovSeat[] {
     const length = Math.hypot(normalX, normalZ)
     const outX = normalX / length
     const outZ = normalZ / length
-    const inset = index === 0 ? VIEWER_CARD_INSET : CARD_INSET
     return {
       angle,
       body: [x + outX * BODY_OFFSET, 0, z + outZ * BODY_OFFSET],
-      card: [x - outX * inset, 0, z - outZ * inset],
+      card: [x - outX * CARD_INSET, 0, z - outZ * CARD_INSET],
       facing: Math.atan2(-outX, -outZ),
     }
   })

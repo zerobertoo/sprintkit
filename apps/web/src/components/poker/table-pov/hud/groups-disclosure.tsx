@@ -1,6 +1,7 @@
 import { Users } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react'
 import { useCopy } from '../../../../hooks/use-copy.ts'
+import { useGroupsEditorStore } from '../../../../stores/groups-editor-store.ts'
 import { Button } from '../../../ui/button.tsx'
 
 export function GroupsDisclosure({
@@ -15,6 +16,9 @@ export function GroupsDisclosure({
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
+  // An editor carried over from the flat table needs its button on screen to hang from.
+  const editing = useGroupsEditorStore((state) => state.open)
+  const expanded = open || editing
 
   function handleKeyDown(event: KeyboardEvent) {
     // A popover inside closes itself first.
@@ -37,9 +41,9 @@ export function GroupsDisclosure({
           data-groups-toggle
           variant="outline"
           className="bg-surface"
-          aria-expanded={open}
+          aria-expanded={expanded}
           aria-controls={id}
-          onClick={() => setOpen(!open)}
+          onClick={() => setOpen(!expanded)}
         >
           <Users className="size-4" aria-hidden="true" />
           {copy.groups.editorTitle}
@@ -49,7 +53,7 @@ export function GroupsDisclosure({
         id={id}
         data-hud-block
         className={`max-h-[calc(var(--stage-height)-var(--hand-clearance)-7.5rem)] overflow-y-auto rounded-2xl border border-border bg-surface px-2 py-1 @max-[75rem]:max-h-[calc(var(--stage-height)-var(--hand-clearance)-10.5rem)] @max-[75rem]:mt-1 @max-[75rem]:w-[22rem] @max-[75rem]:[&>section]:justify-center @min-[75rem]:w-60 ${
-          open ? '' : '@max-[75rem]:hidden'
+          expanded ? '' : '@max-[75rem]:hidden'
         }`}
       >
         {children}

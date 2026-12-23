@@ -26,6 +26,9 @@ interface GroupPopoverProps {
   onBeforeOpen?: () => boolean
   // False when a click does its action directly, so the trigger does not announce a panel that never opens.
   opensPanel?: boolean
+  // Pass both to keep the panel open across a remount of the popover.
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   children: (close: () => void, setDirty: (dirty: boolean) => void) => ReactNode
 }
 
@@ -40,9 +43,13 @@ export function GroupPopover({
   initialFocusSelector,
   onBeforeOpen,
   opensPanel = true,
+  open: controlledOpen,
+  onOpenChange,
   children,
 }: GroupPopoverProps) {
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = controlledOpen ?? ownOpen
+  const setOpen = onOpenChange ?? setOwnOpen
   const [position, setPosition] = useState({ top: 0, left: 0 })
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -52,7 +59,9 @@ export function GroupPopover({
   const close = useCallback(() => {
     if (panelRef.current?.contains(document.activeElement)) triggerRef.current?.focus()
     setOpen(false)
-  }, [])
+    // Here and not on open: a remounted panel reports its unsaved changes before this effect would run.
+    dirtyRef.current = false
+  }, [setOpen])
 
   const dirtyRef = useRef(false)
   const setDirty = useCallback((dirty: boolean) => {
@@ -61,7 +70,6 @@ export function GroupPopover({
 
   useEffect(() => {
     if (!open) return
-    dirtyRef.current = false
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node
       const inside = containerRef.current?.contains(target) || panelRef.current?.contains(target)

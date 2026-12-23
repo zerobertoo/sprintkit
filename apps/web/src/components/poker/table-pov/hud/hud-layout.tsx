@@ -108,7 +108,7 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
         </div>
       </div>
 
-      <GroupsDisclosure hasGroups={view.groups.length > 0}>
+      <GroupsDisclosure hasGroups={view.groups.length > 0 || view.history.length > 0}>
         <GroupControls
           view={view}
           isFacilitator={isFacilitator}

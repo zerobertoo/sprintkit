@@ -1,11 +1,11 @@
-import { povSeats, SIDE_NEIGHBORS_FROM, tableSizeFor } from './seating.ts'
+import { CROWDED_TABLE_FROM, povSeats, tableSizeFor } from './seating.ts'
 
 export const TABLE_HEIGHT = 0.75
 export const EYE_HEIGHT = 1.7
 const SEAT_BACK = 0.95
 const FOV_RANGE = { min: 48, max: 78 } as const
 // Room kept beside the outermost colleague, in world units.
-const BODY_MARGIN = 0.3
+const BODY_MARGIN = 0.55
 
 export const LOOK_LIMIT = { yaw: 1.92, pitchUp: 0.45, pitchDown: 0.55 } as const
 
@@ -33,8 +33,8 @@ export function povPose(count: number): PovPose {
 export function povFov(count: number, aspect: number): number {
   const depth = povPose(count).position[2]
   const colleagues = povSeats(count).slice(1)
-  // The two side neighbours belong at the edge of the view, so they do not widen the lens.
-  const framed = count >= SIDE_NEIGHBORS_FROM ? colleagues.slice(1, -1) : colleagues
+  // In a crowd the two side neighbours belong at the edge of the view, so they do not widen the lens.
+  const framed = count >= CROWDED_TABLE_FROM ? colleagues.slice(1, -1) : colleagues
   const halfWidth = Math.max(
     0,
     ...framed.map(({ body }) => (Math.abs(body[0]) + BODY_MARGIN) / (depth - body[2])),

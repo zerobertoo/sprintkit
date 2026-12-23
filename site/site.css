@@ -175,6 +175,13 @@ h1 span {
   margin-top: 2rem;
 }
 
+@media (max-width: 30rem) {
+  .actions .button {
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+}
+
 .button {
   display: inline-flex;
   min-height: 2.75rem;

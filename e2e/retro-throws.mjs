@@ -22,7 +22,7 @@ try {
     await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 900 } })
   ).newPage()
 
-  await host.goto(baseUrl)
+  await host.goto(new URL('/?preview=retro', baseUrl).href)
   await host.getByLabel('Your name').fill('Ana')
   await host.getByRole('button', { name: 'Retrospective' }).click()
   await host.getByRole('button', { name: 'Create a retrospective' }).click()

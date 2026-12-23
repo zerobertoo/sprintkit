@@ -51,7 +51,17 @@ export function VerdictAnnouncement({ view }: { view: RevealedRoomView | null })
   )
 }
 
-export function ResultDistribution({ view }: { view: RevealedRoomView }) {
+// Past this many, two columns keep the reveal from pushing the page into a scroll.
+const MAX_BARS_IN_ONE_COLUMN = 5
+
+export function ResultDistribution({
+  view,
+  columns = false,
+}: {
+  view: RevealedRoomView
+  // Only for a panel as wide as the page: the 3D drawer has no room for two.
+  columns?: boolean
+}) {
   const copy = useCopy()
   const { calm } = useMotionLevel()
   const total = Object.keys(view.votes).length
@@ -62,11 +72,13 @@ export function ResultDistribution({ view }: { view: RevealedRoomView }) {
   return (
     <div>
       <h3 className="mb-1 text-[0.8125rem] font-medium">{copy.results.distribution}</h3>
-      <ul className="m-0 p-0">
+      <ul
+        className={`m-0 p-0 ${columns && view.results.distribution.length > MAX_BARS_IN_ONE_COLUMN ? 'min-[800px]:columns-2 min-[800px]:gap-x-8' : ''}`}
+      >
         {view.results.distribution.map((entry, index) => (
           <li
             key={entry.card}
-            className="mt-2 grid list-none grid-cols-[2rem_1fr_1.5rem] items-center gap-3 font-mono text-xs"
+            className="grid break-inside-avoid pt-2 list-none grid-cols-[2rem_1fr_1.5rem] items-center gap-3 font-mono text-xs"
             aria-label={`${entry.card === COFFEE_CARD ? copy.results.coffeeBreak : entry.card}: ${copy.results.voteCount(entry.count)}`}
           >
             <span aria-hidden="true">
@@ -152,7 +164,7 @@ export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
             <Stat label={copy.results.median} value={view.results.median} />
           </div>
         )}
-        <ResultDistribution view={view} />
+        <ResultDistribution view={view} columns />
       </motion.aside>
     </>
   )
