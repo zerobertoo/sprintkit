@@ -10,6 +10,7 @@ import {
   Vector3,
 } from 'three'
 import { tableSizeFor } from '../../../../lib/table-pov/seating.ts'
+import { CeilingLamp } from './ceiling-lamp.tsx'
 import { Decor } from './decor.tsx'
 import { plantGeometry } from './plant-geometry.ts'
 import { skyTexture, woodTexture } from './textures.ts'
@@ -164,29 +165,7 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
       <Plant position={[rx + 1.2, 0, -rz - 1.6]} />
       <Plant position={[0.6 - halfWidth, 0, -wall - 0.7]} />
       <Plant position={[halfWidth - 0.6, 0, -wall - 0.7]} />
-      <group position={[0, 2.85, -rz * 0.15]}>
-        {/* Mustard outside and lit inside, so the shade stands out from the warm walls. */}
-        <mesh>
-          <coneGeometry args={[0.55, 0.34, 40, 1, true]} />
-          <meshStandardMaterial color="#c49a3f" emissive="#3d2c0c" />
-        </mesh>
-        <mesh>
-          <coneGeometry args={[0.55, 0.34, 40, 1, true]} />
-          <meshBasicMaterial color="#f2cd80" side={BackSide} toneMapped={false} />
-        </mesh>
-        <mesh position={[0, -0.17, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.55, 0.018, 10, 56]} />
-          <meshStandardMaterial color="#7a5a22" />
-        </mesh>
-        <mesh position={[0, -0.14, 0]}>
-          <sphereGeometry args={[0.11, 24, 16]} />
-          <meshBasicMaterial color="#fffaf0" toneMapped={false} />
-        </mesh>
-        <mesh position={[0, 1.2, 0]}>
-          <cylinderGeometry args={[0.01, 0.01, 2.2, 6]} />
-          <meshBasicMaterial color="#222222" />
-        </mesh>
-      </group>
+      <CeilingLamp position={[0, 2.85, -rz * 0.15]} dark={dark} />
     </group>
   )
 }
