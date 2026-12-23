@@ -184,14 +184,14 @@ Felt green over warm paper, with ochre and a team-coloured avatar set. Values ar
 - **Mist Green** (`#dcead6`; dark `#324636`): selected-option and hover background.
 - **Paper Line** (`#e0d5c1`; dark `#46392d`): dividers and decorative borders.
 - **Firm Line** (`#8b7d66`; dark `#8a7964`): border of fields and controls, where the outline is the only visual cue, so it keeps 3:1.
-- **Felt** (`#b5d5b4`, lit `#cde6c9` at the center, `#95bd9a` at the edge; dark `#234636`, `#2e5945`, `#183326`). The 3D felt is a step deeper (`#86b892`; dark `#2b5543`) because the scene light brightens it: the table, lit from above with a faint grain.
+- **Felt** (`#b5d5b4`, lit `#cde6c9` at the center, `#95bd9a` at the edge; dark `#234636`, `#2e5945`, `#183326`): the table, lit from above with a faint grain. The 3D felt is a step deeper (`#86b892`; dark `#2b5543`) because the scene light brightens it.
 - **Rail** (walnut `#8d7053` → `#6f5640` → `#54412f`; dark `#4d3c2c` → `#3a2d21` → `#291f17`): the padded wooden edge around the felt, the darkest warm tone in the room.
 
 ### Feedback
 - **Terracotta** (`#b04838`; dark `#e0796a`): error. The reference has no error styling beyond generic toasts.
 
 ### Avatars
-Six pastel backgrounds (mint, peach, lilac, olive, blue, rose) behind a body in one family (brand green, terracotta, mustard, denim, plum, cream). Initials use `#24352a` on the pastels, all above 8:1. They identify a person, not a state; never use them to signal vote or connection.
+Six pastel backgrounds (mint, peach, lilac, olive, blue, rose) behind a body in one family (brand green, terracotta, mustard, denim, plum, violet). Initials use `#24352a` on the pastels, all above 8:1. They identify a person, not a state; never use them to signal vote or connection.
 
 ### Named Rules
 **The Rare Felt Rule.** Primary green covers roughly 10% of a screen at most. Its rarity is what makes the main button and the chosen card stand out.

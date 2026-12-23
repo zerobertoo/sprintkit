@@ -149,14 +149,14 @@ describe('cardPaletteFor', () => {
       border: '#e0d5c1',
       back: '#2f6f5e',
       backInk: '#fbfcf8',
-      outline: '#8a5c0a',
+      outline: '#573a04',
     })
     expect(cardPaletteFor(true)).toMatchObject({
       surface: '#2b231c',
       foreground: '#f4ecdf',
       border: '#46392d',
       back: '#2d5a49',
-      backInk: '#0a1d12',
+      backInk: '#0d2016',
       outline: '#dcae55',
     })
   })

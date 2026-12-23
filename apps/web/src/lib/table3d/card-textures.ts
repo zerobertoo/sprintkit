@@ -50,7 +50,7 @@ export interface CardPalette {
   backInk: string
   // The back's diamond lines: the foreground at 18%, as `--card-pattern` mixes it.
   pattern: string
-  // The ochre outline on an extreme card.
+  // The ochre outline on an extreme card, darker in light so it shows against the felt.
   outline: string
 }
 
@@ -61,7 +61,7 @@ const LIGHT_PALETTE: CardPalette = {
   back: '#2f6f5e',
   backInk: '#fbfcf8',
   pattern: 'rgba(42, 36, 28, 0.18)',
-  outline: '#8a5c0a',
+  outline: '#573a04',
 }
 
 const DARK_PALETTE: CardPalette = {
@@ -69,8 +69,8 @@ const DARK_PALETTE: CardPalette = {
   foreground: '#f4ecdf',
   border: '#46392d',
   back: '#2d5a49',
-  backInk: '#0a1d12',
-  pattern: 'rgba(236, 235, 228, 0.18)',
+  backInk: '#0d2016',
+  pattern: 'rgba(244, 236, 223, 0.18)',
   outline: '#dcae55',
 }
 

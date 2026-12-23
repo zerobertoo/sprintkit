@@ -7,3 +7,7 @@ try {
   isDark = false
 }
 document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
+// The address bar of mobile browsers follows the page background.
+document
+  .querySelector('meta[name="theme-color"]')
+  ?.setAttribute('content', isDark ? '#1e1813' : '#f7f1e7')
