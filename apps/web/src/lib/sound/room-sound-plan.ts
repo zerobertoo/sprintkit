@@ -53,30 +53,26 @@ export function signalStep(
   previous: ReadonlyMap<string, SignalKind | null> | null,
   online: boolean,
   participants: readonly SignalHolder[],
-  viewerId: string,
 ): SignalStep {
   if (!online) return { baseline: null, raised: [] }
   return {
     baseline: signalsByParticipant(participants),
-    raised: raisedSignals(previous, participants, viewerId),
+    raised: raisedSignals(previous, participants),
   }
 }
 
 /**
- * The signals that someone other than the viewer just went to, from nothing or from another one, each kind once.
+ * The signals that anyone, the viewer included, just went to, from nothing or from another one, each kind once.
  * `previous` is null on the first list the screen sees, and a participant missing from it just arrived,
  * so a signal raised before joining stays silent.
  */
 export function raisedSignals(
   previous: ReadonlyMap<string, SignalKind | null> | null,
   participants: readonly SignalHolder[],
-  viewerId: string,
 ): SignalKind[] {
   if (previous === null) return []
   const raised = participants.flatMap(({ id, signal }) =>
-    id !== viewerId && signal !== null && previous.has(id) && previous.get(id) !== signal
-      ? [signal]
-      : [],
+    signal !== null && previous.has(id) && previous.get(id) !== signal ? [signal] : [],
   )
   return [...new Set(raised)]
 }
