@@ -2,6 +2,7 @@ import type { RoomStore } from '@sprintkit/room-rules'
 import type { ClientToServerEvents, ServerToClientEvents } from '@sprintkit/shared'
 import type { FastifyBaseLogger } from 'fastify'
 import type { Server, Socket } from 'socket.io'
+import type { WallPictures } from '../wall-pictures/service.ts'
 import type { KeyedMutex } from './keyed-mutex.ts'
 import type { RateLimiter } from './rate-limiter.ts'
 import type { TimerScheduler } from './timer-scheduler.ts'
@@ -26,6 +27,7 @@ export type PokerSocket = Socket<
 
 export interface SocketDependencies {
   io: PokerServer
+  wallPictures: WallPictures
   store: RoomStore
   mutex: KeyedMutex
   timers: TimerScheduler

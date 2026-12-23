@@ -57,6 +57,7 @@ export const ERROR_CODE = {
   roomLocked: 'ROOM_LOCKED',
   banned: 'BANNED',
   wrongMode: 'WRONG_MODE',
+  unavailable: 'UNAVAILABLE',
 } as const
 
 export type ErrorCode = (typeof ERROR_CODE)[keyof typeof ERROR_CODE]
@@ -83,6 +84,7 @@ export interface ClientToServerEvents {
   'facilitator:transfer': (payload: TransferFacilitatorPayload, ack: (result: Ack) => void) => void
   'participant:remove': (payload: RemoveParticipantPayload, ack: (result: Ack) => void) => void
   'room:lock': (payload: LockRoomPayload, ack: (result: Ack) => void) => void
+  'wall-pictures:refresh': (ack: (result: Ack) => void) => void
   // No payload: the server picks the new seed, so nobody can set an arbitrary one.
   'participant:avatar:regenerate': (ack: (result: Ack) => void) => void
   'participant:drink:set': (payload: SetDrinkPayload, ack: (result: Ack) => void) => void
@@ -134,4 +136,6 @@ export interface ServerToClientEvents {
   'throw:thrown': (event: ThrowThrownEvent) => void
   // Sent to a participant the facilitator removed; the server then closes that connection.
   'room:removed': () => void
+  // Sent to everybody on the server: the pictures are not a room's own.
+  'wall-pictures:changed': (event: { edition: number }) => void
 }

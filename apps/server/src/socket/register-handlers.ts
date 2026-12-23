@@ -128,7 +128,7 @@ function clientAddressOf({ handshake }: PokerSocket): string {
 }
 
 export function registerSocketHandlers(dependencies: SocketDependencies): void {
-  const { io, store, mutex, timers, logger, now, limits, revealHoldMs } = dependencies
+  const { io, store, mutex, timers, logger, now, limits, revealHoldMs, wallPictures } = dependencies
   // The session is only set after async work, so a second create/join on the same socket must be refused meanwhile.
   const socketsEntering = new WeakSet<PokerSocket>()
 
@@ -316,6 +316,21 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     })
   }
 
+  // Outside the room lock: downloading takes seconds, and no room state changes.
+  async function refreshWallPictures(socket: PokerSocket): Promise<Ack> {
+    const session = socket.data.session
+    if (!session) return fail(ERROR_CODE.forbidden)
+    const room = await store.get(session.roomId)
+    if (!room) return fail(ERROR_CODE.roomNotFound)
+    if (!isPokerRoom(room)) return fail(ERROR_CODE.wrongMode)
+    if (room.facilitatorId !== session.participantId) return fail(ERROR_CODE.forbidden)
+
+    const outcome = await wallPictures.refresh()
+    if (!outcome.ok) return fail(outcome.error)
+    io.emit('wall-pictures:changed', { edition: outcome.edition })
+    return { ok: true }
+  }
+
   // A throw is only relayed: nothing is saved, published as state or logged, so the thrower cannot be recovered later.
   async function relayThrow(socket: PokerSocket, payload: RetroThrowPayload): Promise<Ack> {
     const session = socket.data.session
@@ -489,6 +504,10 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
   }
 
   io.on('connection', (socket) => {
+    // also covers whoever was away when the pictures changed
+    void wallPictures
+      .status()
+      .then(({ edition }) => socket.emit('wall-pictures:changed', { edition }))
     // One flooding socket must not be able to make the server broadcast without limit.
     const throttled = <Result extends Ack<Session> | Ack>(work: () => Promise<Result>) =>
       limits.eventLimiter.allow(socket.id) ? work : async () => fail(ERROR_CODE.rateLimited)
@@ -854,6 +873,12 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
           if (!parsed.success) return fail(ERROR_CODE.invalidPayload)
           return removeParticipantForSocket(socket, parsed.data.participantId)
         }),
+      ),
+    )
+    socket.on('wall-pictures:refresh', (ack) =>
+      respond(
+        ack,
+        throttled(() => refreshWallPictures(socket)),
       ),
     )
     socket.on('room:lock', (payload, ack) =>

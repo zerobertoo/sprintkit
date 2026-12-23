@@ -1,10 +1,11 @@
 import { invalidate } from '@react-three/fiber'
-import { WALL_PICTURES_ROUTE, type WallPictureSlot } from '@sprintkit/shared'
+import { WALL_PICTURE_SLOTS, WALL_PICTURES_ROUTE, type WallPictureSlot } from '@sprintkit/shared'
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three'
 import { avatarFaceUriOf } from '../../../../lib/avatar.ts'
 import { coverCrop } from '../../../../lib/table-pov/cover-crop.ts'
 import { createGpuCache } from '../../../../lib/table-pov/gpu-cache.ts'
 import { paintWhenFontReady } from '../../../../lib/table-pov/paint-when-font-ready.ts'
+import { useWallPictureStore } from '../../../../stores/wall-picture-store.ts'
 
 const cache = createGpuCache<CanvasTexture>()
 
@@ -267,6 +268,41 @@ const WALL_PICTURE_CANVASES = {
   panorama: { width: 1408, height: 512, colors: WARM },
 }
 
+const requestedEditions = new Map<WallPictureSlot, number | null>()
+
+/** Draws the artwork over whatever the picture shows, once it arrives. */
+function drawArtwork(
+  slot: WallPictureSlot,
+  context: CanvasRenderingContext2D,
+  edition: number | null,
+) {
+  const { width, height } = WALL_PICTURE_CANVASES[slot]
+  requestedEditions.set(slot, edition)
+  const image = new Image()
+  image.onerror = () => requestedEditions.delete(slot)
+  image.onload = () => {
+    // an older request can answer after a newer one
+    if (requestedEditions.get(slot) !== edition) return
+    const crop = coverCrop(image.naturalWidth, image.naturalHeight, width, height)
+    context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height)
+    const texture = cache.peek(`wall-picture:${slot}`)
+    if (texture) texture.needsUpdate = true
+    // the cache outlives the 3D view, so wake whichever canvas is on screen by then
+    invalidate()
+  }
+  // the edition in the address keeps the page from reusing the picture it already holds
+  const query = edition === null ? '' : `?edition=${edition}`
+  image.src = `${WALL_PICTURES_ROUTE}/${slot}${query}`
+}
+
+export function reloadWallPictures(edition: number) {
+  for (const slot of WALL_PICTURE_SLOTS) {
+    const texture = cache.peek(`wall-picture:${slot}`)
+    const context = (texture?.image as HTMLCanvasElement | undefined)?.getContext('2d')
+    if (context && requestedEditions.get(slot) !== edition) drawArtwork(slot, context, edition)
+  }
+}
+
 /** A drawn landscape that stays up until, or unless, the artwork of the week arrives. */
 export function wallPictureTexture(slot: WallPictureSlot): CanvasTexture {
   const { width, height, colors } = WALL_PICTURE_CANVASES[slot]
@@ -287,16 +323,7 @@ export function wallPictureTexture(slot: WallPictureSlot): CanvasTexture {
     context.lineTo(width, height)
     context.fill()
 
-    const image = new Image()
-    image.onload = () => {
-      const crop = coverCrop(image.naturalWidth, image.naturalHeight, width, height)
-      context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height)
-      const texture = cache.peek(key)
-      if (texture) texture.needsUpdate = true
-      // the cache outlives the 3D view, so wake whichever canvas is on screen by then
-      invalidate()
-    }
-    image.src = `${WALL_PICTURES_ROUTE}/${slot}`
+    drawArtwork(slot, context, useWallPictureStore.getState().edition)
   })
 }
 

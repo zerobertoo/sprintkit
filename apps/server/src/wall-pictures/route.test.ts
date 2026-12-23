@@ -68,9 +68,22 @@ describe('GET /api/wall-pictures/:slot', () => {
 
     expect(response.statusCode).toBe(200)
     expect(response.headers['content-type']).toBe('image/jpeg')
-    expect(response.headers['cache-control']).toBe('public, max-age=3600')
+    expect(response.headers['cache-control']).toBe('public, no-cache')
     expect(response.headers['content-security-policy']).toContain("img-src 'self' data:")
     expect(response.rawPayload).toEqual(IMAGE)
+  })
+
+  it('answers 304 to a browser that already holds the picture', async () => {
+    const app = createApp()
+    const first = await app.inject(pictureUrl('square'))
+
+    const second = await app.inject({
+      url: pictureUrl('square'),
+      headers: { 'if-none-match': String(first.headers.etag) },
+    })
+
+    expect(second.statusCode).toBe(304)
+    expect(second.rawPayload).toHaveLength(0)
   })
 
   it('caches an older picture only briefly when the museum is down', async () => {
@@ -118,12 +131,14 @@ describe('GET /api/wall-pictures/:slot', () => {
 })
 
 describe('GET /api/wall-pictures', () => {
-  it('lists the credit of every slot, briefly cached', async () => {
+  it('lists the credit of every slot and when they change', async () => {
     const response = await createApp().inject(WALL_PICTURES_ROUTE)
 
     expect(response.statusCode).toBe(200)
-    expect(response.headers['cache-control']).toBe('public, max-age=300')
-    expect(response.json()).toEqual(
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.json().nextChangeAt).toBe(Date.parse('2026-12-28T00:00:00Z'))
+    expect(response.json().refreshAvailableAt).toBe(0)
+    expect(response.json().pictures).toEqual(
       WALL_PICTURE_SLOTS.map((slot, id) => ({
         slot,
         title: `Painting ${id}`,
@@ -134,13 +149,13 @@ describe('GET /api/wall-pictures', () => {
     )
   })
 
-  it('answers an empty list, uncached, when there is no picture', async () => {
+  it('answers an empty list when there is no picture', async () => {
     museumDown = true
 
     const response = await createApp().inject(WALL_PICTURES_ROUTE)
 
     expect(response.statusCode).toBe(200)
     expect(response.headers['cache-control']).toBe('no-store')
-    expect(response.json()).toEqual([])
+    expect(response.json().pictures).toEqual([])
   })
 })

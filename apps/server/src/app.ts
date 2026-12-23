@@ -21,6 +21,7 @@ import {
   WALL_PICTURE_SLOTS,
   WALL_PICTURES_ROUTE,
   type WallPictureCredit,
+  type WallPictureListing,
 } from '@sprintkit/shared'
 import Fastify, { type FastifyReply } from 'fastify'
 import { Server } from 'socket.io'
@@ -99,8 +100,15 @@ export function buildApp(options: AppOptions = {}) {
   })
   const now = options.now ?? Date.now
 
+  const wallPictures = createWallPictures({
+    directory: options.wallPicturesDirectory,
+    fetch: options.fetch ?? globalThis.fetch,
+    now,
+    onError: (error) => app.log.warn({ err: error }, 'Wall picture refresh failed'),
+  })
   const dependencies: SocketDependencies = {
     io,
+    wallPictures,
     store: options.store ?? new InMemoryRoomStore(),
     mutex: new KeyedMutex(),
     timers: new TimerScheduler(),
@@ -189,37 +197,34 @@ export function buildApp(options: AppOptions = {}) {
 
   app.get('/health', async () => ({ status: 'ok' }))
 
-  const wallPictures = createWallPictures({
-    directory: options.wallPicturesDirectory,
-    fetch: options.fetch ?? globalThis.fetch,
-    now,
-    onError: (error) => app.log.warn({ err: error }, 'Wall picture refresh failed'),
-  })
-  app.get(WALL_PICTURES_ROUTE, async (_request, reply) => {
+  app.get(WALL_PICTURES_ROUTE, async (_request, reply): Promise<WallPictureListing> => {
+    const status = await wallPictures.status()
     const credits = await Promise.all(
       WALL_PICTURE_SLOTS.map(async (slot): Promise<WallPictureCredit[]> => {
         const credit = (await wallPictures.get(slot))?.credit
         return credit ? [{ slot, ...credit }] : []
       }),
     )
-    const list = credits.flat()
-    reply.header('cache-control', list.length > 0 ? 'public, max-age=300' : 'no-store')
-    return list
+    reply.header('cache-control', 'no-store')
+    return { pictures: credits.flat(), ...status }
   })
   app.get<{ Params: { slot: string } }>(`${WALL_PICTURES_ROUTE}/:slot`, async (request, reply) => {
     const slot = WALL_PICTURE_SLOTS.find((candidate) => candidate === request.params.slot)
     if (!slot) return reply.code(404).send({ error: 'Not Found' })
+    const { edition } = await wallPictures.status()
     const picture = await wallPictures.get(slot)
     if (!picture) {
       return reply.code(502).header('cache-control', 'no-store').send({ error: 'Bad Gateway' })
     }
-    return (
-      reply
-        .type('image/jpeg')
-        // An older picture is only a stand-in, so browsers ask again soon.
-        .header('cache-control', `public, max-age=${picture.stale ? 300 : 3600}`)
-        .send(picture.body)
-    )
+    reply.type('image/jpeg')
+    // An older picture is only a stand-in, so browsers ask again soon.
+    if (picture.stale)
+      return reply.header('cache-control', 'public, max-age=300').send(picture.body)
+    // Asked about every time, since a refresh can change it at any moment.
+    const tag = `"${edition}-${slot}"`
+    reply.header('cache-control', 'public, no-cache').header('etag', tag)
+    if (request.headers['if-none-match'] === tag) return reply.code(304).send()
+    return reply.send(picture.body)
   })
 
   if (options.webRoot) {
