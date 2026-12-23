@@ -22,8 +22,8 @@ const TEAMMATES = [
   { seed: 'ana', position: 'top-0 left-1/2' },
   { seed: 'bruno', position: 'top-[18%] left-[11%]' },
   { seed: 'carla', position: 'top-[18%] left-[89%]' },
-  { seed: 'diego', position: 'top-[82%] left-[11%]' },
-  { seed: 'elisa', position: 'top-[82%] left-[89%]' },
+  { seed: 'diego', position: 'top-[82%] left-[11%] max-[799px]:hidden' },
+  { seed: 'elisa', position: 'top-[82%] left-[89%] max-[799px]:hidden' },
 ]
 
 export function HomeArt() {
