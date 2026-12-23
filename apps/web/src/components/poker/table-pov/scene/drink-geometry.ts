@@ -30,6 +30,8 @@ function coffee(x: number, y: number, z: number, mug: string): BufferGeometry[] 
       [x, y, z],
     ),
     disc(0.033, 0.004, '#4a2c1c', [x, y + 0.07, z]),
+    disc(0.0407, 0.012, '#c0473a', [x, y + 0.042, z]),
+    disc(0.0406, 0.004, '#c49a3f', [x, y + 0.054, z]),
     handle(0.022, 0.007, mug, [x + 0.044, y + 0.044, z]),
   ]
 }
@@ -82,6 +84,8 @@ function water(x: number, y: number, z: number): BufferGeometry[] {
       [x, y, z],
     ),
     disc(0.0435, 0.042, '#2f74b5', [x, y + 0.086, z]),
+    disc(0.0438, 0.007, '#f4f8fb', [x, y + 0.092, z]),
+    ...[0.018, 0.04, 0.115].map((height) => disc(0.043, 0.004, '#9fd0e6', [x, y + height, z])),
     disc(0.019, 0.018, '#2f74b5', [x, y + 0.186, z]),
   ]
 }
@@ -134,7 +138,23 @@ function energy(x: number, y: number, z: number): BufferGeometry[] {
       '#2a2f3a',
       [x, y, z],
     ),
-    disc(0.0352, 0.038, '#b7e238', [x, y + 0.075, z]),
+    disc(0.0352, 0.062, '#b7e238', [x, y + 0.075, z]),
+    ...[0.018, 0.132].map((height) => disc(0.0348, 0.006, SILVER, [x, y + height, z])),
+    // a lightning bolt on the side that faces out, whichever way the seat is turned
+    ...[0, 1, 2, 3].flatMap((quarter) => {
+      const yaw = (quarter * Math.PI) / 2
+      const stroke = (dx: number, dy: number) =>
+        painted(
+          new RoundedBoxGeometry(0.009, 0.03, 0.003, 1, 0.001),
+          '#2a2f3a',
+          new Matrix4()
+            .makeTranslation(x, y + 0.075 + dy, z)
+            .multiply(new Matrix4().makeRotationY(yaw))
+            .multiply(new Matrix4().makeTranslation(dx, 0, 0.0352))
+            .multiply(new Matrix4().makeRotationZ(-0.5)),
+        )
+      return [stroke(0.004, 0.012), stroke(-0.004, -0.012)]
+    }),
     disc(0.029, 0.006, SILVER, [x, y + 0.153, z]),
     painted(
       new RoundedBoxGeometry(0.014, 0.004, 0.026, 2, 0.0015),

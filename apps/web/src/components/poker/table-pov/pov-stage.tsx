@@ -7,6 +7,7 @@ import {
   type PointerEvent,
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -43,12 +44,14 @@ import { ContextLossWatch } from '../table3d/context-loss-watch.tsx'
 import { HandButtons } from './hud/hand-buttons.tsx'
 import { SeatTags } from './hud/seat-tags.tsx'
 import { createPovControls } from './pov-controls.ts'
+import { PovLoading } from './pov-loading.tsx'
 import { CameraRig } from './scene/camera-rig.tsx'
 import { Cards } from './scene/cards.tsx'
 import { Character } from './scene/character.tsx'
 import { FeltProjector } from './scene/felt-projector.tsx'
 import { FrameDriver, type MotionFlag } from './scene/frame-driver.tsx'
 import { PovRoom } from './scene/room.tsx'
+import { SceneWarmup } from './scene/scene-warmup.tsx'
 import { PovTable } from './scene/table.tsx'
 import { TagProjector } from './scene/tag-projector.tsx'
 import { ViewerDrink } from './scene/viewer-drink.tsx'
@@ -124,7 +127,9 @@ export default function PovStage({
   const open = view.phase === PHASE.voting
   const { cardsVisible, cardsEnabled } = DECK_ACCESS_BY_TURN_STATE[viewerTurnState(view)]
   const canPlay = open && cardsEnabled
-  useVoteShortcuts(view.cards, view.viewerVote, canPlay, actions.onVote)
+  const [compiled, setCompiled] = useState(false)
+  const [shown, setShown] = useState(false)
+  useVoteShortcuts(view.cards, view.viewerVote, canPlay && shown, actions.onVote)
   const aiming = useAimingStore((state) => state.aiming)
   const throwAt = useAimThrow()
   useEndAimingWithTable(view.throwsEnabled)
@@ -150,6 +155,9 @@ export default function PovStage({
   useEffect(() => disposeGpuCaches, [])
   // A slow device gets a lighter scene before it loses the stage.
   const [reduced, setReduced] = useState(false)
+  const [uncovered, setUncovered] = useState(false)
+  const markCompiled = useCallback(() => setCompiled(true), [])
+  const markShown = useCallback(() => setShown(true), [])
   const [motion] = useState<MotionFlag>(() => ({ moving: false }))
   const idle = !calm && !reduced && count <= MAX_AMBIENT_SEATS
   const frameRate = frameRateFor({ idle, calm, tabVisible })
@@ -226,151 +234,164 @@ export default function PovStage({
         }}
         onPointerMove={handlePointerMove}
       >
-        <div aria-hidden="true" className="absolute inset-0">
-          <Canvas
-            shadows="percentage"
-            dpr={reduced ? 1 : [1, 1.5]}
-            frameloop={frameRate === FRAME_RATE.paused ? 'never' : 'demand'}
-            camera={{ near: 0.05, far: 60 }}
-          >
-            <ContextLossWatch />
-            <FrameDriver rate={frameRate} motion={motion} onReduce={() => setReduced(true)} />
-            <CameraRig count={count} controls={controls} calm={calm} motion={motion} />
-            <Lights dark={dark} shadows={!reduced} />
-            <PovRoom count={count} dark={dark} />
-            <PovTable
-              count={count}
-              dark={dark}
-              brand={copy.brand}
-              consensus={revealed && consensus}
-            />
-            {colleagues.map((participant, index) => (
-              <Character
-                key={participant.id}
-                participantId={participant.id}
-                // Seat 0 is the viewer's own, which the camera occupies.
-                seat={seats[index + 1] as PovSeat}
-                seed={participant.avatarSeed}
-                drink={drinkOf(participant)}
-                connected={participant.connected}
-                thinking={
-                  view.phase === PHASE.voting &&
-                  participant.connected &&
-                  !participant.hasVoted &&
-                  isParticipantInTurn(view, participant)
-                }
-                idle={idle}
-                calm={calm}
-                dark={dark}
-                motion={motion}
-              />
-            ))}
-            {viewer && <ViewerDrink count={count} drink={drinkOf(viewer)} dark={dark} />}
-            {viewer && cardsVisible && stageWidth > 0 && (
-              <Cards
-                view={view}
-                players={players}
-                seats={seats}
-                votes={votes}
-                extremes={extremes}
-                calm={calm}
-                motion={motion}
-                hand={{
-                  layout,
-                  raised,
-                  enabled: canPlay,
-                  lowered: !canPlay,
-                  buttons: handButtons,
-                }}
-              />
-            )}
-            <DrawCallProbe stage={stage} />
-            {/* After the probe, which would otherwise read the calls of the mirror's picture. */}
-            {viewer && mirrorOpen && (
-              <ViewerMirror
+        {/* nothing under the loading cover takes the focus */}
+        <div className="contents" inert={!shown}>
+          <div aria-hidden="true" className="absolute inset-0">
+            <Canvas
+              shadows="percentage"
+              // the theme transition keeps the sky out of its dissolve with it
+              gl={{ stencil: true }}
+              dpr={reduced ? 1 : [1, 1.5]}
+              frameloop={!compiled || frameRate === FRAME_RATE.paused ? 'never' : 'demand'}
+              camera={{ near: 0.05, far: 60 }}
+            >
+              <ContextLossWatch />
+              <FrameDriver rate={frameRate} motion={motion} onReduce={() => setReduced(true)} />
+              <CameraRig count={count} controls={controls} calm={calm} motion={motion} />
+              <Lights dark={dark} shadows={!reduced} />
+              <PovRoom count={count} dark={dark} />
+              <PovTable
                 count={count}
-                seed={viewer.avatarSeed}
                 dark={dark}
-                deckSize={view.cards.length}
-                stage={stage}
+                brand={copy.brand}
+                consensus={revealed && consensus}
+              />
+              {colleagues.map((participant, index) => (
+                <Character
+                  key={participant.id}
+                  participantId={participant.id}
+                  // Seat 0 is the viewer's own, which the camera occupies.
+                  seat={seats[index + 1] as PovSeat}
+                  seed={participant.avatarSeed}
+                  drink={drinkOf(participant)}
+                  connected={participant.connected}
+                  thinking={
+                    view.phase === PHASE.voting &&
+                    participant.connected &&
+                    !participant.hasVoted &&
+                    isParticipantInTurn(view, participant)
+                  }
+                  idle={idle}
+                  calm={calm}
+                  dark={dark}
+                  motion={motion}
+                />
+              ))}
+              {viewer && <ViewerDrink count={count} drink={drinkOf(viewer)} dark={dark} />}
+              {viewer && cardsVisible && stageWidth > 0 && (
+                <Cards
+                  view={view}
+                  players={players}
+                  seats={seats}
+                  votes={votes}
+                  extremes={extremes}
+                  calm={calm}
+                  motion={motion}
+                  hand={{
+                    layout,
+                    raised,
+                    enabled: canPlay,
+                    lowered: !canPlay,
+                    buttons: handButtons,
+                  }}
+                />
+              )}
+              <SceneWarmup compiled={compiled} onCompiled={markCompiled} onShown={markShown} />
+              <DrawCallProbe stage={stage} />
+              {/* After the probe, which would otherwise read the calls of the mirror's picture. */}
+              {viewer && mirrorOpen && (
+                <ViewerMirror
+                  count={count}
+                  seed={viewer.avatarSeed}
+                  dark={dark}
+                  deckSize={view.cards.length}
+                  stage={stage}
+                />
+              )}
+              <FeltProjector count={count} target={feltTarget} bottomInset={handClearancePx} />
+              <TagProjector
+                seats={colleagues.map(({ id }, index) => ({
+                  id,
+                  seat: seats[index + 1] as PovSeat,
+                }))}
+                elements={tagElements}
+              />
+            </Canvas>
+          </div>
+          <div
+            ref={feltTarget}
+            data-throw-table
+            className="pointer-events-none absolute top-0 left-0 isolate z-0 rounded-[50%]"
+          >
+            {isAiming(aiming) && (
+              <AimTargetOverlay
+                label={copy.throws.atTable}
+                onAim={() => void throwAt({ type: THROW_AIM.table })}
               />
             )}
-            <FeltProjector count={count} target={feltTarget} bottomInset={handClearancePx} />
-            <TagProjector
-              seats={colleagues.map(({ id }, index) => ({ id, seat: seats[index + 1] as PovSeat }))}
-              elements={tagElements}
-            />
-          </Canvas>
-        </div>
-        <div
-          ref={feltTarget}
-          data-throw-table
-          className="pointer-events-none absolute top-0 left-0 isolate z-0 rounded-[50%]"
-        >
-          {isAiming(aiming) && (
-            <AimTargetOverlay
-              label={copy.throws.atTable}
-              onAim={() => void throwAt({ type: THROW_AIM.table })}
+          </div>
+          <SeatTags
+            aimOf={(participant) => seatAimOf(aimContext, participant)}
+            view={view}
+            colleagues={colleagues}
+            votes={votes}
+            actions={actions}
+            register={(participantId, element) => {
+              if (element) tagElements.set(participantId, element)
+              else tagElements.delete(participantId)
+            }}
+          />
+
+          {cardsVisible && (
+            <HandButtons
+              cards={view.cards}
+              cardWidth={layout.cardWidthPx}
+              selected={view.viewerVote}
+              enabled={canPlay}
+              notice={notice}
+              onVote={actions.onVote}
+              onRaise={setRaised}
+              onKeyboardFocus={() => controls.setLook({ yaw: 0, pitch: 0 })}
+              buttons={handButtons}
             />
           )}
-        </div>
-        <SeatTags
-          aimOf={(participant) => seatAimOf(aimContext, participant)}
-          view={view}
-          colleagues={colleagues}
-          votes={votes}
-          actions={actions}
-          register={(participantId, element) => {
-            if (element) tagElements.set(participantId, element)
-            else tagElements.delete(participantId)
-          }}
-        />
-
-        {cardsVisible && (
-          <HandButtons
-            cards={view.cards}
-            cardWidth={layout.cardWidthPx}
-            selected={view.viewerVote}
-            enabled={canPlay}
-            notice={notice}
-            onVote={actions.onVote}
-            onRaise={setRaised}
-            onKeyboardFocus={() => controls.setLook({ yaw: 0, pitch: 0 })}
-            buttons={handButtons}
+          {children}
+          {/* An outline on the section itself would be painted under the canvas. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 hidden ring-2 ring-primary ring-inset group-focus-visible:block"
           />
+          {/* Above the artworks button: beside it, a narrow stage would put it under the hand. */}
+          <Button
+            data-hud-block
+            variant="outline"
+            size="icon"
+            className="absolute bottom-16 left-4 rounded-full bg-surface aria-pressed:bg-accent"
+            aria-label={copy.pov.mirror}
+            title={copy.pov.mirror}
+            aria-pressed={mirrorOpen}
+            onClick={() => setMirrorOpen((open) => !open)}
+          >
+            <SquareUserRound className="size-4" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="absolute right-4 bottom-4 rounded-full bg-surface"
+            aria-label={copy.pov.recentre}
+            title={copy.pov.recentre}
+            onClick={() => {
+              const look = lookAfterKey(controls.look, RECENTRE_KEY)
+              if (look) controls.setLook(look)
+            }}
+          >
+            <LocateFixed className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
+        {/* calm takes the cover off at once, with no fade to wait for */}
+        {!(shown && (calm || uncovered)) && (
+          <PovLoading leaving={shown} onGone={() => setUncovered(true)} />
         )}
-        {children}
-        {/* An outline on the section itself would be painted under the canvas. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 hidden ring-2 ring-primary ring-inset group-focus-visible:block"
-        />
-        {/* Above the artworks button: beside it, a narrow stage would put it under the hand. */}
-        <Button
-          data-hud-block
-          variant="outline"
-          size="icon"
-          className="absolute bottom-16 left-4 rounded-full bg-surface aria-pressed:bg-accent"
-          aria-label={copy.pov.mirror}
-          title={copy.pov.mirror}
-          aria-pressed={mirrorOpen}
-          onClick={() => setMirrorOpen((open) => !open)}
-        >
-          <SquareUserRound className="size-4" aria-hidden="true" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          className="absolute right-4 bottom-4 rounded-full bg-surface"
-          aria-label={copy.pov.recentre}
-          title={copy.pov.recentre}
-          onClick={() => {
-            const look = lookAfterKey(controls.look, RECENTRE_KEY)
-            if (look) controls.setLook(look)
-          }}
-        >
-          <LocateFixed className="size-4" aria-hidden="true" />
-        </Button>
       </section>
     </>
   )

@@ -20,6 +20,7 @@ import { RoundEasterEggOverlay } from '../components/poker/round-easter-egg-over
 import { StatusScreen } from '../components/poker/status-screen.tsx'
 import { RoomSettingsActions, TableStatusLine } from '../components/poker/table-center.tsx'
 import { PovHud } from '../components/poker/table-pov/hud/hud-layout.tsx'
+import { PovLoading } from '../components/poker/table-pov/pov-loading.tsx'
 import { Table3dErrorBoundary } from '../components/poker/table3d/table3d-error-boundary.tsx'
 import { RetroRoomScreen } from '../components/retro/retro-room-screen.tsx'
 import { Button } from '../components/ui/button.tsx'
@@ -43,16 +44,14 @@ import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
 import { findExtremeCards } from '../lib/round.ts'
 import { nobodyVotedInTurn } from '../lib/table-mood.ts'
 import { measureDisplayFrameMs } from '../lib/table-pov/display-rate.ts'
+import { loadPovStage } from '../lib/table-pov/load-pov-stage.ts'
 import { useGroupsEditorStore } from '../stores/groups-editor-store.ts'
 import { type RoomStatus, useRoomStore } from '../stores/room-store.ts'
 import { useTable3dStore } from '../stores/table3d-store.ts'
 
 // The display is sampled while the chunk loads: with the scene drawing, a slow GPU would pass for a slow display.
 const PovStage = lazy(async () => {
-  const [stage] = await Promise.all([
-    import('../components/poker/table-pov/pov-stage.tsx'),
-    measureDisplayFrameMs(),
-  ])
+  const [stage] = await Promise.all([loadPovStage(), measureDisplayFrameMs()])
   return stage
 })
 
@@ -336,7 +335,14 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
       </div>
       {table3d.active ? (
         <Table3dErrorBoundary>
-          <Suspense fallback={flatTable}>
+          <Suspense
+            fallback={
+              <main className="relative" style={{ height: stageHeight }}>
+                <h1 className="sr-only">{copy.room.title}</h1>
+                <PovLoading />
+              </main>
+            }
+          >
             <main>
               <h1 className="sr-only">{copy.room.title}</h1>
               <PovStage

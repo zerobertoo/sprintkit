@@ -26,6 +26,246 @@
   font-display: swap;
 }
 
+@property --primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2f6f5e;
+}
+
+@property --primary-hover {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #276050;
+}
+
+@property --primary-foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fbfcf8;
+}
+
+@property --background {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f7f1e7;
+}
+
+@property --surface {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fffcf6;
+}
+
+@property --foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2a241c;
+}
+
+@property --muted {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ede5d6;
+}
+
+@property --muted-foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #6a604f;
+}
+
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #dcead6;
+}
+
+@property --border {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e0d5c1;
+}
+
+@property --border-strong {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8b7d66;
+}
+
+@property --table {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #b5d5b4;
+}
+
+@property --table-lit {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #cde6c9;
+}
+
+@property --table-edge {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #95bd9a;
+}
+
+@property --table-ring {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #a5c9a7;
+}
+
+@property --table-line {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgb(255 255 255 / 0.5);
+}
+
+@property --on-table-muted {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2f3d30;
+}
+
+@property --on-table-primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #184636;
+}
+
+@property --on-table-ochre {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #573a04;
+}
+
+@property --table-rail-top {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8d7053;
+}
+
+@property --table-rail {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #6f5640;
+}
+
+@property --table-rail-bottom {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #54412f;
+}
+
+@property --card-back {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2f6f5e;
+}
+
+@property --ochre {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8a5c0a;
+}
+
+@property --ochre-foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fffcf6;
+}
+
+@property --danger {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #b04838;
+}
+
+@property --group-0 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1f5fa8;
+}
+
+@property --group-1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #b4472a;
+}
+
+@property --group-2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #7a3fa0;
+}
+
+@property --group-3 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8a6200;
+}
+
+@property --group-4 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0e7a7a;
+}
+
+@property --group-5 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #b0306a;
+}
+
+@property --group-6 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #4f5d12;
+}
+
+@property --group-7 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #6b5a48;
+}
+
+@property --shade-card {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgb(60 42 24 / 0.2);
+}
+
+@property --shade-card-near {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgb(60 42 24 / 0.06);
+}
+
+@property --shade-small-card {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgb(60 42 24 / 0.08);
+}
+
+@property --shade-table-inset {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgb(30 45 30 / 0.28);
+}
+
+@property --shade-table-drop {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgb(45 32 20 / 0.45);
+}
+
+@property --shade-table-near {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgb(45 32 20 / 0.3);
+}
+
 :root {
   color-scheme: light;
   --primary: #2f6f5e;
@@ -75,11 +315,17 @@
   --note-yellow: #f3e3a0;
   --note-pink: #f5cbd6;
   --note-blue: #bcd9ec;
-  --shadow-card: 0 18px 38px -12px rgb(60 42 24 / 0.2), 0 3px 5px rgb(60 42 24 / 0.06);
-  --shadow-small-card: 0 4px 12px rgb(60 42 24 / 0.08);
+  --shade-card: rgb(60 42 24 / 0.2);
+  --shade-card-near: rgb(60 42 24 / 0.06);
+  --shade-small-card: rgb(60 42 24 / 0.08);
+  --shade-table-inset: rgb(30 45 30 / 0.28);
+  --shade-table-drop: rgb(45 32 20 / 0.45);
+  --shade-table-near: rgb(45 32 20 / 0.3);
+  --shadow-card: 0 18px 38px -12px var(--shade-card), 0 3px 5px var(--shade-card-near);
+  --shadow-small-card: 0 4px 12px var(--shade-small-card);
   --shadow-table:
-    inset 0 3px 12px rgb(30 45 30 / 0.28), 0 22px 40px -20px rgb(45 32 20 / 0.45),
-    0 4px 8px -4px rgb(45 32 20 / 0.3);
+    inset 0 3px 12px var(--shade-table-inset), 0 22px 40px -20px var(--shade-table-drop),
+    0 4px 8px -4px var(--shade-table-near);
 }
 
 :root[data-theme='dark'] {
@@ -118,11 +364,62 @@
   --group-5: #f08cb5;
   --group-6: #b9cf6a;
   --group-7: #bfae9a;
-  --shadow-card: 0 18px 38px -12px rgb(0 0 0 / 0.5);
-  --shadow-small-card: 0 4px 12px rgb(0 0 0 / 0.4);
-  --shadow-table:
-    inset 0 3px 14px rgb(0 0 0 / 0.5), 0 24px 44px -20px rgb(0 0 0 / 0.7),
-    0 4px 8px -4px rgb(0 0 0 / 0.5);
+  --shade-card: rgb(0 0 0 / 0.5);
+  --shade-card-near: rgb(0 0 0 / 0);
+  --shade-small-card: rgb(0 0 0 / 0.4);
+  --shade-table-inset: rgb(0 0 0 / 0.5);
+  --shade-table-drop: rgb(0 0 0 / 0.7);
+  --shade-table-near: rgb(0 0 0 / 0.5);
+}
+
+/*
+ * Set by the theme button unless motion is calm: the colours cross over on the same clock as the 3D
+ * sky. Ink and accents turn over quickly halfway, or they would spend a while the same shade as what
+ * is behind them.
+ * The `!important` keeps the fade for someone who chose full motion where the system asks for less.
+ */
+:root[data-theme-fade] {
+  transition:
+    --primary 0.3s linear 1.05s,
+    --primary-hover 0.3s linear 1.05s,
+    --primary-foreground 0.3s linear 1.05s,
+    --background 2.4s ease-in-out,
+    --surface 2.4s ease-in-out,
+    --foreground 0.3s linear 1.05s,
+    --muted 2.4s ease-in-out,
+    --muted-foreground 0.3s linear 1.05s,
+    --accent 2.4s ease-in-out,
+    --border 2.4s ease-in-out,
+    --border-strong 2.4s ease-in-out,
+    --table 2.4s ease-in-out,
+    --table-lit 2.4s ease-in-out,
+    --table-edge 2.4s ease-in-out,
+    --table-ring 2.4s ease-in-out,
+    --table-line 2.4s ease-in-out,
+    --on-table-muted 0.3s linear 1.05s,
+    --on-table-primary 0.3s linear 1.05s,
+    --on-table-ochre 0.3s linear 1.05s,
+    --table-rail-top 2.4s ease-in-out,
+    --table-rail 2.4s ease-in-out,
+    --table-rail-bottom 2.4s ease-in-out,
+    --card-back 2.4s ease-in-out,
+    --ochre 0.3s linear 1.05s,
+    --ochre-foreground 0.3s linear 1.05s,
+    --danger 0.3s linear 1.05s,
+    --group-0 0.3s linear 1.05s,
+    --group-1 0.3s linear 1.05s,
+    --group-2 0.3s linear 1.05s,
+    --group-3 0.3s linear 1.05s,
+    --group-4 0.3s linear 1.05s,
+    --group-5 0.3s linear 1.05s,
+    --group-6 0.3s linear 1.05s,
+    --group-7 0.3s linear 1.05s,
+    --shade-card 2.4s ease-in-out,
+    --shade-card-near 2.4s ease-in-out,
+    --shade-small-card 2.4s ease-in-out,
+    --shade-table-inset 2.4s ease-in-out,
+    --shade-table-drop 2.4s ease-in-out,
+    --shade-table-near 2.4s ease-in-out !important;
 }
 
 @theme inline {

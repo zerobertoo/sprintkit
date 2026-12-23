@@ -1,11 +1,19 @@
 import { createPortal, useFrame, useThree } from '@react-three/fiber'
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
-import { PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderTarget } from 'three'
+import {
+  type BufferGeometry,
+  PerspectiveCamera,
+  Scene,
+  SphereGeometry,
+  SRGBColorSpace,
+  WebGLRenderTarget,
+} from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { createGpuCache } from '../../../../lib/table-pov/gpu-cache.ts'
 import { MIRROR_SIZE, mirrorPlacement } from '../../../../lib/table-pov/mirror-placement.ts'
 import { CharacterHead, characterBodyOf, characterMaterial } from './character.tsx'
 import { HEAD_HEIGHT } from './character-geometry.ts'
+import { box, merged, painted, placed } from './geometry-parts.ts'
 import { faceTexture } from './textures.ts'
 
 const BORDER = 0.025
@@ -17,7 +25,32 @@ const BUST = { fov: 30, height: 1.275, distance: 1.27 } as const
 const TURN = 0.3
 const NECK_Z = -0.06
 
+const BRASS = '#c49a3f'
+
 const frames = createGpuCache<RoundedBoxGeometry>()
+const trims = createGpuCache<BufferGeometry>()
+
+/** The brass liner around the glass and the knob on top, from the foot of the mirror. */
+const trimShape = () =>
+  trims.get('trim', () => {
+    const { width, height } = MIRROR_SIZE
+    const liner = 0.007
+    return merged([
+      ...[BORDER, height - BORDER].map((y) =>
+        box([GLASS.width + liner, liner, liner], [0, y, 0.002], BRASS, 0.002),
+      ),
+      ...[-1, 1].map((side) =>
+        box(
+          [liner, GLASS.height, liner],
+          [(side * GLASS.width) / 2, height / 2, 0.002],
+          BRASS,
+          0.002,
+        ),
+      ),
+      box([width * 0.36, 0.018, 0.022], [0, height + 0.006, -0.016], BRASS, 0.008),
+      painted(new SphereGeometry(0.016, 14, 10), BRASS, placed([0, height + 0.026, -0.016])),
+    ])
+  })
 
 const frameShape = () =>
   frames.get(
@@ -114,6 +147,9 @@ export function ViewerMirror({
       <group position={position} scale={scale}>
         <mesh geometry={frameShape()} position={[0, MIRROR_SIZE.height / 2, -0.016]} castShadow>
           <meshStandardMaterial color={dark ? '#6b4a32' : '#80583a'} roughness={0.6} />
+        </mesh>
+        <mesh geometry={trimShape()}>
+          <meshStandardMaterial vertexColors metalness={0.35} roughness={0.4} />
         </mesh>
         <mesh
           geometry={standShape()}

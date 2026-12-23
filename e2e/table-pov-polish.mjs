@@ -56,6 +56,7 @@ async function openRoom({ width = 1280, height = 800, language = 'en', prepare }
   await page.getByRole('button', { name: portuguese ? /Criar .*sala/ : 'Create a room' }).click()
   await page.waitForURL(/\/r\//)
   await page.locator('[data-pov-stage] canvas').waitFor()
+  await page.locator('[data-pov-loading]').waitFor({ state: 'detached' })
   return { page, roomId: page.url().split('/r/')[1], stage: page.locator('[data-pov-stage]') }
 }
 

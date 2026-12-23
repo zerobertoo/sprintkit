@@ -25,6 +25,18 @@ function headphonesParts(): BufferGeometry[] {
         turned([side * 0.212, 0, 0], depth, Math.PI / 2),
       ),
     ),
+    ...[-1, 1].flatMap((side) => [
+      painted(
+        new TorusGeometry(0.055, 0.017, 8, 24),
+        '#3a3a40',
+        turned([side * 0.196, 0, 0], new Vector3(0, 1, 0), Math.PI / 2),
+      ),
+      painted(
+        new CylinderGeometry(0.03, 0.03, 0.012, 20),
+        '#c49a3f',
+        turned([side * 0.24, 0, 0], depth, Math.PI / 2),
+      ),
+    ]),
   ]
 }
 
@@ -32,13 +44,15 @@ function glassesParts(): BufferGeometry[] {
   // each rim follows the curve of the head
   const rim = (side: number) =>
     new Matrix4()
-      .makeRotationFromEuler(new Euler(-0.18, side * 0.36, 0, 'YXZ'))
-      .setPosition(side * 0.076, 0.04, 0.203)
+      .makeRotationFromEuler(new Euler(-0.18, side * 0.46, 0, 'YXZ'))
+      .setPosition(side * 0.076, 0.04, 0.193)
   return [
     ...[-1, 1].flatMap((side) => [
       painted(new TorusGeometry(0.052, 0.0065, 8, 32), FRAME, rim(side)),
-      limb([side * 0.128, 0.052, 0.176], [side * 0.196, 0.048, 0.075], 0.006, FRAME),
-      limb([side * 0.196, 0.048, 0.075], [side * 0.205, 0.03, -0.02], 0.006, FRAME),
+      // the arms of the frame rest on the head all the way back to the ear
+      limb([side * 0.126, 0.05, 0.172], [side * 0.162, 0.05, 0.12], 0.006, FRAME),
+      limb([side * 0.162, 0.05, 0.12], [side * 0.194, 0.044, 0.055], 0.006, FRAME),
+      limb([side * 0.194, 0.044, 0.055], [side * 0.202, 0.022, -0.012], 0.006, FRAME),
     ]),
     limb([-0.028, 0.048, 0.215], [0.028, 0.048, 0.215], 0.005, FRAME),
   ]

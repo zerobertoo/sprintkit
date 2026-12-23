@@ -160,9 +160,13 @@ const slow = await openRoom({
     }),
 })
 check('loading stage: not up yet', (await slow.locator('[data-pov-stage]').count()) === 0)
-check('loading stage: the 2D deck stays', await slow.getByText('Your deck').isVisible())
+check(
+  'loading stage: the loading cover shows',
+  await slow.locator('[data-pov-loading]').isVisible(),
+)
 releaseStage()
 await slow.locator('[data-pov-stage] canvas').waitFor()
+await slow.locator('[data-pov-loading]').waitFor({ state: 'detached' })
 check(
   'loading stage: the stage replaces the 2D table',
   !(await slow.getByText('Your deck').isVisible()),
