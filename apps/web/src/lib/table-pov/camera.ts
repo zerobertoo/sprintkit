@@ -1,4 +1,4 @@
-import { CROWDED_TABLE_FROM, povSeats, tableSizeFor } from './seating.ts'
+import { CROWDED_TABLE_FROM, povFramingSeats, tableSizeFor } from './seating.ts'
 
 export const TABLE_HEIGHT = 0.75
 export const EYE_HEIGHT = 1.7
@@ -32,7 +32,7 @@ export function povPose(count: number): PovPose {
 /** Vertical field of view that keeps the people across the table inside the frame. */
 export function povFov(count: number, aspect: number): number {
   const depth = povPose(count).position[2]
-  const colleagues = povSeats(count).slice(1)
+  const colleagues = povFramingSeats(count).slice(1)
   // In a crowd the two side neighbours belong at the edge of the view, so they do not widen the lens.
   const framed = count >= CROWDED_TABLE_FROM ? colleagues.slice(1, -1) : colleagues
   const halfWidth = Math.max(
