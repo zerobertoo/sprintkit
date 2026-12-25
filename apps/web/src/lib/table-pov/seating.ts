@@ -2,6 +2,8 @@ const VIEWER_ANGLE = Math.PI / 2
 const NEIGHBOR_GAP = (46 * Math.PI) / 180
 // Below this the equal shares of the oval would put the neighbours behind the camera's view.
 export const CROWDED_TABLE_FROM = Math.floor((2 * Math.PI) / NEIGHBOR_GAP) + 1
+// From here up to the crowded table, the colleagues share only the half across from the viewer.
+const BACK_HALF_FROM = 5
 const BODY_OFFSET = 0.32
 // Equal for everyone, and far enough in for the viewer's card to show above the hand of cards.
 const CARD_INSET = 0.55
@@ -23,7 +25,8 @@ export function tableSizeFor(count: number): { rx: number; rz: number } {
 }
 
 function colleagueAngle(index: number, count: number): number {
-  if (count < CROWDED_TABLE_FROM) return VIEWER_ANGLE + (index * 2 * Math.PI) / count
+  if (count < BACK_HALF_FROM) return VIEWER_ANGLE + (index * 2 * Math.PI) / count
+  if (count < CROWDED_TABLE_FROM) return Math.PI + ((index - 0.5) * Math.PI) / (count - 1)
   const span = 2 * Math.PI - 2 * NEIGHBOR_GAP
   return VIEWER_ANGLE + NEIGHBOR_GAP + ((index - 1) * span) / (count - 2)
 }

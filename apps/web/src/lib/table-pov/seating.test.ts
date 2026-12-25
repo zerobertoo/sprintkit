@@ -13,7 +13,17 @@ describe('povSeats', () => {
   it('gives everyone an equal share of a table that is not crowded', () => {
     expect(anglesOf(3)).toEqual([90, 210, 330])
     expect(anglesOf(4)).toEqual([90, 180, 270, 0])
-    expect(anglesOf(5)).toEqual([90, 162, 234, 306, 18])
+  })
+
+  it('keeps five to seven people across the far half of the table', () => {
+    expect(anglesOf(6)).toEqual([90, 198, 234, 270, 306, 342])
+    expect(anglesOf(7)).toEqual([90, 195, 225, 255, 285, 315, 345])
+    for (const seat of [...povSeats(5).slice(1), ...povSeats(7).slice(1)])
+      expect(seat.body[2]).toBeLessThan(0)
+  })
+
+  it('goes back to the full oval at eight', () => {
+    expect(anglesOf(8)[1]).toBe(136)
   })
 
   it('keeps the neighbours of a crowd from closing in on the viewer', () => {
