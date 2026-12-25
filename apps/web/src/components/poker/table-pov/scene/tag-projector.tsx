@@ -2,10 +2,12 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { Vector3 } from 'three'
 import { watchHudBlocks } from '../../../../lib/table-pov/hud-blocks.ts'
+import type { OffscreenChannel } from '../../../../lib/table-pov/offscreen-channel.ts'
 import { projectToStage } from '../../../../lib/table-pov/project-to-stage.ts'
 import type { PovSeat } from '../../../../lib/table-pov/seating.ts'
 import {
   layoutTags,
+  offscreenSides,
   type PlacedTag,
   TAG_SIZE,
   type TagAnchor,
@@ -24,9 +26,11 @@ export interface TaggedSeat {
 export function TagProjector({
   seats,
   elements,
+  offscreen,
 }: {
   seats: TaggedSeat[]
   elements: Map<string, HTMLLIElement>
+  offscreen: OffscreenChannel
 }) {
   const invalidate = useThree((state) => state.invalidate)
   const scene = useThree((state) => state.scene)
@@ -61,7 +65,9 @@ export function TagProjector({
       if (!element) continue
       element.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
       element.dataset.edge = edge ?? ''
+      element.toggleAttribute('data-off-frame', edge !== null)
     }
+    offscreen.publish(offscreenSides(previous.current))
   })
   return null
 }

@@ -29,10 +29,16 @@ import {
 import { turnHintOf } from '../../../lib/mood-hint.ts'
 import type { ExtremeCards } from '../../../lib/round.ts'
 import { type SeatActionHandlers, seatAimOf } from '../../../lib/seat-actions.ts'
-import { lookAfterDrag, lookAfterKey, RECENTRE_KEY } from '../../../lib/table-pov/camera.ts'
+import {
+  clampLook,
+  lookAfterDrag,
+  lookAfterKey,
+  RECENTRE_KEY,
+} from '../../../lib/table-pov/camera.ts'
 import { FRAME_RATE, frameRateFor } from '../../../lib/table-pov/frame-policy.ts'
 import { disposeGpuCaches } from '../../../lib/table-pov/gpu-cache.ts'
 import { HAND_CARD_ASPECT, handLayout } from '../../../lib/table-pov/hand-layout.ts'
+import { createOffscreenChannel } from '../../../lib/table-pov/offscreen-channel.ts'
 import { type PovSeat, povSeats } from '../../../lib/table-pov/seating.ts'
 import { isAiming } from '../../../lib/throws/aiming.ts'
 import { useAimingStore } from '../../../stores/aiming-store.ts'
@@ -42,6 +48,7 @@ import { AimTargetOverlay } from '../aim-target-overlay.tsx'
 import { PokerThrowLayer } from '../poker-throw-layer.tsx'
 import { ContextLossWatch } from '../table3d/context-loss-watch.tsx'
 import { HandButtons } from './hud/hand-buttons.tsx'
+import { OffscreenCounters } from './hud/offscreen-counters.tsx'
 import { SeatTags } from './hud/seat-tags.tsx'
 import { createPovControls } from './pov-controls.ts'
 import { PovLoading } from './pov-loading.tsx'
@@ -120,6 +127,7 @@ export default function PovStage({
   const votes = revealed && hasPhase(view, PHASE.revealed) ? view.votes : null
   const viewer = view.participants.find((participant) => participant.id === view.viewerId)
   const players = viewer ? [viewer, ...colleagues] : colleagues
+  const [offscreen] = useState(createOffscreenChannel)
   const [handButtons] = useState(() => new Map<string, HTMLElement>())
   const [raised, setRaised] = useState<number | null>(null)
   const [mirrorOpen, setMirrorOpen] = useState(false)
@@ -315,6 +323,7 @@ export default function PovStage({
                   seat: seats[index + 1] as PovSeat,
                 }))}
                 elements={tagElements}
+                offscreen={offscreen}
               />
             </Canvas>
           </div>
@@ -339,6 +348,15 @@ export default function PovStage({
             register={(participantId, element) => {
               if (element) tagElements.set(participantId, element)
               else tagElements.delete(participantId)
+            }}
+          />
+
+          <OffscreenCounters
+            channel={offscreen}
+            colleagues={colleagues}
+            onLook={(side) => {
+              const { yaw, pitch } = controls.look
+              controls.setLook(clampLook({ yaw: yaw + (side === 'left' ? 0.6 : -0.6), pitch }))
             }}
           />
 

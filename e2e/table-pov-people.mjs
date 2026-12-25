@@ -99,9 +99,11 @@ for (const people of [2, 8, 18]) {
 
     const tags = stage.locator('[data-seat-tag]')
     check(`${label}: a tag per colleague`, (await tags.count()) === people - 1)
-    const boxes = await tags.evaluateAll((elements) =>
-      elements.map((element) => element.getBoundingClientRect().toJSON()),
-    )
+    const boxes = await stage
+      .locator('[data-seat-tag]:not([data-off-frame])')
+      .evaluateAll((elements) =>
+        elements.map((element) => element.getBoundingClientRect().toJSON()),
+      )
     const covering = boxes.some((first, index) =>
       boxes
         .slice(index + 1)
@@ -114,6 +116,20 @@ for (const people of [2, 8, 18]) {
         ),
     )
     check(`${label}: tags do not cover each other`, !covering)
+
+    const unseen = await stage.locator('[data-seat-tag][data-off-frame]').count()
+    const counted = (await stage.locator('[data-offscreen]').allTextContents()).map(Number)
+    check(
+      `${label}: the ${unseen} out of the frame are counted`,
+      counted.reduce((total, side) => total + side, 0) === unseen,
+    )
+    if (unseen > 0) {
+      const turned = () => stage.getAttribute('data-look-yaw')
+      await stage.locator('[data-offscreen]').first().click()
+      check(`${label}: the counter turns the head`, (await turned()) !== '0.00')
+      await page.getByRole('button', { name: 'Look ahead' }).click()
+      await page.waitForTimeout(800)
+    }
 
     // The signal's text shows on focus, not only as an icon.
     await sockets[0].timeout(5000).emitWithAck('signal:set', { signal: 'hand' })
