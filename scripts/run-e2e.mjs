@@ -36,7 +36,11 @@ let exitCode = 1
 try {
   await waitForHealth(baseUrl)
   exitCode = 0
-  for (const script of ['e2e/two-browsers.mjs', 'e2e/poker-throws.mjs']) {
+  for (const script of [
+    'e2e/two-browsers.mjs',
+    'e2e/poker-throws.mjs',
+    'e2e/group-card-flow.mjs',
+  ]) {
     const test = spawn(process.execPath, [script, baseUrl], { stdio: 'inherit' })
     const [code] = await once(test, 'exit')
     if (code !== 0) exitCode = code ?? 1
