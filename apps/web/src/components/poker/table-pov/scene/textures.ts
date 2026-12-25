@@ -570,7 +570,7 @@ export function digitalClockTexture(time: string, date: string): CanvasTexture {
     context.fillStyle = '#0c1410'
     context.fillRect(0, 0, 512, 216)
     context.fillStyle = '#6fbf8f'
-    context.font = '600 34px "DM Sans", sans-serif'
+    context.font = '600 50px "DM Sans", sans-serif'
     context.textAlign = 'center'
     context.textBaseline = 'middle'
     context.fillText(date, 256, 40)
