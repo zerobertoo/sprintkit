@@ -3,7 +3,8 @@ import { CROWDED_TABLE_FROM, povFramingSeats, tableSizeFor } from './seating.ts'
 export const TABLE_HEIGHT = 0.75
 export const EYE_HEIGHT = 1.7
 const SEAT_BACK = 0.95
-const FOV_RANGE = { min: 48, max: 78 } as const
+// wider than this, a crowded table stretches the room and shows too much above it
+const FOV_RANGE = { min: 48, max: 66 } as const
 // Room kept beside the outermost colleague, in world units.
 const BODY_MARGIN = 0.55
 
@@ -29,7 +30,7 @@ export function povPose(count: number): PovPose {
   }
 }
 
-/** Vertical field of view that keeps the people across the table inside the frame. */
+/** Vertical field of view fitted to the people across the table; past the limit, turn the head. */
 export function povFov(count: number, aspect: number): number {
   const depth = povPose(count).position[2]
   const colleagues = povFramingSeats(count).slice(1)
