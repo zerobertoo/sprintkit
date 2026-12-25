@@ -189,7 +189,7 @@ for (const people of [2, 8, 18]) {
     check(`${label}: mirror drawn`, (await drawsOf(page)) >= 1)
     const clip = await mirrorClip(page, people)
     const covering = await page
-      .locator('[data-pov-stage] :is([data-seat-tag], [data-hud-block])')
+      .locator('[data-pov-stage] :is([data-seat-tag]:not([data-off-frame]), [data-hud-block])')
       .evaluateAll(
         (elements, mirror) =>
           elements

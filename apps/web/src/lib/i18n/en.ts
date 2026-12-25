@@ -9,6 +9,10 @@ export const en = {
     loading: 'Setting up the room…',
     recentre: 'Look ahead',
     mirror: 'Mirror',
+    offscreen: {
+      left: (count: number) => `${count} more to the left, look there`,
+      right: (count: number) => `${count} more to the right, look there`,
+    },
   },
   artworks: {
     title: 'This week’s artworks',

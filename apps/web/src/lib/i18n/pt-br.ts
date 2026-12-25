@@ -10,6 +10,10 @@ export const ptBR: Copy = {
     loading: 'Preparando a sala…',
     recentre: 'Olhar para a frente',
     mirror: 'Espelho',
+    offscreen: {
+      left: (count: number) => `${count} à esquerda, olhar para lá`,
+      right: (count: number) => `${count} à direita, olhar para lá`,
+    },
   },
   artworks: {
     title: 'Obras da semana',

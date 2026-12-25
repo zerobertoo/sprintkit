@@ -97,8 +97,8 @@ function freeSpotNear(
 }
 
 /**
- * Places one name tag per person: above their head, pinned to a side when they are out of the frame,
- * and never on top of another tag while the stage has room.
+ * Places one name tag per person: above their head, never on top of another tag while the stage has
+ * room. Whoever is out of the frame is pinned to their side, unseen, and takes no room there.
  *
  * @param anchors - in a stable order, which decides who keeps the spot over a head
  * @param previous - the last result, so a tag that had to move stays put instead of hopping
@@ -119,7 +119,15 @@ export function layoutTags(
       x: clamp(x, stage.width - tag.width),
       y: clamp(anchor.y - tag.height, stage.height - tag.height),
     }
-    const taken = [...placed.values()]
+    if (edge) {
+      // Only focus or a reaction shows it, and it must not come up under a control.
+      const spot = isFree(home, [], tag, blocked)
+        ? home
+        : freeSpotNear(home, [], stage, tag, blocked)
+      placed.set(anchor.id, { ...spot, edge, shift: { x: 0, y: 0 } })
+      continue
+    }
+    const taken = [...placed.values()].filter((other) => !other.edge)
     const shift = previous.get(anchor.id)?.shift
     const moved = shift && (shift.x !== 0 || shift.y !== 0)
     let spot: Spot = home
@@ -136,4 +144,15 @@ export function layoutTags(
     placed.set(anchor.id, { ...spot, edge, shift: { x: spot.x - home.x, y: spot.y - home.y } })
   }
   return placed
+}
+
+export interface OffscreenSides {
+  left: string[]
+  right: string[]
+}
+
+export function offscreenSides(placed: ReadonlyMap<string, PlacedTag>): OffscreenSides {
+  const sides: OffscreenSides = { left: [], right: [] }
+  for (const [id, { edge }] of placed) if (edge) sides[edge].push(id)
+  return sides
 }

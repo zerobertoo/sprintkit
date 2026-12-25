@@ -27,6 +27,10 @@ interface SeatTagsProps {
   aimOf: (participant: ParticipantView) => SeatAim | undefined
 }
 
+// Unseen but still there: throws fly to it, and the keyboard still reaches the person.
+const OFF_FRAME =
+  'data-off-frame:not-focus-within:not-has-[[aria-expanded=true]]:not-has-[[data-reaction-bubble]]:opacity-0 data-off-frame:not-focus-within:not-has-[[aria-expanded=true]]:not-has-[[data-reaction-bubble]]:pointer-events-none data-off-frame:not-focus-within:not-has-[[aria-expanded=true]]:not-has-[[data-reaction-bubble]]:**:pointer-events-none'
+
 export function SeatTags({ view, colleagues, votes, actions, register, aimOf }: SeatTagsProps) {
   const copy = useCopy()
   const reactions = useReactionBubbles()
@@ -78,7 +82,7 @@ export function SeatTags({ view, colleagues, votes, actions, register, aimOf }: 
             data-seat-tag
             // Without a menu to focus, the tag itself takes the focus that reveals its details.
             tabIndex={details && !hasMenu ? 0 : undefined}
-            className={`group/tag pointer-events-auto absolute top-0 left-0 flex ${hasMenu ? 'cursor-pointer' : 'cursor-default'} items-center gap-1.5 rounded-full border border-border bg-surface pr-2 text-foreground shadow-small-card focus-within:z-20 hover:z-20 focus:z-20 has-[[data-reaction-bubble]]:z-10`}
+            className={`group/tag pointer-events-auto absolute top-0 left-0 flex ${hasMenu ? 'cursor-pointer' : 'cursor-default'} items-center gap-1.5 rounded-full border border-border bg-surface pr-2 text-foreground shadow-small-card focus-within:z-20 hover:z-20 focus:z-20 has-[[data-reaction-bubble]]:z-10 ${OFF_FRAME}`}
             style={{ width: TAG_SIZE.width, height: TAG_SIZE.height }}
           >
             {aim && <AimTargetOverlay {...aim} />}
