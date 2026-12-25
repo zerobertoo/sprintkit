@@ -12,6 +12,7 @@ import { CardNoteStrip } from '../components/poker/card-note-strip.tsx'
 import { CardStepButton } from '../components/poker/card-script/card-step-button.tsx'
 import { DeckStrip } from '../components/poker/deck-strip.tsx'
 import { GroupControls } from '../components/poker/group-controls.tsx'
+import { GroupPrompt } from '../components/poker/group-prompt.tsx'
 import { PageFooter, PageHeader } from '../components/poker/page-chrome.tsx'
 import { PresenceLine } from '../components/poker/presence-line.tsx'
 import { ResultsPanel } from '../components/poker/results-panel.tsx'
@@ -40,7 +41,7 @@ import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
 import { useTable3d } from '../hooks/use-table3d.ts'
 import { useTimerEndChime } from '../hooks/use-timer-end-chime.ts'
 import { discardRisksOf } from '../lib/card-script.ts'
-import { activeGroup, viewerTurnState } from '../lib/group-turn.ts'
+import { activeGroup, needsGroupPick, viewerTurnState } from '../lib/group-turn.ts'
 import { turnHintOf } from '../lib/mood-hint.ts'
 import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
 import { findExtremeCards } from '../lib/round.ts'
@@ -325,7 +326,13 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
         cards={view.cards}
         phase={view.phase}
         turnState={viewerTurnState(view)}
-        turnNotice={turnHintOf(view, copy)}
+        turnNotice={
+          needsGroupPick(view) ? (
+            <GroupPrompt view={view} onPick={(groupId) => void setParticipantGroup(groupId)} />
+          ) : (
+            turnHintOf(view, copy)
+          )
+        }
         selected={view.viewerVote}
         onVote={(card) => void vote(card)}
         reactionsEnabled={view.reactionsEnabled}
@@ -410,6 +417,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
                 extremes={consensus ? null : extremes}
                 actions={{
                   onVote: (card) => void vote(card),
+                  onPickOwnGroup: (groupId) => void setParticipantGroup(groupId),
                   onRegenerateAvatar: () => void regenerateAvatar(),
                   onTransferFacilitator: (participantId) => void transferFacilitator(participantId),
                   onRemoveParticipant: (participantId) => void removeParticipant(participantId),

@@ -29,6 +29,12 @@ export function activeGroup(view: Pick<GroupView, 'groups' | 'activeGroupId'>): 
   return groupById(view, view.activeGroupId)
 }
 
+/** A member outside every group only watches, so the screen asks them; the facilitator may sit out. */
+export function needsGroupPick(view: GroupView & Pick<PokerRoomView, 'facilitatorId'>): boolean {
+  if (view.groups.length === 0 || view.viewerId === view.facilitatorId) return false
+  return viewerGroup(view) === null
+}
+
 export function viewerTurnState(view: GroupView): ViewerTurnState {
   if (view.groups.length === 0) return VIEWER_TURN_STATE.noGroups
   if (activeGroup(view) === null) return VIEWER_TURN_STATE.noTurn

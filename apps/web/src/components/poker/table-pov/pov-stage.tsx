@@ -24,6 +24,7 @@ import { drinkOf } from '../../../lib/drink.ts'
 import {
   DECK_ACCESS_BY_TURN_STATE,
   isParticipantInTurn,
+  needsGroupPick,
   viewerTurnState,
 } from '../../../lib/group-turn.ts'
 import { turnHintOf } from '../../../lib/mood-hint.ts'
@@ -45,6 +46,7 @@ import { useAimingStore } from '../../../stores/aiming-store.ts'
 import { useThemeStore } from '../../../stores/theme-store.ts'
 import { Button } from '../../ui/button.tsx'
 import { AimTargetOverlay } from '../aim-target-overlay.tsx'
+import { GroupPrompt } from '../group-prompt.tsx'
 import { PokerThrowLayer } from '../poker-throw-layer.tsx'
 import { ContextLossWatch } from '../table3d/context-loss-watch.tsx'
 import { HandButtons } from './hud/hand-buttons.tsx'
@@ -75,6 +77,7 @@ export interface PovStageProps {
 }
 
 export interface PovStageActions extends SeatActionHandlers {
+  onPickOwnGroup: (groupId: string | null) => void
   onVote: (card: string | null) => void
 }
 
@@ -145,9 +148,11 @@ export default function PovStage({
   const aimContext = { aiming, viewerId: view.viewerId, copy: copy.throws, onThrow: throwAt }
   const layout = handLayout(view.cards.length, { width: stageWidth, height })
   const handClearancePx = layout.cardWidthPx * HAND_CARD_ASPECT * 1.2 + 28
-  let notice: string | null = null
+  let notice: ReactNode = null
   if (!open) notice = copy.deck.closed
-  else if (!cardsEnabled) notice = turnHintOf(view, copy)
+  else if (needsGroupPick(view)) {
+    notice = <GroupPrompt view={view} onPick={actions.onPickOwnGroup} />
+  } else if (!cardsEnabled) notice = turnHintOf(view, copy)
 
   useLayoutEffect(() => {
     const node = stage.current

@@ -7,7 +7,7 @@ import {
   type SignalKind,
 } from '@sprintkit/shared'
 import { motion } from 'motion/react'
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { useNarrowScreen } from '../../hooks/use-narrow-screen.ts'
@@ -27,7 +27,7 @@ interface DeckStripProps {
   phase: Phase
   turnState: ViewerTurnState
   // Visible while the viewer cannot vote now (not their turn, no turn open, observer).
-  turnNotice: string | null
+  turnNotice: ReactNode
   selected: string | null
   onVote: (card: string | null) => void
   reactionsEnabled: boolean
@@ -152,6 +152,7 @@ export function DeckStrip({
   return (
     <section
       ref={sectionRef}
+      tabIndex={-1}
       className="sticky bottom-0 z-30 order-last mt-auto max-h-[45svh] overflow-y-auto border-t border-border bg-background pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] [@media(max-height:500px)]:relative"
       aria-labelledby="deck-title"
     >
