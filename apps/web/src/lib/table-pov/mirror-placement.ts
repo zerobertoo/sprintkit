@@ -137,9 +137,14 @@ export function mirrorPlacement(
     width: right - left,
     height: bottom - top,
   }))
-  const tags = [...layoutTags(anchors, stage, TAG_SIZE, new Map(), blocked).values()].map(
-    ({ x, y }) => ({ left: x, right: x + TAG_SIZE.width, top: y, bottom: y + TAG_SIZE.height }),
-  )
+  const tags = [...layoutTags(anchors, stage, TAG_SIZE, new Map(), blocked).values()]
+    .filter(({ edge }) => !edge)
+    .map(({ x, y }) => ({
+      left: x,
+      right: x + TAG_SIZE.width,
+      top: y,
+      bottom: y + TAG_SIZE.height,
+    }))
 
   const isClear = ({ position, scale }: { position: Point; scale: number }, tagged: Box[]) => {
     const [x, , z] = position

@@ -129,4 +129,10 @@ describe('people out of the frame', () => {
     )
     expect(offscreenSides(placed)).toEqual({ left: ['a', 'd'], right: ['c'] })
   })
+
+  it('stay off the HUD, where focus would show them', () => {
+    const block = { x: 0, y: 200, width: 100, height: 120 }
+    const spot = layoutTags([anchor('out', -50, 300)], stage, tag, undefined, [block]).get('out')
+    expect(spot && spot.y + tag.height <= block.y).toBe(true)
+  })
 })

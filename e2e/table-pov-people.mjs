@@ -124,6 +124,21 @@ for (const people of [2, 8, 18]) {
       counted.reduce((total, side) => total + side, 0) === unseen,
     )
     if (unseen > 0) {
+      const away = stage.locator('[data-seat-tag][data-off-frame]').first()
+      const opacity = () => away.evaluate((element) => getComputedStyle(element).opacity)
+      check(`${label}: a tag out of the frame is not drawn`, (await opacity()) === '0')
+      const awayName = await away
+        .locator('[title]')
+        .last()
+        .evaluate(
+          (element) => element.closest('[data-seat-tag]').querySelector('.truncate').textContent,
+        )
+      await sockets[NAMES.indexOf(awayName)]
+        .timeout(5000)
+        .emitWithAck('reaction:send', { kind: 'agree' })
+      await page.waitForTimeout(300)
+      check(`${label}: it comes back while reacting`, (await opacity()) === '1')
+
       const turned = () => stage.getAttribute('data-look-yaw')
       await stage.locator('[data-offscreen]').first().click()
       check(`${label}: the counter turns the head`, (await turned()) !== '0.00')

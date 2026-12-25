@@ -120,7 +120,11 @@ export function layoutTags(
       y: clamp(anchor.y - tag.height, stage.height - tag.height),
     }
     if (edge) {
-      placed.set(anchor.id, { ...home, edge, shift: { x: 0, y: 0 } })
+      // Only focus or a reaction shows it, and it must not come up under a control.
+      const spot = isFree(home, [], tag, blocked)
+        ? home
+        : freeSpotNear(home, [], stage, tag, blocked)
+      placed.set(anchor.id, { ...spot, edge, shift: { x: 0, y: 0 } })
       continue
     }
     const taken = [...placed.values()].filter((other) => !other.edge)

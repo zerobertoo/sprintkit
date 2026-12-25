@@ -354,6 +354,7 @@ export default function PovStage({
           <OffscreenCounters
             channel={offscreen}
             colleagues={colleagues}
+            leftPanel={view.groups.length > 0 || view.history.length > 0}
             onLook={(side) => {
               const { yaw, pitch } = controls.look
               controls.setLook(clampLook({ yaw: yaw + (side === 'left' ? 0.6 : -0.6), pitch }))
