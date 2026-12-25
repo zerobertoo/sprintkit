@@ -22,6 +22,9 @@ describe("the viewer's card on the table", () => {
     [8, 1872, 937],
     [18, 800, 840],
     [8, 1280, 650],
+    [5, 1024, 500],
+    [6, 1024, 500],
+    [7, 1024, 500],
   ])('shows above the hand with %i people on a %ix%i stage', (count, width, height) => {
     const [x, , z] = povSeats(count)[0]?.card ?? [0, 0, 0]
     const nearEdge = screenY(
