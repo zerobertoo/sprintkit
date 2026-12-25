@@ -47,6 +47,24 @@ async function waitForStep(page, label) {
   }
 }
 
+// The accessible name of what has the focus, once it settles.
+async function focusIsOn(page, name) {
+  try {
+    await page.waitForFunction(
+      (text) => {
+        const element = document.activeElement
+        const label = element?.getAttribute('aria-label') ?? element?.textContent ?? ''
+        return label.startsWith(text)
+      },
+      name,
+      { timeout: 3000 },
+    )
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function press(page, label) {
   await waitForStep(page, label)
   await stepOf(page).click()
@@ -110,8 +128,10 @@ try {
   await panelOf(host).getByRole('button', { name: 'Call QA' }).click()
   await host.getByRole('alert').filter({ hasText: 'votes of Dev' }).waitFor()
   await measure(host, '04-discard-question')
-  await host.getByRole('button', { name: 'Keep it' }).click()
+  check('the question takes the focus', await focusIsOn(host, 'Keep it'))
+  await host.keyboard.press('Enter')
   await waitForStep(host, 'Reveal Dev')
+  check('keeping gives the focus back to the row', await focusIsOn(host, 'Call QA'))
 
   await press(host, 'Reveal Dev')
   await waitForStep(host, 'Confirm 5 and call QA')
@@ -153,7 +173,17 @@ try {
   check('history keeps both confirmed values', /Dev 13/.test(history) && /QA 3/.test(history))
   await host.keyboard.press('Escape')
 
+  // Calling from a row hides that button, so the step button takes the focus.
+  await panelOf(host).getByRole('button', { name: 'Call QA' }).press('Enter')
+  await waitForStep(host, 'Reveal QA')
+  check(
+    'a call from the row leaves the focus on the step button',
+    await focusIsOn(host, 'Reveal QA'),
+  )
+
   // Keyboard only: the step button keeps the focus from one step to the next.
+  await panelOf(host).getByRole('button', { name: 'New card' }).click()
+  await waitForStep(host, 'Call Dev')
   await stepOf(host).focus()
   await host.keyboard.press('Enter')
   await waitForStep(host, 'Reveal Dev')
