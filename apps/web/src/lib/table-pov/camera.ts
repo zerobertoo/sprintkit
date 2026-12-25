@@ -30,7 +30,7 @@ export function povPose(count: number): PovPose {
   }
 }
 
-/** Vertical field of view that keeps the people across the table inside the frame. */
+/** Vertical field of view fitted to the people across the table; past the limit, turn the head. */
 export function povFov(count: number, aspect: number): number {
   const depth = povPose(count).position[2]
   const colleagues = povFramingSeats(count).slice(1)
