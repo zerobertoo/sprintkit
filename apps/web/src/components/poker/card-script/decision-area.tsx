@@ -1,10 +1,63 @@
 import { COFFEE_CARD, type PokerRoomView } from '@sprintkit/shared'
 import { Check } from 'lucide-react'
+import { useLayoutEffect, useRef } from 'react'
 import { useCopy } from '../../../hooks/use-copy.ts'
-import { CARD_STEP, type CardStep, DISCARD_RISK } from '../../../lib/card-script.ts'
+import {
+  CARD_STEP,
+  type CardStep,
+  DISCARD_RISK,
+  type DiscardRiskKind,
+} from '../../../lib/card-script.ts'
 import { missingVotersOf } from '../../../lib/group-results.ts'
+import type { Copy } from '../../../lib/i18n/en.ts'
 import { useCardScriptStore } from '../../../stores/card-script-store.ts'
 import { Button } from '../../ui/button.tsx'
+
+const DISCARD_WARNING: Record<DiscardRiskKind, (group: string, copy: Copy) => string> = {
+  [DISCARD_RISK.votes]: (group, copy) => copy.groups.discardVotes(group),
+  [DISCARD_RISK.final]: (group, copy) => copy.groups.discardFinal(group),
+  [DISCARD_RISK.turn]: (group, copy) => copy.groups.discardTurn(group),
+}
+
+function DiscardQuestion({ fallbackFocusId }: { fallbackFocusId: string }) {
+  const copy = useCopy()
+  const pending = useCardScriptStore((state) => state.pending)
+  const accept = useCardScriptStore((state) => state.accept)
+  const keep = useCardScriptStore((state) => state.keep)
+  const box = useRef<HTMLDivElement>(null)
+
+  // Whoever asked from the keyboard answers from it, and gets their place back afterwards.
+  useLayoutEffect(() => {
+    const asker = document.activeElement
+    const node = box.current
+    node?.querySelector<HTMLElement>('[data-keep]')?.focus()
+    return () => {
+      if (!node?.contains(document.activeElement)) return
+      if (asker instanceof HTMLElement && asker !== document.body && asker.isConnected) {
+        asker.focus()
+      } else document.getElementById(fallbackFocusId)?.focus()
+    }
+  }, [fallbackFocusId])
+
+  if (!pending) return null
+  return (
+    <div ref={box} role="alert">
+      {pending.risks.map(({ risk, groupName }) => (
+        <p key={risk} className="m-0 text-[0.8125rem]">
+          {DISCARD_WARNING[risk](groupName, copy)}
+        </p>
+      ))}
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button variant="primary" onClick={accept}>
+          {copy.groups.discard}
+        </Button>
+        <Button data-keep variant="outline" onClick={keep}>
+          {copy.groups.keep}
+        </Button>
+      </div>
+    </div>
+  )
+}
 
 function ValueChooser({
   view,
@@ -47,30 +100,21 @@ function ValueChooser({
 }
 
 // One box of fixed height for whatever needs deciding, so asking moves nothing.
-export function DecisionArea({ view, step }: { view: PokerRoomView; step: CardStep }) {
-  const copy = useCopy()
-  const pending = useCardScriptStore((state) => state.pending)
-  const accept = useCardScriptStore((state) => state.accept)
-  const keep = useCardScriptStore((state) => state.keep)
+export function DecisionArea({
+  view,
+  step,
+  fallbackFocusId,
+}: {
+  view: PokerRoomView
+  step: CardStep
+  fallbackFocusId: string
+}) {
+  const asking = useCardScriptStore((state) => state.pending !== null)
 
   return (
-    <div className="h-36 shrink-0 overflow-y-auto">
-      {pending ? (
-        <div role="alert">
-          <p className="m-0 text-[0.8125rem]">
-            {pending.risk === DISCARD_RISK.votes
-              ? copy.groups.discardVotes(pending.groupName)
-              : copy.groups.discardFinal(pending.groupName)}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Button variant="primary" onClick={accept}>
-              {copy.groups.discard}
-            </Button>
-            <Button variant="outline" onClick={keep}>
-              {copy.groups.keep}
-            </Button>
-          </div>
-        </div>
+    <div data-decision className="h-36 shrink-0 overflow-y-auto">
+      {asking ? (
+        <DiscardQuestion fallbackFocusId={fallbackFocusId} />
       ) : (
         step.kind === CARD_STEP.confirm && <ValueChooser view={view} step={step} />
       )}

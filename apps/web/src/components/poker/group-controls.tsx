@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
 import { useFinalStamps } from '../../hooks/use-final-stamps.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
-import { DISCARD_RISK, discardRiskOf, type GroupRow } from '../../lib/card-script.ts'
+import { discardRisksOf, type GroupRow } from '../../lib/card-script.ts'
 import { activeGroup, hasKeptResults, viewerGroup } from '../../lib/group-turn.ts'
 import { useCardScriptStore } from '../../stores/card-script-store.ts'
 import { Button } from '../ui/button.tsx'
@@ -241,20 +241,23 @@ export function GroupControls(props: GroupControlsProps) {
       focusControl(CARD_STEP_BUTTON_ID)
     }
   }, [isRevealed, isFacilitator])
+  // The row that called a group is disabled or gone once the turn opens.
+  useEffect(() => {
+    const focused = document.activeElement
+    if (!isFacilitator || !focused) return
+    if (focused.closest('li') && focused.matches(':disabled')) focusControl(CARD_STEP_BUTTON_ID)
+  }, [view.activeGroupId, view.round, isFacilitator])
   if (!hasGroups && view.history.length === 0) return null
 
   const { guard, edit } = useCardScriptStore.getState()
   const voteAgain = () => {
-    if (turn) guard(discardRiskOf(view, turn.id), turn.name, onVoteAgain)
+    if (turn) guard(discardRisksOf(view, turn.id), onVoteAgain)
   }
   const call = ({ group }: GroupRow) => {
     if (group.id === turn?.id) return voteAgain()
-    const risk = discardRiskOf(view, group.id)
-    // Unrevealed votes belong to the group in turn, not to the one being called.
-    const atRisk = risk === DISCARD_RISK.votes ? turn : group
-    guard(risk, atRisk?.name ?? group.name, () => void onOpenTurn(group.id))
+    guard(discardRisksOf(view, group.id), () => void onOpenTurn(group.id))
   }
-  const votesAtRisk = discardRiskOf(view, null) === DISCARD_RISK.votes
+  const votesAtRisk = discardRisksOf(view, null).length > 0
   const unconfirmed = view.groupResults.some((result) => result.final === null)
 
   return (
@@ -271,7 +274,7 @@ export function GroupControls(props: GroupControlsProps) {
       )}
       {hasGroups && isFacilitator && (
         <>
-          <DecisionArea view={view} step={step} />
+          <DecisionArea view={view} step={step} fallbackFocusId={CARD_STEP_BUTTON_ID} />
           {showStepButton && (
             <CardStepButton
               view={view}

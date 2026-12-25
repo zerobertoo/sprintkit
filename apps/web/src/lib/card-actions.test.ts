@@ -26,7 +26,7 @@ describe('runCardStep', () => {
     [{ kind: CARD_STEP.call, group: DEV }, ['open:g-dev']],
     [{ kind: CARD_STEP.reveal, group: DEV, ready: true }, ['reveal']],
     [{ kind: CARD_STEP.reveal, group: DEV, ready: false }, []],
-    [{ kind: CARD_STEP.nextCard }, ['newCard']],
+    [{ kind: CARD_STEP.nextCard, open: null }, ['newCard']],
   ])('runs %o', async (step, expected) => {
     const { calls, recorded } = actions()
     await runCardStep(step, null, recorded)

@@ -5,6 +5,7 @@ import { useFinalStamps } from '../../../hooks/use-final-stamps.ts'
 import { GROUP_ROW_STATUS, type GroupRow, groupRowsOf } from '../../../lib/card-script.ts'
 import { groupColorOf } from '../../../lib/group-palette.ts'
 import type { Copy } from '../../../lib/i18n/en.ts'
+import { useCardScriptStore } from '../../../stores/card-script-store.ts'
 
 function statusTextOf(row: GroupRow, copy: Copy): string {
   const status = copy.groups.status
@@ -38,6 +39,7 @@ export function GroupRows({
 }) {
   const copy = useCopy()
   const stamps = useFinalStamps(view)
+  const editingGroupId = useCardScriptStore((state) => state.editingGroupId)
   const list = useRef<HTMLUListElement>(null)
 
   // With many groups the list scrolls; the one in turn stays in sight without moving the page.
@@ -94,9 +96,10 @@ export function GroupRows({
               <button
                 type="button"
                 onClick={() => controls.onEdit(group.id)}
+                aria-pressed={group.id === editingGroupId}
                 aria-label={copy.groups.changeValue(group.name, value ?? copy.groups.pending)}
                 title={copy.groups.changeValue(group.name, value ?? copy.groups.pending)}
-                className="grid size-9 pointer-coarse:size-11 shrink-0 cursor-pointer place-items-center rounded-md border border-border-strong hover:bg-accent"
+                className="grid size-9 pointer-coarse:size-11 shrink-0 cursor-pointer place-items-center rounded-md border border-border-strong hover:bg-accent aria-pressed:border-primary aria-pressed:bg-accent"
               >
                 {shown}
               </button>

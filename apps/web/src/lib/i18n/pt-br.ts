@@ -427,6 +427,8 @@ export const ptBR: Copy = {
     discardVotes: (group: string) => `Os votos de ${group} ainda não revelados serão descartados.`,
     discardFinal: (group: string) =>
       `${group} já tem um valor confirmado. Votar de novo o substitui.`,
+    discardTurn: (group: string) =>
+      `A vez de ${group} continua aberta. O valor dele não vai para o histórico.`,
     discard: 'Descartar e seguir',
     unconfirmedValues: 'Há valores ainda não confirmados.',
     history: 'Histórico',

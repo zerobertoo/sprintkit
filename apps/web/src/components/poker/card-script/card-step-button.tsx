@@ -2,7 +2,7 @@ import type { PokerRoomView } from '@sprintkit/shared'
 import { useRef } from 'react'
 import { useCopy } from '../../../hooks/use-copy.ts'
 import { type CardActions, runCardStep } from '../../../lib/card-actions.ts'
-import { CARD_STEP, type CardStep, cardStepOf } from '../../../lib/card-script.ts'
+import { CARD_STEP, type CardStep, cardStepOf, DISCARD_RISK } from '../../../lib/card-script.ts'
 import type { Copy } from '../../../lib/i18n/en.ts'
 import { useCardScriptStore } from '../../../stores/card-script-store.ts'
 import { Button } from '../../ui/button.tsx'
@@ -32,6 +32,19 @@ function labelOf(step: CardStep, copy: Copy): string {
   }
 }
 
+// The button can sit below the fold or inside the closed first-person panel.
+function openPeople() {
+  const trigger = document.getElementById(PEOPLE_TRIGGER_ID)
+  if (!trigger) return
+  if (trigger.offsetParent === null) {
+    document.querySelector<HTMLElement>('[data-groups-toggle]')?.click()
+  }
+  requestAnimationFrame(() => {
+    trigger.scrollIntoView({ block: 'center' })
+    trigger.click()
+  })
+}
+
 export function useCardStep(view: PokerRoomView): CardStep {
   const picked = useCardScriptStore((state) => state.picked)
   const editingGroupId = useCardScriptStore((state) => state.editingGroupId)
@@ -52,19 +65,28 @@ export function CardStepButton({
   const step = useCardStep(view)
   const running = useRef(false)
   const label = labelOf(step, copy)
-  const disabled =
-    (step.kind === CARD_STEP.reveal && !step.ready) ||
-    (step.kind === CARD_STEP.confirm && step.value === null)
+  const disabled = step.kind === CARD_STEP.reveal && !step.ready
+  // Without a value there is nothing to send yet: the press takes the user to where one is picked.
+  const choosing = step.kind === CARD_STEP.confirm && step.value === null
 
   // A second press while the first is still on its way would act on the next step unseen.
   async function press() {
     if (disabled || running.current) return
+    if (choosing) {
+      document.querySelector<HTMLElement>('[data-decision] button')?.focus()
+      return
+    }
+    if (step.kind === CARD_STEP.nextCard && step.open) {
+      const lost = [{ risk: DISCARD_RISK.turn, groupName: step.open.name }]
+      useCardScriptStore.getState().guard(lost, () => void actions.newCard())
+      return
+    }
     running.current = true
     useCardScriptStore.getState().reset()
     try {
       await runCardStep(step, view.activeGroupId, {
         ...actions,
-        openPeople: () => document.getElementById(PEOPLE_TRIGGER_ID)?.click(),
+        openPeople,
       })
     } finally {
       running.current = false
@@ -77,7 +99,13 @@ export function CardStepButton({
       variant="primary"
       // Not `disabled`, which would drop the focus between one step and the next.
       aria-disabled={disabled}
-      onClick={() => void press()}
+      // The label changes under the pointer, so a double click or a held key must not take two steps.
+      onClick={(event) => {
+        if (event.detail <= 1) void press()
+      }}
+      onKeyDown={(event) => {
+        if (event.repeat) event.preventDefault()
+      }}
       title={label}
       aria-keyshortcuts={step.kind === CARD_STEP.reveal ? 'R' : undefined}
       className={`aria-disabled:cursor-not-allowed aria-disabled:opacity-60 h-12 max-w-full whitespace-normal! text-center leading-tight ${className}`}

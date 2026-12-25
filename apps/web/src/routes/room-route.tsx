@@ -39,7 +39,7 @@ import { useRoomSounds } from '../hooks/use-room-sounds.ts'
 import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
 import { useTable3d } from '../hooks/use-table3d.ts'
 import { useTimerEndChime } from '../hooks/use-timer-end-chime.ts'
-import { discardRiskOf } from '../lib/card-script.ts'
+import { discardRisksOf } from '../lib/card-script.ts'
 import { activeGroup, viewerTurnState } from '../lib/group-turn.ts'
 import { turnHintOf } from '../lib/mood-hint.ts'
 import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
@@ -228,7 +228,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
     () => {
       const turn = activeGroup(view)
       const { guard } = useCardScriptStore.getState()
-      if (turn) guard(discardRiskOf(view, turn.id), turn.name, () => void reset())
+      if (turn) guard(discardRisksOf(view, turn.id), () => void reset())
       else void reset()
     },
   )

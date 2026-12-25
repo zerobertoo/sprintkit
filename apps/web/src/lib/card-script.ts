@@ -26,7 +26,8 @@ export type CardStep =
       value: string | null
       next: RoomGroup | null
     }
-  | { kind: typeof CARD_STEP.nextCard }
+  // `open` is the group whose turn was never revealed, so closing the card would drop its value.
+  | { kind: typeof CARD_STEP.nextCard; open: RoomGroup | null }
 
 // What the facilitator chose on screen and has not sent yet.
 export interface CardChoice {
@@ -53,8 +54,13 @@ export interface GroupRow {
   votedCount: number
 }
 
-export const DISCARD_RISK = { votes: 'votes', final: 'final' } as const
-export type DiscardRisk = (typeof DISCARD_RISK)[keyof typeof DISCARD_RISK]
+export const DISCARD_RISK = { votes: 'votes', final: 'final', turn: 'turn' } as const
+export type DiscardRiskKind = (typeof DISCARD_RISK)[keyof typeof DISCARD_RISK]
+
+export interface DiscardRisk {
+  risk: DiscardRiskKind
+  groupName: string
+}
 
 function resultOf(view: CardScriptView, groupId: string) {
   return view.groupResults.find((result) => result.groupId === groupId)
@@ -92,7 +98,8 @@ export function cardStepOf(view: CardScriptView, { picked, editingGroupId }: Car
     ) ?? null
 
   if (turn && !hasPhase(view, PHASE.revealed)) {
-    const ready = !nobodyVotedInTurn(view)
+    // While the cards are turning the reveal is already on its way.
+    const ready = hasPhase(view, PHASE.voting) && !nobodyVotedInTurn(view)
     // A group that went offline without voting must not hold the card.
     if (ready || connectedMembersOf(view, turn.id).length > 0) {
       return { kind: CARD_STEP.reveal, group: turn, ready }
@@ -106,7 +113,10 @@ export function cardStepOf(view: CardScriptView, { picked, editingGroupId }: Car
 
   const unconfirmed = view.groups.find((group) => resultOf(view, group.id)?.final === null)
   if (unconfirmed) return confirm(unconfirmed, null)
-  if (view.groupResults.length > 0) return { kind: CARD_STEP.nextCard }
+  if (view.groupResults.length > 0) {
+    const open = turn && !hasPhase(view, PHASE.revealed) ? turn : null
+    return { kind: CARD_STEP.nextCard, open }
+  }
   return { kind: CARD_STEP.assign }
 }
 
@@ -132,12 +142,15 @@ export function groupRowsOf(view: CardScriptView): GroupRow[] {
 }
 
 /** What giving the turn to `targetGroupId` (again or anew) would throw away. */
-export function discardRiskOf(
-  view: CardScriptView,
-  targetGroupId: string | null,
-): DiscardRisk | null {
-  const voting = activeGroup(view) !== null && !hasPhase(view, PHASE.revealed)
-  if (voting && !nobodyVotedInTurn(view)) return DISCARD_RISK.votes
-  const target = targetGroupId === null ? undefined : resultOf(view, targetGroupId)
-  return target && target.final !== null ? DISCARD_RISK.final : null
+export function discardRisksOf(view: CardScriptView, targetGroupId: string | null): DiscardRisk[] {
+  const risks: DiscardRisk[] = []
+  const turn = activeGroup(view)
+  if (turn && !hasPhase(view, PHASE.revealed) && !nobodyVotedInTurn(view)) {
+    risks.push({ risk: DISCARD_RISK.votes, groupName: turn.name })
+  }
+  const target = view.groups.find((group) => group.id === targetGroupId)
+  if (target && resultOf(view, target.id)?.final != null) {
+    risks.push({ risk: DISCARD_RISK.final, groupName: target.name })
+  }
+  return risks
 }

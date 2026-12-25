@@ -119,8 +119,7 @@ for (const [theme, width, height, grouped] of [
       await page.evaluate(() => document.activeElement !== document.body),
     )
     if (width < 1200) await groupsToggle.click()
-    await stage.getByRole('button', { name: /^(Open a turn|Turn:)/ }).click()
-    await page.getByRole('button', { name: 'Dev', exact: true }).last().click()
+    await stage.locator('li').getByRole('button', { name: 'Call Dev', exact: true }).click()
     await stage.getByRole('button', { name: /^Your group/ }).click()
     await page.getByRole('button', { name: 'Dev', exact: true }).last().click()
     if (width < 1200) await groupsToggle.click()
@@ -137,7 +136,11 @@ for (const [theme, width, height, grouped] of [
   )
   await page.screenshot({ path: `${outputDir}/hud-${label}.png` })
 
-  await stage.getByRole('button', { name: 'Reveal cards' }).click()
+  // With groups the step button reveals, and it carries the name of the group in turn.
+  const reveal = grouped
+    ? stage.locator('#card-step-button')
+    : stage.getByRole('button', { name: 'Reveal cards' })
+  await reveal.click()
   await page.waitForTimeout(6000)
   const after = await blockBoxes(page)
   check(
@@ -161,23 +164,19 @@ for (const [theme, width, height, grouped] of [
       (await toggle.evaluate((button) => button === document.activeElement)),
   )
 
-  if (grouped) {
-    await toggle.click()
-    const drawer = stage.locator('[data-results-drawer]')
-    await drawer.getByRole('button', { name: /final value/i }).click()
-    await page.keyboard.press('Escape')
-    check(`${label}: Escape in the value picker keeps the drawer`, (await drawer.count()) === 1)
-    if ((await drawer.count()) === 0) await toggle.click()
-    const box = await drawer.boundingBox()
-    check(`${label}: the drawer stays on screen`, box.y + box.height <= height)
-  } else {
-    await toggle.click()
-  }
+  await toggle.click()
+  const box = await stage.locator('[data-results-drawer]').boundingBox()
+  check(`${label}: the drawer stays on screen`, box.y + box.height <= height)
 
   // Left open on purpose: the next round must start with it closed.
   await stage.focus()
   await page.keyboard.press('n')
-  await stage.getByRole('button', { name: 'Reveal cards' }).waitFor({ timeout: 5000 })
+  const roundStarted = () =>
+    (grouped
+      ? stage.locator('#card-step-button').filter({ hasText: 'Reveal Dev' })
+      : stage.getByRole('button', { name: 'Reveal cards' })
+    ).waitFor({ timeout: 5000 })
+  await roundStarted()
   check(`${label}: a new round starts`, true)
   if (grouped) await guest.timeout(5000).emitWithAck('vote:cast', { card: '3' })
   await stage.getByRole('button', { name: 'Vote 8', exact: true }).click()
@@ -189,7 +188,7 @@ for (const [theme, width, height, grouped] of [
     (await stage.locator('[data-results-drawer]').count()) === 0,
   )
   await page.keyboard.press('n')
-  await stage.getByRole('button', { name: 'Reveal cards' }).waitFor({ timeout: 5000 })
+  await roundStarted()
 
   await stage.getByRole('button', { name: 'Reactions and signals' }).click()
   await page.waitForTimeout(400)

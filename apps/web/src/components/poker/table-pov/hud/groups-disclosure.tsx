@@ -1,13 +1,17 @@
 import { Users } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react'
 import { useCopy } from '../../../../hooks/use-copy.ts'
+import { useCardScriptStore } from '../../../../stores/card-script-store.ts'
 import { useGroupsEditorStore } from '../../../../stores/groups-editor-store.ts'
 import { Button } from '../../../ui/button.tsx'
 
 export function GroupsDisclosure({
   hasGroups,
+  needsValue,
   children,
 }: {
+  // A value only the panel can take, so it must not stay closed.
+  needsValue: boolean
   // The controls stay mounted without groups, so they can move the focus when the first one appears.
   hasGroups: boolean
   children: ReactNode
@@ -18,7 +22,9 @@ export function GroupsDisclosure({
   const [open, setOpen] = useState(false)
   // An editor carried over from the flat table needs its button on screen to hang from.
   const editing = useGroupsEditorStore((state) => state.open)
-  const expanded = open || editing
+  // The question about throwing something away can come from a shortcut while the panel is closed.
+  const asking = useCardScriptStore((state) => state.pending !== null)
+  const expanded = open || editing || asking || needsValue
 
   function handleKeyDown(event: KeyboardEvent) {
     // A popover inside closes itself first.

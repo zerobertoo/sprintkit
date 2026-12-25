@@ -421,6 +421,8 @@ export const en = {
     discardVotes: (group: string) => `This drops the votes of ${group} that are not revealed yet.`,
     discardFinal: (group: string) =>
       `${group} already has a confirmed value. Voting again replaces it.`,
+    discardTurn: (group: string) =>
+      `${group} is still up for a vote. Its value will not reach the history.`,
     discard: 'Discard and go on',
     unconfirmedValues: 'Some values are not confirmed yet.',
     history: 'History',

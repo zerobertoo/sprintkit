@@ -4,7 +4,7 @@ import {
   CARD_STEP,
   cardStepOf,
   DISCARD_RISK,
-  discardRiskOf,
+  discardRisksOf,
   GROUP_ROW_STATUS,
   groupRowsOf,
 } from './card-script.ts'
@@ -134,7 +134,27 @@ describe('cardStepOf', () => {
 
   it('offers the next card when every group with people is confirmed', () => {
     const view = room({ groupResults: [kept(DEV.id, '5', '5'), kept(QA.id, '3', '3')] })
-    expect(stepOf(view)).toEqual({ kind: CARD_STEP.nextCard })
+    expect(stepOf(view)).toEqual({ kind: CARD_STEP.nextCard, open: null })
+  })
+
+  // The result of the group in turn is hidden while it votes, so closing here would drop it unseen.
+  it('asks before the next card while a turn is still open', () => {
+    const participants = [person('davi', DEV.id, { connected: false }), person('quenia', QA.id)]
+    const view = room({
+      activeGroupId: DEV.id,
+      participants,
+      groupResults: [kept(QA.id, '3', '3')],
+    })
+    expect(stepOf(view)).toEqual({ kind: CARD_STEP.nextCard, open: DEV })
+  })
+
+  it('does not offer a second reveal while the cards are turning', () => {
+    const participants = [person('davi', DEV.id, { hasVoted: true }), person('quenia', QA.id)]
+    const view = {
+      ...room({ activeGroupId: DEV.id, participants }),
+      phase: 'revealing',
+    } as PokerRoomView
+    expect(stepOf(view)).toEqual({ kind: CARD_STEP.reveal, group: DEV, ready: false })
   })
 
   it('confirms the group being edited, without calling another', () => {
@@ -183,24 +203,37 @@ describe('groupRowsOf', () => {
   })
 })
 
-describe('discardRiskOf', () => {
+describe('discardRisksOf', () => {
   const voted = [person('davi', DEV.id, { hasVoted: true }), person('quenia', QA.id)]
 
-  it('warns about votes that are not revealed yet', () => {
+  it('warns about votes that are not revealed yet, naming the group that cast them', () => {
     const view = room({ activeGroupId: DEV.id, participants: voted })
-    expect(discardRiskOf(view, QA.id)).toBe(DISCARD_RISK.votes)
-    expect(discardRiskOf(view, DEV.id)).toBe(DISCARD_RISK.votes)
-    expect(discardRiskOf(view, null)).toBe(DISCARD_RISK.votes)
+    for (const target of [QA.id, DEV.id, null]) {
+      expect(discardRisksOf(view, target)).toEqual([{ risk: DISCARD_RISK.votes, groupName: 'Dev' }])
+    }
   })
 
   it('warns about a confirmed value of the group about to vote again', () => {
     const view = room({ groupResults: [kept(DEV.id, '5', '5')] })
-    expect(discardRiskOf(view, DEV.id)).toBe(DISCARD_RISK.final)
-    expect(discardRiskOf(view, QA.id)).toBeNull()
+    expect(discardRisksOf(view, DEV.id)).toEqual([{ risk: DISCARD_RISK.final, groupName: 'Dev' }])
+    expect(discardRisksOf(view, QA.id)).toEqual([])
+  })
+
+  it('warns about both when both would be lost', () => {
+    const participants = [person('davi', DEV.id), person('quenia', QA.id, { hasVoted: true })]
+    const view = room({
+      activeGroupId: QA.id,
+      participants,
+      groupResults: [kept(DEV.id, '5', '5')],
+    })
+    expect(discardRisksOf(view, DEV.id)).toEqual([
+      { risk: DISCARD_RISK.votes, groupName: 'QA' },
+      { risk: DISCARD_RISK.final, groupName: 'Dev' },
+    ])
   })
 
   it('is silent while there is nothing to lose', () => {
     const view = room({ activeGroupId: DEV.id, revealed: true, participants: voted })
-    expect(discardRiskOf(view, QA.id)).toBeNull()
+    expect(discardRisksOf(view, QA.id)).toEqual([])
   })
 })
