@@ -8,6 +8,8 @@ import { woodTexture } from './textures.ts'
 import { WindowViews } from './window-view.tsx'
 
 const ROOM_HEIGHT = 6.4
+const LAMP_HEIGHT = 2.85
+const CORNICE = 0.14
 
 function Plant({ position, kind }: { position: [number, number, number]; kind: PlantKind }) {
   const geometry = useMemo(() => plantGeometry(kind), [kind])
@@ -35,8 +37,8 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
           roughness={0.8}
         />
       </mesh>
-      <mesh position={[0, 3.2, 0]}>
-        <boxGeometry args={[2 * halfWidth, 6.4, 2 * (rz + 3.25)]} />
+      <mesh position={[0, ROOM_HEIGHT / 2, 0]}>
+        <boxGeometry args={[2 * halfWidth, ROOM_HEIGHT, 2 * (rz + 3.25)]} />
         <meshStandardMaterial color={dark ? '#6b5648' : '#f0e2cc'} roughness={1} side={BackSide} />
       </mesh>
       <mesh position={[0, 0.5, wall - 0.02]}>
@@ -58,7 +60,23 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
       <Plant kind="broad" position={[rx + 1.2, 0, -rz - 1.6]} />
       <Plant kind="upright" position={[0.6 - halfWidth, 0, -wall - 0.7]} />
       <Plant kind="upright" position={[halfWidth - 0.6, 0, -wall - 0.7]} />
-      <CeilingLamp position={[0, 2.85, -rz * 0.15]} dark={dark} />
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <mesh position={[0, ROOM_HEIGHT - CORNICE / 2, side * (rz + 3.2 - CORNICE / 2)]}>
+            <boxGeometry args={[2 * halfWidth, CORNICE, CORNICE]} />
+            <meshStandardMaterial color={dark ? '#4a3325' : '#9a7450'} roughness={0.7} />
+          </mesh>
+          <mesh position={[side * (halfWidth - CORNICE / 2), ROOM_HEIGHT - CORNICE / 2, 0]}>
+            <boxGeometry args={[CORNICE, CORNICE, 2 * (rz + 3.2)]} />
+            <meshStandardMaterial color={dark ? '#4a3325' : '#9a7450'} roughness={0.7} />
+          </mesh>
+        </group>
+      ))}
+      <CeilingLamp
+        position={[0, LAMP_HEIGHT, -rz * 0.15]}
+        drop={ROOM_HEIGHT - LAMP_HEIGHT}
+        dark={dark}
+      />
     </group>
   )
 }

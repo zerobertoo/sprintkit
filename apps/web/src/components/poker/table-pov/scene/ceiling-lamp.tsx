@@ -31,8 +31,16 @@ const FILAMENT = new CatmullRomCurve3(
   ].map(([x = 0, y = 0]) => new Vector3(x, y, 0)),
 )
 
-/** A pendant shade with a filament bulb that hangs just below its rim. */
-export function CeilingLamp({ position, dark }: { position: Point; dark: boolean }) {
+/** A pendant shade with a filament bulb that hangs just below its rim, `drop` under the ceiling. */
+export function CeilingLamp({
+  position,
+  drop,
+  dark,
+}: {
+  position: Point
+  drop: number
+  dark: boolean
+}) {
   return (
     <group position={position}>
       {/* Mustard outside and lit inside, so the shade stands out from the warm walls. */}
@@ -87,9 +95,13 @@ export function CeilingLamp({ position, dark }: { position: Point; dark: boolean
           toneMapped={false}
         />
       </sprite>
-      <mesh position={[0, 1.2, 0]}>
-        <cylinderGeometry args={[0.01, 0.01, 2.2, 6]} />
+      <mesh position={[0, (drop + 0.1) / 2, 0]}>
+        <cylinderGeometry args={[0.01, 0.01, drop - 0.1, 6]} />
         <meshBasicMaterial color="#222222" />
+      </mesh>
+      <mesh position={[0, drop - 0.04, 0]}>
+        <cylinderGeometry args={[0.16, 0.09, 0.08, 32]} />
+        <meshStandardMaterial color={BRASS} emissive="#3d2c0c" />
       </mesh>
     </group>
   )

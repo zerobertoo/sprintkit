@@ -61,8 +61,8 @@ describe('camera', () => {
     expect(pose.pitch).toBeLessThan(0)
   })
 
-  it('keeps the field of view between 48 and 78 degrees', () => {
-    expect(povFov(18, 390 / 800)).toBe(78)
+  it('keeps the field of view between 48 and 66 degrees', () => {
+    expect(povFov(18, 390 / 800)).toBe(66)
     expect(povFov(2, 4)).toBe(48)
   })
 
