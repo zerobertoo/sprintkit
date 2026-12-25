@@ -9,6 +9,7 @@ import {
   isGroupNameTaken,
   normalizeGroupName,
   removalNeedsConfirmation,
+  unassignedCountOf,
 } from './group-editing.ts'
 
 const DEV = { id: 'g-dev', name: 'Dev' }
@@ -123,5 +124,17 @@ describe('groupDraftsAreDirty', () => {
         ],
       ),
     ).toBe(true)
+  })
+})
+
+describe('unassignedCountOf', () => {
+  it('counts connected people who are in no existing group', () => {
+    const participants = [
+      { connected: true, groupId: null },
+      { connected: true, groupId: 'g-removed' },
+      { connected: true, groupId: DEV.id },
+      { connected: false, groupId: null },
+    ]
+    expect(unassignedCountOf({ groups: [DEV], participants })).toBe(2)
   })
 })

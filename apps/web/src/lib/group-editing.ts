@@ -12,6 +12,18 @@ export function normalizeGroupName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').slice(0, MAX_GROUP_NAME_LENGTH).trim()
 }
 
+// Above this the buttons no longer fit beside a name, so the row opens a list instead.
+export const SEGMENTED_GROUP_LIMIT = 4
+
+export function unassignedCountOf(view: {
+  groups: readonly RoomGroup[]
+  participants: readonly { connected: boolean; groupId: string | null }[]
+}): number {
+  return view.participants.filter(
+    ({ connected, groupId }) => connected && !view.groups.some(({ id }) => id === groupId),
+  ).length
+}
+
 export function canAddGroup(groupCount: number): boolean {
   return groupCount < MAX_GROUPS
 }
