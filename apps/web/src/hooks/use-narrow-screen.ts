@@ -19,6 +19,11 @@ export function useNarrowScreen(): boolean {
   return useMediaQuery(NARROW_QUERY)
 }
 
+// Room for the card panel beside the table.
+export function useSidePanel(): boolean {
+  return useMediaQuery('(min-width: 1024px)')
+}
+
 export function useViewportHeight(): number {
   const [height, setHeight] = useState(() => window.innerHeight)
 

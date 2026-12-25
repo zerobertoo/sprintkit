@@ -2,7 +2,9 @@ import { deckIsNumeric, hasPhase, PHASE, type PokerRoomView } from '@sprintkit/s
 import { useCopy } from '../../../../hooks/use-copy.ts'
 import { facilitatorShortcutFor } from '../../../../hooks/use-facilitator-shortcuts.ts'
 import { useTableAnnouncements } from '../../../../hooks/use-table-announcements.ts'
+import { CARD_STEP } from '../../../../lib/card-script.ts'
 import { CardNoteStrip } from '../../card-note-strip.tsx'
+import { CardStepButton, useCardStep } from '../../card-script/card-step-button.tsx'
 import { type GroupControlActions, GroupControls } from '../../group-controls.tsx'
 import { Stat, VerdictAnnouncement } from '../../results-panel.tsx'
 import { TableAnnouncements } from '../../table-announcements.tsx'
@@ -27,7 +29,6 @@ export type PovHudActions = GroupControlActions &
     'onReveal' | 'onReset' | 'onStartTimer' | 'onStopTimer' | 'onSetLocked' | 'onSetGroups'
   > & {
     onSetCardNote: Parameters<typeof CardNoteStrip>[0]['onSave']
-    onSetFinal: (groupId: string, card: string) => void
   }
 
 interface PovHudProps {
@@ -45,7 +46,20 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
   const isFacilitator = view.viewerId === view.facilitatorId
   const revealedView = hasPhase(view, PHASE.revealed) ? view : null
   const counting = countdown !== null
-  const center = { view, revealed, consensus, countdown, moodHint, ...actions }
+  const step = useCardStep(view)
+  const cardStep = (
+    <CardStepButton
+      view={view}
+      className="w-full"
+      actions={{
+        openTurn: actions.onOpenTurn,
+        reveal: actions.onReveal,
+        setFinal: actions.onSetFinal,
+        newCard: actions.onNewCard,
+      }}
+    />
+  )
+  const center = { view, revealed, consensus, countdown, moodHint, ...actions, cardStep }
 
   return (
     <>
@@ -97,24 +111,22 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
           )}
           <div className="pointer-events-auto relative">
             {/* A new round starts with the drawer closed. */}
-            <ResultsDrawer
-              key={view.round}
-              view={view}
-              revealed={revealed}
-              isFacilitator={isFacilitator}
-              onSetFinal={actions.onSetFinal}
-            />
+            <ResultsDrawer key={view.round} view={view} revealed={revealed} />
           </div>
         </div>
       </div>
 
-      <GroupsDisclosure hasGroups={view.groups.length > 0 || view.history.length > 0}>
+      <GroupsDisclosure
+        hasGroups={view.groups.length > 0 || view.history.length > 0}
+        needsValue={isFacilitator && step.kind === CARD_STEP.confirm && step.value === null}
+      >
         <GroupControls
           view={view}
           isFacilitator={isFacilitator}
           resetShortcutActive={
             !counting && facilitatorShortcutFor('n', view.phase, false) === 'reset'
           }
+          showStepButton={false}
           {...actions}
         />
       </GroupsDisclosure>

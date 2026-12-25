@@ -1,24 +1,9 @@
 import type { PokerRoomView } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
-import {
-  GROUP_VALUE_STATUS,
-  groupResultsSummaryOf,
-  historyLineOf,
-  missingVotersOf,
-} from './group-results.ts'
+import { historyLineOf, missingVotersOf } from './group-results.ts'
 
 const DEV = { id: 'g-dev', name: 'Dev' }
 const QA = { id: 'g-qa', name: 'QA' }
-
-function kept(groupId: string, proposal: string | null, final: string | null = null) {
-  return {
-    groupId,
-    proposal,
-    final,
-    value: final ?? proposal,
-    results: {},
-  } as PokerRoomView['groupResults'][number]
-}
 
 function room(overrides: Partial<PokerRoomView> = {}): PokerRoomView {
   return {
@@ -30,65 +15,6 @@ function room(overrides: Partial<PokerRoomView> = {}): PokerRoomView {
     ...overrides,
   } as PokerRoomView
 }
-
-describe('groupResultsSummaryOf', () => {
-  it('is null in a room without groups', () => {
-    expect(groupResultsSummaryOf(room({ groups: [] }))).toBeNull()
-  })
-
-  it('lists every group in order, with its kept value or null', () => {
-    const summary = groupResultsSummaryOf(room({ groupResults: [kept(QA.id, '3')] }))
-    expect(summary?.entries).toEqual([
-      { group: DEV, value: null, status: GROUP_VALUE_STATUS.none },
-      { group: QA, value: '3', status: GROUP_VALUE_STATUS.proposal },
-    ])
-  })
-
-  it('shows the total as pending until every group has a value', () => {
-    const summary = groupResultsSummaryOf(room({ groupResults: [kept(DEV.id, '5')] }))
-    expect(summary?.total).toEqual({ value: null })
-  })
-
-  it('shows the total once the server computed it', () => {
-    const summary = groupResultsSummaryOf(
-      room({ groupResults: [kept(DEV.id, '5'), kept(QA.id, '3')], groupTotal: 8 }),
-    )
-    expect(summary?.total).toEqual({ value: 8 })
-  })
-
-  it('hides the total when it is switched off', () => {
-    const summary = groupResultsSummaryOf(
-      room({ totalEnabled: false, groupResults: [kept(DEV.id, '5')] }),
-    )
-    expect(summary?.total).toBeNull()
-  })
-
-  it('hides the total on a deck with no numeric meaning', () => {
-    const summary = groupResultsSummaryOf(room({ cards: ['S', 'M', 'L'] }))
-    expect(summary?.total).toBeNull()
-  })
-})
-
-describe('group value status', () => {
-  it('tells none, proposal and final apart, and a final wins for the value', () => {
-    const summary = groupResultsSummaryOf(
-      room({ groupResults: [kept(DEV.id, '5', '8'), kept(QA.id, '3')] }),
-    )
-    expect(summary?.entries).toEqual([
-      { group: DEV, value: '8', status: GROUP_VALUE_STATUS.final },
-      { group: QA, value: '3', status: GROUP_VALUE_STATUS.proposal },
-    ])
-  })
-
-  it('keeps a group with a result but no numeric median as a proposal without a value', () => {
-    const summary = groupResultsSummaryOf(room({ groupResults: [kept(DEV.id, null)] }))
-    expect(summary?.entries[0]).toEqual({
-      group: DEV,
-      value: null,
-      status: GROUP_VALUE_STATUS.proposal,
-    })
-  })
-})
 
 describe('missingVotersOf', () => {
   const participant = (

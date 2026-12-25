@@ -94,10 +94,9 @@ export function GroupPopover({
     const left = Math.max(VIEWPORT_MARGIN, Math.min(trigger.left, maxLeft))
     const below = trigger.bottom + TRIGGER_GAP
     const fitsBelow = below + panel.height <= window.innerHeight - VIEWPORT_MARGIN
-    setPosition({
-      top: fitsBelow ? below : Math.max(VIEWPORT_MARGIN, trigger.top - TRIGGER_GAP - panel.height),
-      left,
-    })
+    const wanted = fitsBelow ? below : trigger.top - TRIGGER_GAP - panel.height
+    const lowest = window.innerHeight - panel.height - VIEWPORT_MARGIN
+    setPosition({ top: Math.max(VIEWPORT_MARGIN, Math.min(wanted, lowest)), left })
   }, [])
 
   // Re-measured when the panel grows (more rows, an error line) or the window changes, so it never ends off screen.

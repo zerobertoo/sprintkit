@@ -1,6 +1,6 @@
 // Three real browsers (facilitator, Dev member, QA member) run Dev's turn in a room with groups and confirm a final value.
-// Asserts that only the facilitator gets the final value control, that the proposal turns into "Final" for everyone, and that
-// the results block, the table and the deck never change size between states. en/pt-BR x light/dark x 390/800/1872 px.
+// Asserts that only the facilitator gets the value chooser, that the value shows as confirmed for everyone, and that
+// the card panel and the table never change size between states. en/pt-BR x light/dark x 390/800/1872 px.
 // Usage: node e2e/final-values-capture.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -28,14 +28,12 @@ const COPY = {
     groupName: 'Group name',
     pickTrigger: /^Your group/,
     pickDialog: 'Your group',
-    turnTrigger: /^(Open a turn|Turn:)/,
-    turnDialog: 'Group turns',
+    call: (group) => `Call ${group}`,
     vote: (card) => `Vote ${card}`,
-    reveal: 'Reveal cards',
-    finalValue: 'Final value',
-    finalDialog: 'Final value for Dev',
-    proposal: 'Proposal',
-    final: 'Final',
+    valueFor: /^Value for Dev/,
+    changeValue: /^Change Dev's value/,
+    proposal: 'Revealed, to confirm',
+    final: 'Confirmed',
     addLink: 'Add the card link',
     linkLabel: 'Link',
     nameLabel: 'Name (optional)',
@@ -57,14 +55,12 @@ const COPY = {
     groupName: 'Nome do grupo',
     pickTrigger: /^Seu grupo/,
     pickDialog: 'Seu grupo',
-    turnTrigger: /^(Abrir uma vez|Vez:)/,
-    turnDialog: 'Vez dos grupos',
+    call: (group) => `Chamar ${group}`,
     vote: (card) => `Votar ${card}`,
-    reveal: 'Revelar cartas',
-    finalValue: 'Valor final',
-    finalDialog: 'Valor final de Dev',
-    proposal: 'Proposta',
-    final: 'Final',
+    valueFor: /^Valor de Dev/,
+    changeValue: /^Mudar o valor de Dev/,
+    proposal: 'Revelado, falta confirmar',
+    final: 'Confirmado',
     addLink: 'Adicionar o link do card',
     linkLabel: 'Link',
     nameLabel: 'Nome (opcional)',
@@ -97,7 +93,6 @@ const layoutOf = (page) =>
     return {
       results: box(document.querySelector(resultsSelector)),
       table: box(document.querySelector('.table-surface')),
-      deck: box(document.querySelector('section[aria-labelledby="deck-title"]'), false),
     }
   }, RESULTS)
 
@@ -117,6 +112,27 @@ async function pickFromPopover(page, dialogName, optionName) {
     .getByRole('dialog', { name: dialogName })
     .getByRole('button', { name: optionName, exact: true })
     .click()
+}
+
+const STEP_BUTTON = '#card-step-button'
+
+const callGroup = (page, copy, group) =>
+  page
+    .locator('li')
+    .getByRole('button', { name: copy.call(group), exact: true })
+    .click()
+
+const pressStep = (page) => page.locator(`${STEP_BUTTON}[aria-disabled="false"]`).click()
+
+const chooserOf = (page, copy) => page.getByRole('group', { name: copy.valueFor })
+
+/** Picks in the chooser, which is opened from the row when the group is no longer being asked about. */
+async function setFinal(page, copy, card) {
+  if ((await chooserOf(page, copy).count()) === 0) {
+    await page.getByRole('button', { name: copy.changeValue }).click()
+  }
+  await chooserOf(page, copy).getByRole('button', { name: card, exact: true }).click()
+  await pressStep(page)
 }
 
 async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, browser) {
@@ -155,10 +171,9 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
   await pickFromPopover(qa, copy.pickDialog, 'QA')
   await dev.getByRole('button', { name: copy.pickTrigger }).filter({ hasText: 'Dev' }).waitFor()
 
-  await host.getByRole('button', { name: copy.turnTrigger }).click()
-  await pickFromPopover(host, copy.turnDialog, 'Dev')
+  await callGroup(host, copy, 'Dev')
   await dev.getByRole('button', { name: copy.vote('5'), exact: true }).click()
-  await host.getByRole('button', { name: copy.reveal }).click()
+  await pressStep(host)
   await host.waitForFunction(
     () => document.querySelector('[data-group-value]')?.textContent === '5',
     null,
@@ -184,16 +199,15 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
     (await host.getByText(copy.proposal, { exact: true }).count()) > 0,
   )
   check(
-    `${prefix} the facilitator gets the final value control`,
-    (await host.getByRole('button', { name: copy.finalDialog }).count()) === 1,
+    `${prefix} the facilitator gets the value chooser`,
+    (await chooserOf(host, copy).count()) === 1,
   )
   check(
-    `${prefix} a member does not get the final value control`,
-    (await dev.getByRole('button', { name: copy.finalValue }).count()) === 0,
+    `${prefix} a member gets neither the chooser nor the step button`,
+    (await chooserOf(dev, copy).count()) === 0 && (await dev.locator(STEP_BUTTON).count()) === 0,
   )
 
-  await host.getByRole('button', { name: copy.finalDialog }).click()
-  await pickFromPopover(host, copy.finalDialog, '8')
+  await setFinal(host, copy, '8')
   if (reducedMotion === 'reduce') {
     await host.waitForTimeout(500)
     check(
@@ -251,10 +265,6 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
       `${prefix} host@${viewport.name} table keeps its box after confirming`,
       after.table === before.table,
     )
-    check(
-      `${prefix} host@${viewport.name} deck keeps its box after confirming`,
-      after.deck === before.deck,
-    )
     await host.screenshot({
       path: `${outputDir}/${prefix}-final-host-${viewport.name}.png`,
       fullPage: true,
@@ -285,8 +295,7 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
   // The socket reports itself online before the fresh state arrives: catching up must not stamp.
   await dev.context().setOffline(true)
   await dev.waitForTimeout(500)
-  await host.getByRole('button', { name: copy.finalDialog }).click()
-  await pickFromPopover(host, copy.finalDialog, '13')
+  await setFinal(host, copy, '13')
   await host.waitForFunction(
     () => document.querySelector('[data-group-value]')?.textContent === '13',
     null,
@@ -303,8 +312,7 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
     `${prefix} a tab that reconnects and catches up on a changed final does not stamp it`,
     (await dev.evaluate(() => window.__stampSeen)) === false,
   )
-  await host.getByRole('button', { name: copy.finalDialog }).click()
-  await pickFromPopover(host, copy.finalDialog, '8')
+  await setFinal(host, copy, '8')
   await dev.waitForFunction(
     () => document.querySelector('[data-group-value]')?.textContent === '8',
     null,
@@ -317,23 +325,21 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
     (await historyTrigger(host).textContent())?.includes('0') === true &&
       (await historyTrigger(dev).textContent())?.includes('0') === true,
   )
-  const controlsRowHeight = () =>
+  const panelHeight = () =>
     host.evaluate(
-      () =>
-        document.querySelector('#vote-again-button')?.closest('section')?.getBoundingClientRect()
-          .height,
+      () => document.querySelector('[data-group-value]')?.closest('section')?.offsetHeight,
     )
   const rowBefore = {}
   for (const viewport of WIDTHS) {
     await host.setViewportSize({ width: viewport.width, height: viewport.height })
     await host.waitForTimeout(300)
-    rowBefore[viewport.name] = await controlsRowHeight()
+    rowBefore[viewport.name] = await panelHeight()
   }
   await host.setViewportSize({ width: 1440, height: 900 })
 
   await host.getByRole('button', { name: copy.newCard }).click()
   await host.getByRole('button', { name: copy.startNewCard }).click()
-  await host.getByText(copy.addLink).first().waitFor()
+  await host.getByRole('button', { name: copy.addLink }).waitFor()
   check(
     `${prefix} a new card clears the card link strip`,
     (await host.getByText('PROJ-1').count()) === 0,
@@ -364,9 +370,9 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
   for (const viewport of WIDTHS) {
     await host.setViewportSize({ width: viewport.width, height: viewport.height })
     await host.waitForTimeout(300)
-    const rowAfter = await controlsRowHeight()
+    const rowAfter = await panelHeight()
     check(
-      `${prefix} host@${viewport.name} controls row keeps its height once the history has an entry (${rowBefore[viewport.name]} -> ${rowAfter})`,
+      `${prefix} host@${viewport.name} panel keeps its height once the history has an entry (${rowBefore[viewport.name]} -> ${rowAfter})`,
       rowAfter === rowBefore[viewport.name],
     )
   }
@@ -434,25 +440,21 @@ async function runExtended({ locale, scheme, reducedMotion = 'no-preference' }, 
     }
   }
 
-  await host.getByRole('button', { name: copy.turnTrigger }).click()
-  await pickFromPopover(host, copy.turnDialog, 'Dev')
+  await callGroup(host, copy, 'Dev')
   const beforeRevealLayouts = await measureAt('before-reveal')
   await dev.getByRole('button', { name: copy.vote('M'), exact: true }).click()
-  await host.getByRole('button', { name: copy.reveal }).click()
+  await pressStep(host)
   // Letter cards have no median, so the group has no proposal: the facilitator picks the value by hand.
-  await host.getByRole('button', { name: copy.finalDialog }).waitFor({ timeout: 8000 })
+  await chooserOf(host, copy).waitFor({ timeout: 8000 })
 
   const proposalLayouts = await measureAt('proposal')
   sameLayout('proposal after the reveal', beforeRevealLayouts, proposalLayouts)
-  const finalControl = host.getByRole('button', { name: copy.finalDialog })
-  await finalControl.click()
-  const popover = host.getByRole('dialog', { name: copy.finalDialog })
   check(
-    `${prefix} the popover says in text who has not voted yet`,
-    (await popover.getByText(MISSING_VOTERS_TEXT[locale]).count()) === 1,
+    `${prefix} the chooser says in text who has not voted yet`,
+    (await chooserOf(host, copy).getByText(MISSING_VOTERS_TEXT[locale]).count()) === 1,
   )
-  await host.screenshot({ path: `${outputDir}/${prefix}-popover-host-1440.png`, fullPage: true })
-  await popover.getByRole('button', { name: 'L', exact: true }).click()
+  await host.screenshot({ path: `${outputDir}/${prefix}-chooser-host-1440.png`, fullPage: true })
+  await setFinal(host, copy, 'L')
   await host.waitForFunction(
     () => document.querySelector('[data-group-value]')?.textContent === 'L',
     null,
@@ -460,11 +462,7 @@ async function runExtended({ locale, scheme, reducedMotion = 'no-preference' }, 
   )
   sameLayout('final', proposalLayouts, await measureAt('final'))
 
-  await finalControl.click()
-  await host
-    .getByRole('dialog', { name: copy.finalDialog })
-    .getByRole('button', { name: 'XL', exact: true })
-    .click()
+  await setFinal(host, copy, 'XL')
   await host.waitForFunction(
     () => document.querySelector('[data-group-value]')?.textContent === 'XL',
     null,
@@ -482,8 +480,8 @@ async function runExtended({ locale, scheme, reducedMotion = 'no-preference' }, 
     )
     check(`${prefix} ${label} sees the changed final XL`, true)
     check(
-      `${prefix} ${label} gets no final value control`,
-      (await page.getByRole('button', { name: copy.finalDialog }).count()) === 0,
+      `${prefix} ${label} gets no value control`,
+      (await page.getByRole('button', { name: copy.changeValue }).count()) === 0,
     )
   }
 }

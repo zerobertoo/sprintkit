@@ -102,6 +102,7 @@ interface RoomTableProps {
   onRegenerateAvatar: () => void
   onMoveParticipantToGroup: (participantId: string, groupId: string | null) => void
   onSetGroups: (groups: { id: string | null; name: string }[]) => void
+  cardStep?: ReactNode
 }
 
 // The direct child of AnimatePresence: a seat that leaves the list fades out instead of vanishing.
@@ -165,6 +166,7 @@ export function RoomTable({
   onRegenerateAvatar,
   onMoveParticipantToGroup,
   onSetGroups,
+  cardStep,
 }: RoomTableProps) {
   const narrow = useNarrowScreen()
   const viewportHeight = useViewportHeight()
@@ -313,6 +315,7 @@ export function RoomTable({
       onStopTimer={onStopTimer}
       onSetLocked={onSetLocked}
       onSetGroups={onSetGroups}
+      cardStep={cardStep}
       dense={narrow && fitsAroundTable}
       // The vote count in the header already says how many are missing.
       moodHint={mood === TABLE_MOOD.waiting ? turnHintOf(view, copy) : moodHint}
