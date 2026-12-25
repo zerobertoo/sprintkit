@@ -16,6 +16,7 @@ describe('povSeats', () => {
   })
 
   it('keeps five to seven people across the far half of the table', () => {
+    expect(anglesOf(5)).toEqual([90, 202, 247, 293, 337])
     expect(anglesOf(6)).toEqual([90, 198, 234, 270, 306, 342])
     expect(anglesOf(7)).toEqual([90, 195, 225, 255, 285, 315, 345])
     for (const seat of [...povSeats(5).slice(1), ...povSeats(7).slice(1)])
