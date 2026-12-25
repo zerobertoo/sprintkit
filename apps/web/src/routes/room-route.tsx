@@ -232,6 +232,9 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
           }
           onSetGroups={(groups) => void setGroups(groups)}
           onPickOwnGroup={(groupId) => void setParticipantGroup(groupId)}
+          onAssignParticipant={(participantId, groupId) =>
+            void setParticipantGroup(groupId, participantId)
+          }
           onOpenTurn={(groupId) => void setGroupTurn(groupId)}
           onVoteAgain={() => void reset()}
           onNewCard={() => void startNextCard()}
@@ -375,6 +378,8 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
                     onSetCardNote: (note) => void setCardNote(note),
                     onSetFinal: (groupId, card) => void setGroupFinal(groupId, card),
                     onPickOwnGroup: (groupId) => void setParticipantGroup(groupId),
+                    onAssignParticipant: (participantId, groupId) =>
+                      void setParticipantGroup(groupId, participantId),
                     onOpenTurn: (groupId) => void setGroupTurn(groupId),
                     onVoteAgain: () => void reset(),
                     onNewCard: () => void startNextCard(),

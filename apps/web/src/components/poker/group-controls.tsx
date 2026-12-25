@@ -10,6 +10,7 @@ import { GroupChoiceList } from './group-choice-list.tsx'
 import { GroupPopover } from './group-popover.tsx'
 import { GROUPS_EDITOR_TRIGGER_ID, GroupsEditor } from './groups-editor.tsx'
 import { HistoryPanel } from './history-panel.tsx'
+import { PeoplePopover } from './people-popover.tsx'
 
 const VOTE_AGAIN_BUTTON_ID = 'vote-again-button'
 
@@ -24,6 +25,7 @@ function focusControl(id: string) {
 export interface GroupControlActions {
   onSetGroups: (groups: { id: string | null; name: string }[]) => void
   onPickOwnGroup: (groupId: string | null) => void
+  onAssignParticipant: (participantId: string, groupId: string | null) => void
   onOpenTurn: (groupId: string | null) => void
   onVoteAgain: () => void
   onNewCard: () => void
@@ -203,6 +205,7 @@ export function GroupControls({
   resetShortcutActive,
   onSetGroups,
   onPickOwnGroup,
+  onAssignParticipant,
   onOpenTurn,
   onVoteAgain,
   onNewCard,
@@ -249,6 +252,7 @@ export function GroupControls({
       {hasGroups && isFacilitator && (
         <>
           <GroupsEditor view={view} onSave={onSetGroups} />
+          <PeoplePopover view={view} onAssign={onAssignParticipant} />
           <TurnPicker view={view} onOpenTurn={onOpenTurn} />
           <Button
             id={VOTE_AGAIN_BUTTON_ID}
