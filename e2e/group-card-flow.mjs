@@ -151,14 +151,27 @@ try {
   await vote(quenia, 3)
   await late.context().close()
   await press(host, 'Reveal QA')
-  await press(host, 'Confirm 3 for QA')
+  // A double click takes one step only: the second one would close the card.
+  await waitForStep(host, 'Confirm 3 for QA')
+  await stepOf(host).dblclick()
   await waitForStep(host, 'Next card')
+  await host.waitForTimeout(500)
+  check(
+    'a double click does not reach the next card',
+    (await stepOf(host).textContent()) === 'Next card',
+  )
   await measure(host, '06-all-confirmed')
   check('total', (await panelOf(host).locator('[data-group-total]').textContent()) === '11')
 
   await panelOf(host).getByRole('button', { name: 'Estimate Dev again' }).click()
   await host.getByRole('alert').filter({ hasText: 'already has a confirmed value' }).waitFor()
   await host.getByRole('button', { name: 'Keep it' }).click()
+
+  // A second press on the value gives up the edit.
+  await panelOf(host).getByRole('button', { name: "Change Dev's value, now 8" }).click()
+  await waitForStep(host, 'Confirm 8 for Dev')
+  await panelOf(host).getByRole('button', { name: "Change Dev's value, now 8" }).click()
+  await waitForStep(host, 'Next card')
 
   // Changing a confirmed value does not open a turn.
   await panelOf(host).getByRole('button', { name: "Change Dev's value, now 8" }).click()
