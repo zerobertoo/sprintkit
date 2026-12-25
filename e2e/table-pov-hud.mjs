@@ -118,11 +118,13 @@ for (const [theme, width, height, grouped] of [
       `${label}: adding groups keeps the focus somewhere`,
       await page.evaluate(() => document.activeElement !== document.body),
     )
-    if (width < 1200) await groupsToggle.click()
+    if ((await groupsToggle.getAttribute('aria-expanded')) !== 'true') {
+      if (await groupsToggle.isVisible()) await groupsToggle.click()
+    }
     await stage.locator('li').getByRole('button', { name: 'Call Dev', exact: true }).click()
     await stage.getByRole('button', { name: /^Your group/ }).click()
     await page.getByRole('button', { name: 'Dev', exact: true }).last().click()
-    if (width < 1200) await groupsToggle.click()
+    if (await groupsToggle.isVisible()) await groupsToggle.click()
   }
   await page.waitForTimeout(2500)
 

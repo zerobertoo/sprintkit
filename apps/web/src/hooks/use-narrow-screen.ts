@@ -24,6 +24,11 @@ export function useSidePanel(): boolean {
   return useMediaQuery('(min-width: 1024px)')
 }
 
+// Width from which the card sheet fits two columns.
+export function useWideSheet(): boolean {
+  return useMediaQuery('(min-width: 640px)')
+}
+
 export function useViewportHeight(): number {
   const [height, setHeight] = useState(() => window.innerHeight)
 

@@ -1,5 +1,5 @@
 import type { PokerRoomView } from '@sprintkit/shared'
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useCopy } from '../../../hooks/use-copy.ts'
 import { type CardActions, runCardStep } from '../../../lib/card-actions.ts'
 import { CARD_STEP, type CardStep, cardStepOf, DISCARD_RISK } from '../../../lib/card-script.ts'
@@ -45,6 +45,14 @@ function openPeople() {
   })
 }
 
+function pickValue() {
+  const value = () => document.querySelector<HTMLElement>('[data-decision] button')
+  if (value()?.offsetParent === null) {
+    document.querySelector<HTMLElement>('[data-groups-toggle]')?.click()
+  }
+  requestAnimationFrame(() => value()?.focus())
+}
+
 export function useCardStep(view: PokerRoomView): CardStep {
   const picked = useCardScriptStore((state) => state.picked)
   const editingGroupId = useCardScriptStore((state) => state.editingGroupId)
@@ -69,11 +77,20 @@ export function CardStepButton({
   // Without a value there is nothing to send yet: the press takes the user to where one is picked.
   const choosing = step.kind === CARD_STEP.confirm && step.value === null
 
+  // Only changes are read out; a button that just appeared says nothing.
+  const lastLabel = useRef(label)
+  const [announced, setAnnounced] = useState('')
+  useEffect(() => {
+    if (lastLabel.current === label) return
+    lastLabel.current = label
+    setAnnounced(label)
+  }, [label])
+
   // A second press while the first is still on its way would act on the next step unseen.
   async function press() {
     if (disabled || running.current) return
     if (choosing) {
-      document.querySelector<HTMLElement>('[data-decision] button')?.focus()
+      pickValue()
       return
     }
     if (step.kind === CARD_STEP.nextCard && step.open) {
@@ -94,24 +111,29 @@ export function CardStepButton({
   }
 
   return (
-    <Button
-      id={CARD_STEP_BUTTON_ID}
-      variant="primary"
-      // Not `disabled`, which would drop the focus between one step and the next.
-      aria-disabled={disabled}
-      // The label changes under the pointer, so a double click or a held key must not take two steps.
-      onClick={(event) => {
-        if (event.detail <= 1) void press()
-      }}
-      onKeyDown={(event) => {
-        if (event.repeat) event.preventDefault()
-      }}
-      title={label}
-      aria-keyshortcuts={step.kind === CARD_STEP.reveal ? 'R' : undefined}
-      className={`aria-disabled:cursor-not-allowed aria-disabled:opacity-60 h-12 max-w-full whitespace-normal! text-center leading-tight ${className}`}
-    >
-      <span className="line-clamp-2 [overflow-wrap:anywhere]">{label}</span>
-      {step.kind === CARD_STEP.reveal && <ShortcutKey>R</ShortcutKey>}
-    </Button>
+    <>
+      <Button
+        id={CARD_STEP_BUTTON_ID}
+        variant="primary"
+        // Not `disabled`, which would drop the focus between one step and the next.
+        aria-disabled={disabled}
+        // The label changes under the pointer, so a double click or a held key must not take two steps.
+        onClick={(event) => {
+          if (event.detail <= 1) void press()
+        }}
+        onKeyDown={(event) => {
+          if (event.repeat) event.preventDefault()
+        }}
+        title={label}
+        aria-keyshortcuts={step.kind === CARD_STEP.reveal ? 'R' : undefined}
+        className={`aria-disabled:cursor-not-allowed aria-disabled:opacity-60 h-12 max-w-full whitespace-normal! text-center leading-tight ${className}`}
+      >
+        <span className="line-clamp-2 [overflow-wrap:anywhere]">{label}</span>
+        {step.kind === CARD_STEP.reveal && <ShortcutKey>R</ShortcutKey>}
+      </Button>
+      <span role="status" data-step-announcement className="sr-only">
+        {announced}
+      </span>
+    </>
   )
 }

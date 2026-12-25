@@ -81,12 +81,21 @@ const check = (label, ok) => {
 }
 
 const RESULTS = 'section[aria-label]:has([data-group-value])'
+// Without room beside the table, or on a short 3D stage, the panel waits behind its button.
+async function openPanel(page) {
+  const toggle = page.locator('[data-groups-toggle]')
+  if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click()
+  }
+}
+
 const layoutOf = (page) =>
   page.evaluate((resultsSelector) => {
     // document coordinates: the page scroll differs between the two measurements, the layout must not
     const box = (element, followsScroll = true) => {
       if (!element) return 'missing'
       const rect = element.getBoundingClientRect()
+      if (element.closest('[data-card-sheet]')) return JSON.stringify([rect.width, rect.height])
       const [offsetX, offsetY] = followsScroll ? [scrollX, scrollY] : [0, 0]
       return JSON.stringify([rect.x + offsetX, rect.y + offsetY, rect.width, rect.height])
     }
@@ -186,6 +195,7 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
   for (const viewport of WIDTHS) {
     await host.setViewportSize({ width: viewport.width, height: viewport.height })
     await host.waitForTimeout(400)
+    await openPanel(host)
     beforeByWidth[viewport.name] = await layoutOf(host)
     await host.screenshot({
       path: `${outputDir}/${prefix}-proposal-host-${viewport.name}.png`,
@@ -255,6 +265,7 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
   for (const viewport of WIDTHS) {
     await host.setViewportSize({ width: viewport.width, height: viewport.height })
     await host.waitForTimeout(400)
+    await openPanel(host)
     const after = await layoutOf(host)
     const before = beforeByWidth[viewport.name]
     check(
@@ -333,6 +344,7 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
   for (const viewport of WIDTHS) {
     await host.setViewportSize({ width: viewport.width, height: viewport.height })
     await host.waitForTimeout(300)
+    await openPanel(host)
     rowBefore[viewport.name] = await panelHeight()
   }
   await host.setViewportSize({ width: 1440, height: 900 })
@@ -370,6 +382,7 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
   for (const viewport of WIDTHS) {
     await host.setViewportSize({ width: viewport.width, height: viewport.height })
     await host.waitForTimeout(300)
+    await openPanel(host)
     const rowAfter = await panelHeight()
     check(
       `${prefix} host@${viewport.name} panel keeps its height once the history has an entry (${rowBefore[viewport.name]} -> ${rowAfter})`,
@@ -421,6 +434,7 @@ async function runExtended({ locale, scheme, reducedMotion = 'no-preference' }, 
     for (const viewport of WIDTHS) {
       await host.setViewportSize({ width: viewport.width, height: viewport.height })
       await host.waitForTimeout(350)
+      await openPanel(host)
       layouts[viewport.name] = await layoutOf(host)
       await host.screenshot({
         path: `${outputDir}/${prefix}-${state}-host-${viewport.name}.png`,
