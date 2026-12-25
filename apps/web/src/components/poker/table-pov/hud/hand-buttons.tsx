@@ -35,14 +35,14 @@ export function HandButtons({
   return (
     <>
       {notice && (
-        <p
+        <div
           data-hud-block
           data-turn-notice
           className="pointer-events-none absolute left-1/2 m-0 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full border border-border bg-surface px-4 py-1.5 text-[0.8125rem] font-medium text-foreground shadow-small-card"
           style={{ bottom: height * 0.8 }}
         >
           {notice}
-        </p>
+        </div>
       )}
       <ul
         aria-label={copy.deck.title}
