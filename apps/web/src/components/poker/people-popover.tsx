@@ -7,6 +7,8 @@ import { groupColorOf } from '../../lib/group-palette.ts'
 import { GroupChoiceList } from './group-choice-list.tsx'
 import { GroupPopover } from './group-popover.tsx'
 
+export const PEOPLE_TRIGGER_ID = 'people-trigger'
+
 type Assign = (participantId: string, groupId: string | null) => void
 
 interface PersonRowProps {
@@ -101,6 +103,7 @@ export function PeoplePopover({
         </>
       }
       triggerClassName={triggerClassName}
+      triggerId={PEOPLE_TRIGGER_ID}
       panelLabel={copy.groups.people}
       panelClassName="w-96"
     >

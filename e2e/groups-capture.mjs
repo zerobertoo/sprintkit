@@ -22,7 +22,6 @@ const DECK_COMPARED_STATES = new Set([
   '8-first-turn-observer',
   '10-second-turn-in-turn',
   '10-second-turn-waiting',
-  '13-turn-closed',
 ])
 const WIDTHS = [
   { name: '390', width: 390, height: 844 },
@@ -46,13 +45,11 @@ const COPY = {
     groupsButton: 'Groups',
     pickTrigger: /^Your group/,
     pickDialog: 'Your group',
-    turnTrigger: /^(Open a turn|Turn:)/,
-    turnDialog: 'Group turns',
+    call: (group) => `Call ${group}`,
+    people: 'People',
     vote: (card) => `Vote ${card}`,
-    reveal: 'Reveal cards',
     newRound: 'New round',
     voteAgain: 'Vote again',
-    noOne: 'No one',
     newCard: 'New card',
     keep: 'Keep it',
   },
@@ -67,13 +64,11 @@ const COPY = {
     groupsButton: 'Grupos',
     pickTrigger: /^Seu grupo/,
     pickDialog: 'Seu grupo',
-    turnTrigger: /^(Abrir uma vez|Vez:)/,
-    turnDialog: 'Vez dos grupos',
+    call: (group) => `Chamar ${group}`,
+    people: 'Pessoas',
     vote: (card) => `Votar ${card}`,
-    reveal: 'Revelar cartas',
     newRound: 'Nova rodada',
     voteAgain: 'Votar de novo',
-    noOne: 'Ninguém',
     newCard: 'Novo card',
     keep: 'Manter',
   },
@@ -214,6 +209,27 @@ async function pickFromPopover(page, dialogName, optionName) {
     .click()
 }
 
+const STEP_BUTTON = '#card-step-button'
+
+/** The row's own button: the step button can carry the same name. */
+const callGroup = (page, copy, group) =>
+  page
+    .locator('li')
+    .getByRole('button', { name: copy.call(group), exact: true })
+    .click()
+
+/** Presses the step button and waits for it to offer something else. */
+async function pressStep(page) {
+  await page.locator(`${STEP_BUTTON}[aria-disabled="false"]`).waitFor()
+  const before = await page.locator(STEP_BUTTON).textContent()
+  await page.locator(STEP_BUTTON).click()
+  await page.waitForFunction(
+    ([selector, label]) => document.querySelector(selector)?.textContent !== label,
+    [STEP_BUTTON, before],
+    { timeout: 10_000 },
+  )
+}
+
 async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser, ledger) {
   const copy = COPY[locale]
   const prefix = `${locale}-${scheme}-${label}`
@@ -318,11 +334,10 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
   await shoot(host, 'host', '4-editor-open', {
     open: () => host.getByRole('button', { name: copy.groupsButton, exact: true }).click(),
   })
-  await shoot(host, 'host', '5-turn-picker-open', {
-    open: () => host.getByRole('button', { name: copy.turnTrigger }).click(),
+  await shoot(host, 'host', '5-people-open', {
+    open: () => host.getByRole('button', { name: copy.people, exact: true }).click(),
   })
-  await host.getByRole('button', { name: copy.turnTrigger }).click()
-  await pickFromPopover(host, copy.turnDialog, firstGroup)
+  await callGroup(host, copy, firstGroup)
   await dev.getByRole('status').filter({ hasText: firstGroup }).first().waitFor()
   await host.waitForTimeout(500)
 
@@ -339,13 +354,10 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
     (await host.getByRole('button', { name: copy.voteAgain }).getAttribute('aria-keyshortcuts')) ===
       null,
   )
-  await host.getByRole('button', { name: copy.reveal }).click()
-  await host
-    .getByRole('button', { name: copy.reveal })
-    .waitFor({ state: 'detached', timeout: 10_000 })
+  await pressStep(host)
   check(
-    `${prefix} focus moves to Vote again when Reveal is replaced`,
-    await focusLandsOn(host, 'vote-again-button'),
+    `${prefix} focus stays on the step button once it offers the value`,
+    await focusLandsOn(host, 'card-step-button'),
   )
   await host.waitForTimeout(1200)
   check(
@@ -362,8 +374,7 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
   await shoot(dev, 'dev', '9-first-revealed')
   await shoot(qa, 'qa', '9-first-revealed')
 
-  await host.getByRole('button', { name: copy.turnTrigger }).click()
-  await pickFromPopover(host, copy.turnDialog, secondGroup)
+  await callGroup(host, copy, secondGroup)
   await qa.getByRole('status').filter({ hasText: secondGroup }).first().waitFor()
   await host.waitForTimeout(500)
   await shoot(host, 'host', '10-second-turn')
@@ -372,10 +383,7 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
 
   await qa.getByRole('button', { name: copy.vote('3') }).click()
   await host.waitForTimeout(500)
-  await host.getByRole('button', { name: copy.reveal }).click()
-  await host
-    .getByRole('button', { name: copy.reveal })
-    .waitFor({ state: 'detached', timeout: 10_000 })
+  await pressStep(host)
   await host.waitForTimeout(1200)
   await shoot(host, 'host', '11-both-results')
   await shoot(dev, 'dev', '11-both-results')
@@ -387,17 +395,18 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
     .last()
     .textContent()
   check(
-    `${prefix} the results line shows both values and the total`,
+    `${prefix} the panel shows both values and the total`,
     /5/.test(resultsText) && /3/.test(resultsText) && /8/.test(resultsText),
   )
 
-  await host.getByRole('button', { name: copy.turnTrigger }).click()
-  await pickFromPopover(host, copy.turnDialog, copy.noOne)
-  await host.waitForTimeout(500)
-  await shoot(host, 'host', '13-turn-closed')
-  await shoot(dev, 'dev', '13-turn-closed')
-  await shoot(qa, 'qa', '13-turn-closed')
-  await shoot(observer, 'observer', '13-turn-closed')
+  // QA's value first, then Dev's, which was left behind when the card moved on.
+  await pressStep(host)
+  await pressStep(host)
+  await host.waitForTimeout(1200)
+  await shoot(host, 'host', '13-all-confirmed')
+  await shoot(dev, 'dev', '13-all-confirmed')
+  await shoot(qa, 'qa', '13-all-confirmed')
+  await shoot(observer, 'observer', '13-all-confirmed')
 
   check(
     `${prefix} New card announces its confirmation once results are kept`,

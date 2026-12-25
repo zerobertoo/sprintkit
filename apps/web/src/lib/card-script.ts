@@ -30,7 +30,7 @@ export type CardStep =
 
 // What the facilitator chose on screen and has not sent yet.
 export interface CardChoice {
-  picked: string | null
+  picked: { groupId: string; card: string } | null
   editingGroupId: string | null
 }
 
@@ -69,7 +69,8 @@ function connectedMembersOf(view: CardScriptView, groupId: string) {
 export function cardStepOf(view: CardScriptView, { picked, editingGroupId }: CardChoice): CardStep {
   const confirm = (group: RoomGroup, next: RoomGroup | null): CardStep => {
     const result = resultOf(view, group.id)
-    const value = picked ?? result?.final ?? result?.proposal ?? null
+    const chosen = picked?.groupId === group.id ? picked.card : null
+    const value = chosen ?? result?.final ?? result?.proposal ?? null
     return { kind: CARD_STEP.confirm, group, value, next }
   }
 

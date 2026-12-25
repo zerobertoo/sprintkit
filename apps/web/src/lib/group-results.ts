@@ -1,36 +1,5 @@
-import {
-  type ClosedCardView,
-  deckIsNumeric,
-  type PokerRoomView,
-  type RoomGroup,
-} from '@sprintkit/shared'
+import type { ClosedCardView, PokerRoomView } from '@sprintkit/shared'
 import { isParticipantInTurn } from './group-turn.ts'
-
-export const GROUP_VALUE_STATUS = { none: 'none', proposal: 'proposal', final: 'final' } as const
-export type GroupValueStatus = (typeof GROUP_VALUE_STATUS)[keyof typeof GROUP_VALUE_STATUS]
-
-export interface GroupResultsSummary {
-  entries: Array<{ group: RoomGroup; value: string | null; status: GroupValueStatus }>
-  // Null when the total is not shown at all; a null value means it is still pending.
-  total: { value: number | null } | null
-}
-
-function statusOf(kept: PokerRoomView['groupResults'][number] | undefined): GroupValueStatus {
-  if (!kept) return GROUP_VALUE_STATUS.none
-  return kept.final === null ? GROUP_VALUE_STATUS.proposal : GROUP_VALUE_STATUS.final
-}
-
-export function groupResultsSummaryOf(
-  view: Pick<PokerRoomView, 'groups' | 'groupResults' | 'cards' | 'totalEnabled' | 'groupTotal'>,
-): GroupResultsSummary | null {
-  if (view.groups.length === 0) return null
-  const entries = view.groups.map((group) => {
-    const kept = view.groupResults.find((result) => result.groupId === group.id)
-    return { group, value: kept?.value ?? null, status: statusOf(kept) }
-  })
-  const totalShown = view.totalEnabled && deckIsNumeric(view.cards)
-  return { entries, total: totalShown ? { value: view.groupTotal } : null }
-}
 
 export function missingVotersOf(
   view: Pick<PokerRoomView, 'groups' | 'activeGroupId' | 'participants'>,

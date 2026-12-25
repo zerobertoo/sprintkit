@@ -1,18 +1,25 @@
 import { deckIsNumeric, hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
-import { ChevronDown, CircleDot, FilePlus2, RotateCcw, UserRound } from 'lucide-react'
+import { ChevronDown, FilePlus2, RotateCcw, UserRound } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { useCopy } from '../../hooks/use-copy.ts'
+import { useCopy, useLanguage } from '../../hooks/use-copy.ts'
+import { useFinalStamps } from '../../hooks/use-final-stamps.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
+import { DISCARD_RISK, discardRiskOf, type GroupRow } from '../../lib/card-script.ts'
 import { activeGroup, hasKeptResults, viewerGroup } from '../../lib/group-turn.ts'
+import { useCardScriptStore } from '../../stores/card-script-store.ts'
 import { Button } from '../ui/button.tsx'
-import { ShortcutKey } from '../ui/shortcut-key.tsx'
+import {
+  CARD_STEP_BUTTON_ID,
+  CardStepButton,
+  useCardStep,
+} from './card-script/card-step-button.tsx'
+import { DecisionArea } from './card-script/decision-area.tsx'
+import { GroupRows } from './card-script/group-rows.tsx'
 import { GroupChoiceList } from './group-choice-list.tsx'
 import { GroupPopover } from './group-popover.tsx'
 import { GROUPS_EDITOR_TRIGGER_ID, GroupsEditor } from './groups-editor.tsx'
 import { HistoryPanel } from './history-panel.tsx'
 import { PeoplePopover } from './people-popover.tsx'
-
-const VOTE_AGAIN_BUTTON_ID = 'vote-again-button'
 
 // The target can sit in a closed panel, where it cannot take the focus: the panel's button takes it.
 function focusControl(id: string) {
@@ -26,9 +33,11 @@ export interface GroupControlActions {
   onSetGroups: (groups: { id: string | null; name: string }[]) => void
   onPickOwnGroup: (groupId: string | null) => void
   onAssignParticipant: (participantId: string, groupId: string | null) => void
-  onOpenTurn: (groupId: string | null) => void
+  onOpenTurn: (groupId: string) => Promise<unknown>
+  onReveal: () => Promise<unknown>
+  onSetFinal: (groupId: string, card: string) => Promise<boolean>
   onVoteAgain: () => void
-  onNewCard: () => void
+  onNewCard: () => Promise<unknown>
   onSetTotalEnabled: (enabled: boolean) => void
 }
 
@@ -36,6 +45,8 @@ interface GroupControlsProps extends GroupControlActions {
   view: PokerRoomView
   isFacilitator: boolean
   resetShortcutActive: boolean
+  // False where the step button sits somewhere else: on the felt or in the first-person action box.
+  showStepButton: boolean
 }
 
 function GroupPicker({
@@ -58,7 +69,7 @@ function GroupPicker({
           <ChevronDown className="size-4" aria-hidden="true" />
         </>
       }
-      triggerClassName="w-56 border border-border-strong"
+      triggerClassName="w-full border border-border-strong"
       panelLabel={copy.groups.pickGroupLabel}
       panelClassName="w-64"
     >
@@ -106,51 +117,13 @@ function TotalSwitch({
   )
 }
 
-function TurnPicker({
-  view,
-  onOpenTurn,
-}: {
-  view: PokerRoomView
-  onOpenTurn: (groupId: string | null) => void
-}) {
-  const copy = useCopy()
-  const turn = activeGroup(view)
-  return (
-    <GroupPopover
-      triggerLabel={
-        <>
-          <CircleDot className="size-4 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate text-left">
-            {turn ? copy.groups.turnTrigger(turn.name) : copy.groups.openATurnTrigger}
-          </span>
-          <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-        </>
-      }
-      triggerClassName="w-48 border border-border-strong"
-      panelLabel={copy.groups.turnsLabel}
-      panelClassName="w-64"
-    >
-      {(close) => (
-        <GroupChoiceList
-          groups={view.groups}
-          selectedGroupId={view.activeGroupId}
-          noneLabel={copy.groups.noOne}
-          selectedLabel={copy.groups.inTurn}
-          onChoose={(groupId) => {
-            if (groupId !== view.activeGroupId) onOpenTurn(groupId)
-            close()
-          }}
-        />
-      )}
-    </GroupPopover>
-  )
-}
-
 function NewCardButton({
   needsConfirmation,
+  warning,
   onConfirm,
 }: {
   needsConfirmation: boolean
+  warning: string | null
   onConfirm: () => void
 }) {
   const copy = useCopy()
@@ -163,7 +136,7 @@ function NewCardButton({
   return (
     <GroupPopover
       triggerLabel={label}
-      triggerClassName="border border-border-strong bg-surface"
+      triggerClassName="w-full justify-center border border-border-strong bg-surface"
       panelLabel={copy.groups.newCard}
       panelClassName="w-64"
       initialFocusSelector="[data-confirm]"
@@ -177,6 +150,7 @@ function NewCardButton({
       {(close) => (
         <div role="alert">
           <p className="px-1 text-[0.8125rem]">{copy.groups.confirmNewCard}</p>
+          {warning && <p className="mt-2 px-1 text-[0.8125rem] font-medium">{warning}</p>}
           <div className="mt-3 flex gap-2">
             <Button
               data-confirm
@@ -199,24 +173,51 @@ function NewCardButton({
   )
 }
 
-export function GroupControls({
-  view,
-  isFacilitator,
-  resetShortcutActive,
-  onSetGroups,
-  onPickOwnGroup,
-  onAssignParticipant,
-  onOpenTurn,
-  onVoteAgain,
-  onNewCard,
-  onSetTotalEnabled,
-}: GroupControlsProps) {
+function TotalRow({ view }: { view: PokerRoomView }) {
   const copy = useCopy()
+  const language = useLanguage()
+  const stamps = useFinalStamps(view)
+  const format = new Intl.NumberFormat(language, { maximumFractionDigits: 1 })
+  if (!view.totalEnabled || !deckIsNumeric(view.cards)) return null
+  return (
+    <p className="m-0 flex justify-between px-2 text-[0.8125rem] font-semibold text-primary">
+      {copy.groups.totalLabel}
+      <span
+        key={stamps.total ? stamps.version : 0}
+        className={`font-mono ${stamps.total ? 'stamp-drop' : ''}`}
+        data-group-total
+      >
+        {view.groupTotal === null ? copy.groups.pending : format.format(view.groupTotal)}
+      </span>
+    </p>
+  )
+}
+
+/** The card's script: every group in order, what needs deciding and the next step. */
+export function GroupControls(props: GroupControlsProps) {
+  const {
+    view,
+    isFacilitator,
+    resetShortcutActive,
+    showStepButton,
+    onSetGroups,
+    onPickOwnGroup,
+    onAssignParticipant,
+    onOpenTurn,
+    onReveal,
+    onSetFinal,
+    onVoteAgain,
+    onNewCard,
+    onSetTotalEnabled,
+  } = props
+  const copy = useCopy()
+  const step = useCardStep(view)
   const hasGroups = view.groups.length > 0
+  const turn = activeGroup(view)
   const hadNoGroups = useRef(!hasGroups)
   useEffect(() => {
     if (!hasGroups) {
-      // Removing the last group unmounts the row that had the focus; the felt's button takes it.
+      // Removing the last group unmounts the panel that had the focus; the felt's button takes it.
       if (!hadNoGroups.current && isFacilitator && document.activeElement === document.body) {
         document.getElementById(GROUPS_EDITOR_TRIGGER_ID)?.focus()
       }
@@ -235,46 +236,91 @@ export function GroupControls({
   useEffect(() => {
     const justRevealed = isRevealed && !wasRevealed.current
     wasRevealed.current = isRevealed
-    // The focused Reveal button is replaced by a placeholder, so the focus would fall to the page.
+    // A disabled or replaced Reveal drops the focus to the page.
     if (justRevealed && isFacilitator && document.activeElement === document.body) {
-      focusControl(VOTE_AGAIN_BUTTON_ID)
+      focusControl(CARD_STEP_BUTTON_ID)
     }
   }, [isRevealed, isFacilitator])
   if (!hasGroups && view.history.length === 0) return null
 
+  const { guard, edit } = useCardScriptStore.getState()
+  const voteAgain = () => {
+    if (turn) guard(discardRiskOf(view, turn.id), turn.name, onVoteAgain)
+  }
+  const call = ({ group }: GroupRow) => {
+    if (group.id === turn?.id) return voteAgain()
+    const risk = discardRiskOf(view, group.id)
+    // Unrevealed votes belong to the group in turn, not to the one being called.
+    const atRisk = risk === DISCARD_RISK.votes ? turn : group
+    guard(risk, atRisk?.name ?? group.name, () => void onOpenTurn(group.id))
+  }
+  const votesAtRisk = discardRiskOf(view, null) === DISCARD_RISK.votes
+  const unconfirmed = view.groupResults.some((result) => result.final === null)
+
   return (
-    <section
-      aria-label={copy.groups.editorTitle}
-      className="flex min-h-9 pointer-coarse:min-h-11 flex-wrap items-center gap-x-2 gap-y-1"
-    >
-      {hasGroups && <GroupPicker view={view} onPick={onPickOwnGroup} />}
-      <HistoryPanel history={view.history} />
+    <section aria-label={copy.groups.currentCard} className="flex flex-col gap-2 [&>*]:min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="m-0 truncate font-serif text-lg">{copy.groups.currentCard}</h2>
+        <HistoryPanel history={view.history} />
+      </div>
+      {hasGroups && (
+        <>
+          <GroupRows view={view} controls={isFacilitator ? { onCall: call, onEdit: edit } : null} />
+          <TotalRow view={view} />
+        </>
+      )}
       {hasGroups && isFacilitator && (
         <>
-          <GroupsEditor view={view} onSave={onSetGroups} />
-          <PeoplePopover view={view} onAssign={onAssignParticipant} />
-          <TurnPicker view={view} onOpenTurn={onOpenTurn} />
-          <Button
-            id={VOTE_AGAIN_BUTTON_ID}
-            variant="outline"
-            onClick={onVoteAgain}
-            title={resetShortcutActive ? copy.groups.voteAgainShortcut : undefined}
-            aria-keyshortcuts={resetShortcutActive ? 'N' : undefined}
-          >
-            <RotateCcw className="size-4" aria-hidden="true" />
-            {copy.groups.voteAgain}
-            <span className={resetShortcutActive ? '' : 'invisible'}>
-              <ShortcutKey>N</ShortcutKey>
-            </span>
-          </Button>
-          <NewCardButton
-            needsConfirmation={hasKeptResults(view) || view.cardNote !== null}
-            onConfirm={onNewCard}
-          />
-          {deckIsNumeric(view.cards) && (
+          <DecisionArea view={view} step={step} />
+          {showStepButton && (
+            <CardStepButton
+              view={view}
+              className="w-full"
+              actions={{
+                openTurn: onOpenTurn,
+                reveal: onReveal,
+                setFinal: onSetFinal,
+                newCard: onNewCard,
+              }}
+            />
+          )}
+          <div className="grid grid-cols-2 gap-1">
+            <Button
+              variant="outline"
+              onClick={voteAgain}
+              disabled={turn === null}
+              title={resetShortcutActive ? copy.groups.voteAgainShortcut : undefined}
+              aria-keyshortcuts={resetShortcutActive ? 'N' : undefined}
+              className="px-1!"
+            >
+              <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{copy.groups.voteAgain}</span>
+            </Button>
+            <NewCardButton
+              needsConfirmation={hasKeptResults(view) || view.cardNote !== null || votesAtRisk}
+              warning={unconfirmed ? copy.groups.unconfirmedValues : null}
+              onConfirm={() => void onNewCard()}
+            />
+            <PeoplePopover
+              view={view}
+              onAssign={onAssignParticipant}
+              triggerClassName="w-full justify-center border border-border-strong"
+            />
+            <GroupsEditor
+              view={view}
+              onSave={onSetGroups}
+              triggerClassName="w-full justify-center border border-border-strong"
+            />
+          </div>
+        </>
+      )}
+      {hasGroups && (
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <GroupPicker view={view} onPick={onPickOwnGroup} />
+          {isFacilitator && deckIsNumeric(view.cards) && (
             <TotalSwitch enabled={view.totalEnabled} onChange={onSetTotalEnabled} />
           )}
-        </>
+        </div>
       )}
     </section>
   )

@@ -92,7 +92,7 @@ interface RoomStore {
   setParticipantGroup: (groupId: string | null, participantId?: string) => Promise<void>
   setGroupTurn: (groupId: string | null) => Promise<void>
   setTotalEnabled: (enabled: boolean) => Promise<void>
-  setGroupFinal: (groupId: string, card: string) => Promise<void>
+  setGroupFinal: (groupId: string, card: string) => Promise<boolean>
   startNextCard: () => Promise<void>
   updateRetroDraft: (column: string, text: string, anonymous: boolean) => Promise<void>
   clearRetroDraft: (column: string) => Promise<void>
@@ -168,15 +168,21 @@ export const useRoomStore = create<RoomStore>((set, get) => {
   }
 
   async function act(send: () => Promise<Ack>): Promise<void> {
+    await accepted(send)
+  }
+
+  // For an action whose refusal must stop the one that would follow it.
+  async function accepted(send: () => Promise<Ack>): Promise<boolean> {
     try {
       const result = await send()
-      if (result.ok) return
+      if (result.ok) return true
       // The room is gone, or this participant is no longer allowed: the next room:state cannot fix it.
       const refusal = joinRefusalOf(result.error)
       if (refusal?.roomIsGone) set({ status: refusal.status })
     } catch {
       // A failed action is recovered by the next room:state after the connection returns.
     }
+    return false
   }
 
   socket.on('room:state', (view) => set({ view }))
@@ -298,7 +304,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     setGroupTurn: (groupId) => act(() => socket.emitWithAck('group:turn:set', { groupId })),
     setTotalEnabled: (enabled) => act(() => socket.emitWithAck('total:set', { enabled })),
     setGroupFinal: (groupId, card) =>
-      act(() => socket.emitWithAck('group:final:set', { groupId, card })),
+      accepted(() => socket.emitWithAck('group:final:set', { groupId, card })),
     startNextCard: () => act(() => socket.emitWithAck('card:next')),
     setRetroStage: (stage) => act(() => socket.emitWithAck('retro:stage:set', { stage })),
     addRetroColumn: (title, tone) =>

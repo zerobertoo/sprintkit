@@ -1,6 +1,7 @@
 import { hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
 import { Eye, Lock, LockOpen, RotateCcw, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import type { ReactNode } from 'react'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { describeVerdict } from '../../lib/describe-verdict.ts'
@@ -44,6 +45,8 @@ export interface TableCenterProps {
   onStopTimer: () => void
   onSetLocked: (locked: boolean) => void
   onSetGroups: (groups: { id: string | null; name: string }[]) => void
+  // The card's step button when the room has groups and it belongs here rather than in the panel.
+  cardStep?: ReactNode
 }
 
 export function TableTitle({
@@ -150,7 +153,7 @@ export function TableInfoSlot({
   )
 }
 
-type RoundActionProps = Pick<TableCenterProps, 'view' | 'onReveal' | 'onReset'>
+type RoundActionProps = Pick<TableCenterProps, 'view' | 'onReveal' | 'onReset' | 'cardStep'>
 
 type RoomSettingsActionsProps = Pick<
   TableCenterProps,
@@ -166,30 +169,25 @@ export function FacilitatorActions(props: RoundActionProps & RoomSettingsActions
   )
 }
 
-function RoundAction({ view, onReveal, onReset }: RoundActionProps) {
+function RoundAction({ view, onReveal, onReset, cardStep }: RoundActionProps) {
   const copy = useCopy()
   const isFacilitator = view.viewerId === view.facilitatorId
   const nobodyVoted = nobodyVotedInTurn(view)
-  const hasGroups = view.groups.length > 0
+  if (view.groups.length > 0) return isFacilitator ? cardStep : null
   return (
     <>
       {isFacilitator &&
         (!hasPhase(view, PHASE.voting) ? (
-          hasGroups ? (
-            // "Vote again" in the controls row restarts the round; this slot keeps its height so nothing moves.
-            <div aria-hidden="true" className="h-9 pointer-coarse:h-11" />
-          ) : (
-            <Button
-              variant="primary"
-              onClick={onReset}
-              title={copy.room.newRoundShortcut}
-              aria-keyshortcuts="N"
-            >
-              <RotateCcw className="size-4" aria-hidden="true" />
-              {copy.room.newRound}
-              <ShortcutKey>N</ShortcutKey>
-            </Button>
-          )
+          <Button
+            variant="primary"
+            onClick={onReset}
+            title={copy.room.newRoundShortcut}
+            aria-keyshortcuts="N"
+          >
+            <RotateCcw className="size-4" aria-hidden="true" />
+            {copy.room.newRound}
+            <ShortcutKey>N</ShortcutKey>
+          </Button>
         ) : (
           <Button
             variant="primary"

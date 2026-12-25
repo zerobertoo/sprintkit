@@ -52,7 +52,7 @@ export function GroupsDisclosure({
       <div
         id={id}
         data-hud-block
-        className={`max-h-[calc(var(--stage-height)-var(--hand-clearance)-7.5rem)] overflow-y-auto rounded-2xl border border-border bg-surface px-2 py-1 @max-[75rem]:max-h-[calc(var(--stage-height)-var(--hand-clearance)-10.5rem)] @max-[75rem]:mt-1 @max-[75rem]:w-[22rem] @max-[75rem]:[&>section]:justify-center @min-[75rem]:w-60 ${
+        className={`max-h-[calc(var(--stage-height)-var(--hand-clearance)-13.5rem)] overflow-y-auto rounded-2xl border border-border bg-surface px-2 py-1 @max-[75rem]:max-h-[calc(var(--stage-height)-var(--hand-clearance)-10.5rem)] @max-[75rem]:mt-1 @max-[75rem]:w-[22rem] @max-[75rem]:[&>section]:justify-center @min-[75rem]:w-[19rem] ${
           expanded ? '' : '@max-[75rem]:hidden'
         }`}
       >

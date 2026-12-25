@@ -64,6 +64,10 @@ function room({
 }
 
 const stepOf = (view: PokerRoomView) => cardStepOf(view, NO_CHOICE)
+const choiceOf = (groupId: string, card: string) => ({
+  picked: { groupId, card },
+  editingGroupId: null,
+})
 
 describe('cardStepOf', () => {
   it('asks to assign people while nobody is in a group', () => {
@@ -101,7 +105,12 @@ describe('cardStepOf', () => {
 
   it('confirms the picked card instead of the proposal', () => {
     const view = room({ activeGroupId: DEV.id, revealed: true, groupResults: [kept(DEV.id, '5')] })
-    expect(cardStepOf(view, { picked: '8', editingGroupId: null })).toMatchObject({ value: '8' })
+    expect(cardStepOf(view, choiceOf(DEV.id, '8'))).toMatchObject({ value: '8' })
+  })
+
+  it('ignores a card picked for another group', () => {
+    const view = room({ activeGroupId: DEV.id, revealed: true, groupResults: [kept(DEV.id, '5')] })
+    expect(cardStepOf(view, choiceOf(QA.id, '8'))).toMatchObject({ value: '5' })
   })
 
   it('has no value to confirm when there is no proposal and nothing was picked', () => {
