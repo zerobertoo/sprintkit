@@ -1,3 +1,4 @@
+import type { PokerRoomView } from '@sprintkit/shared'
 import {
   activeGroup,
   VIEWER_TURN_STATE,
@@ -22,21 +23,25 @@ export function moodHintOf(mood: TableMood, missing: number, copy: Copy): string
   return HINT_BY_MOOD[mood](missing, copy)
 }
 
-type TurnView = Parameters<typeof viewerTurnState>[0]
+type TurnView = Parameters<typeof viewerTurnState>[0] & Pick<PokerRoomView, 'facilitatorId'>
 
 const TURN_HINT_BY_STATE: Record<
   ViewerTurnState,
-  (turnGroupName: string, copy: Copy) => string | null
+  (turnGroupName: string, copy: Copy, facilitates: boolean) => string | null
 > = {
   [VIEWER_TURN_STATE.noGroups]: () => null,
-  [VIEWER_TURN_STATE.noTurn]: (_name, copy) => copy.groups.openATurn,
+  [VIEWER_TURN_STATE.noTurn]: (_name, copy, facilitates) =>
+    facilitates ? copy.groups.callAGroup : copy.groups.waitingForCall,
   [VIEWER_TURN_STATE.inTurn]: (name, copy) => copy.groups.turnOf(name),
   [VIEWER_TURN_STATE.waiting]: (name, copy) => copy.groups.waitingFor(name),
-  [VIEWER_TURN_STATE.observer]: (name, copy) => copy.groups.observerOf(name),
+  [VIEWER_TURN_STATE.observer]: (name, copy, facilitates) =>
+    facilitates ? copy.groups.turnOf(name) : copy.groups.observerOf(name),
 }
 
 export function turnHintOf(view: TurnView, copy: Copy): string | null {
-  return TURN_HINT_BY_STATE[viewerTurnState(view)](activeGroup(view)?.name ?? '', copy)
+  const facilitates = view.viewerId === view.facilitatorId
+  const turnName = activeGroup(view)?.name ?? ''
+  return TURN_HINT_BY_STATE[viewerTurnState(view)](turnName, copy, facilitates)
 }
 
 // The turn text comes first; a revealed round leaves the line to the verdict.

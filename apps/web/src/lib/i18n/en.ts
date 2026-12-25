@@ -359,7 +359,9 @@ export const en = {
   groups: {
     turnOf: (group: string) => `${group}'s turn`,
     waitingFor: (group: string) => `Waiting for ${group}'s turn`,
-    openATurn: "Open a group's turn to start",
+    callAGroup: 'Call a group to start',
+    waitingForCall: 'Waiting for a group to be called',
+    chooseYourGroup: 'Choose your group',
     observerOf: (group: string) => `${group}'s turn · pick a group to vote`,
     editorTitle: 'Groups',
     editorHint: 'Split the table into groups that estimate one after the other',

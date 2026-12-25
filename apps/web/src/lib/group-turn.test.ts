@@ -5,6 +5,7 @@ import {
   DECK_ACCESS_BY_TURN_STATE,
   hasKeptResults,
   isParticipantInTurn,
+  needsGroupPick,
   VIEWER_TURN_STATE,
   viewerGroup,
   viewerTurnState,
@@ -151,5 +152,38 @@ describe('DECK_ACCESS_BY_TURN_STATE', () => {
   it('gives voters live cards', () => {
     expect(DECK_ACCESS_BY_TURN_STATE[VIEWER_TURN_STATE.inTurn].cardsEnabled).toBe(true)
     expect(DECK_ACCESS_BY_TURN_STATE[VIEWER_TURN_STATE.noGroups].cardsEnabled).toBe(true)
+  })
+})
+
+describe('needsGroupPick', () => {
+  const room = (groupId: string | null, facilitatorId = 'boss') => ({
+    viewerId: 'me',
+    facilitatorId,
+    groups: [{ id: 'g-dev', name: 'Dev' }],
+    groupResults: [],
+    activeGroupId: null,
+    participants: [
+      {
+        id: 'me',
+        name: 'me',
+        connected: true,
+        joinedAt: 1,
+        avatarSeed: 'me',
+        hasVoted: false,
+        signal: null,
+        groupId,
+      },
+    ],
+  })
+
+  it('asks a member without a group, even when the group they had is gone', () => {
+    expect(needsGroupPick(room(null))).toBe(true)
+    expect(needsGroupPick(room('g-removed'))).toBe(true)
+  })
+
+  it('does not ask who has a group, who facilitates or a room without groups', () => {
+    expect(needsGroupPick(room('g-dev'))).toBe(false)
+    expect(needsGroupPick(room(null, 'me'))).toBe(false)
+    expect(needsGroupPick({ ...room(null), groups: [] })).toBe(false)
   })
 })

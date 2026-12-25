@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useCopy } from '../../../../hooks/use-copy.ts'
 import { shortcutLabelOf } from '../../../../hooks/use-vote-shortcuts.ts'
 import { HAND_CARD_ASPECT, OFF_STAGE } from '../../../../lib/table-pov/hand-layout.ts'
@@ -9,7 +10,7 @@ interface HandButtonsProps {
   selected: string | null
   enabled: boolean
   // Why the cards cannot be played right now.
-  notice: string | null
+  notice: ReactNode
   onVote: (card: string | null) => void
   onRaise: (index: number | null) => void
   onKeyboardFocus: () => void
@@ -34,13 +35,14 @@ export function HandButtons({
   return (
     <>
       {notice && (
-        <p
+        <div
+          data-hud-block
           data-turn-notice
           className="pointer-events-none absolute left-1/2 m-0 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full border border-border bg-surface px-4 py-1.5 text-[0.8125rem] font-medium text-foreground shadow-small-card"
           style={{ bottom: height * 0.8 }}
         >
           {notice}
-        </p>
+        </div>
       )}
       <ul
         aria-label={copy.deck.title}

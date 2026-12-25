@@ -35,7 +35,11 @@ describe('moodHintOf', () => {
 const DEV = { id: 'g-dev', name: 'Dev' }
 const QA = { id: 'g-qa', name: 'QA' }
 
-function groupedRoom(activeGroupId: string | null, viewerGroupId: string | null) {
+function groupedRoom(
+  activeGroupId: string | null,
+  viewerGroupId: string | null,
+  facilitatorId = 'other',
+) {
   const member = (id: string, groupId: string | null) => ({
     id,
     name: id,
@@ -48,6 +52,7 @@ function groupedRoom(activeGroupId: string | null, viewerGroupId: string | null)
   })
   return {
     viewerId: 'me',
+    facilitatorId,
     participants: [member('me', viewerGroupId), member('other', DEV.id)],
     groups: [DEV, QA],
     groupResults: [],
@@ -71,10 +76,12 @@ describe('tableHintOf', () => {
     )
   })
 
-  it('asks to open a turn while none is open, and an observer to pick a group while naming the turn', () => {
-    expect(tableHintOf(groupedRoom(null, QA.id), TABLE_MOOD.gathering, en)).toBe(
-      en.groups.openATurn,
-    )
+  it('tells a member to wait while no group is called, and an observer to pick a group', () => {
+    for (const groupId of [QA.id, null]) {
+      expect(tableHintOf(groupedRoom(null, groupId), TABLE_MOOD.gathering, en)).toBe(
+        en.groups.waitingForCall,
+      )
+    }
     expect(tableHintOf(groupedRoom(DEV.id, null), TABLE_MOOD.voting, en)).toBe(
       en.groups.observerOf('Dev'),
     )
@@ -82,8 +89,13 @@ describe('tableHintOf', () => {
     expect(ptBR.groups.observerOf('Dev')).toBe('Vez do grupo Dev · escolha um grupo para votar')
   })
 
-  it('keeps a viewer without a group on the open-a-turn hint while no turn is open', () => {
-    expect(tableHintOf(groupedRoom(null, null), TABLE_MOOD.gathering, en)).toBe(en.groups.openATurn)
+  it('tells the facilitator to call a group, and never to pick one', () => {
+    expect(tableHintOf(groupedRoom(null, null, 'me'), TABLE_MOOD.gathering, en)).toBe(
+      en.groups.callAGroup,
+    )
+    expect(tableHintOf(groupedRoom(DEV.id, null, 'me'), TABLE_MOOD.voting, en)).toBe(
+      en.groups.turnOf('Dev'),
+    )
   })
 
   it('leaves the revealed round to the verdict', () => {

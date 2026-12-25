@@ -364,7 +364,9 @@ export const ptBR: Copy = {
   groups: {
     turnOf: (group: string) => `Vez do grupo ${group}`,
     waitingFor: (group: string) => `Aguardando a vez do grupo ${group}`,
-    openATurn: 'Abra a vez de um grupo para começar',
+    callAGroup: 'Chame um grupo para começar',
+    waitingForCall: 'Aguardando um grupo ser chamado',
+    chooseYourGroup: 'Escolha seu grupo',
     observerOf: (group: string) => `Vez do grupo ${group} · escolha um grupo para votar`,
     editorTitle: 'Grupos',
     editorHint: 'Divida a mesa em grupos que estimam um depois do outro',
