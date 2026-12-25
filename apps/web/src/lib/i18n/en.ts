@@ -397,6 +397,7 @@ export const en = {
     confirmStartNewCard: 'Start new card',
     missingVoters: (count: number, group: string) =>
       `${count} ${count === 1 ? 'vote' : 'votes'} missing from ${group}`,
+    closeCurrentCard: 'Close the current card',
     currentCard: 'Current card',
     valueFor: (group: string) => `Value for ${group}`,
     changeValue: (group: string, value: string) => `Change ${group}'s value, now ${value}`,

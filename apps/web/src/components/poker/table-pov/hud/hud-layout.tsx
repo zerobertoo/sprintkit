@@ -1,6 +1,7 @@
 import { deckIsNumeric, hasPhase, PHASE, type PokerRoomView } from '@sprintkit/shared'
 import { useCopy } from '../../../../hooks/use-copy.ts'
 import { facilitatorShortcutFor } from '../../../../hooks/use-facilitator-shortcuts.ts'
+import { useViewportHeight } from '../../../../hooks/use-narrow-screen.ts'
 import { useTableAnnouncements } from '../../../../hooks/use-table-announcements.ts'
 import { CARD_STEP } from '../../../../lib/card-script.ts'
 import { CardNoteStrip } from '../../card-note-strip.tsx'
@@ -47,6 +48,7 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
   const revealedView = hasPhase(view, PHASE.revealed) ? view : null
   const counting = countdown !== null
   const step = useCardStep(view)
+  const split = useViewportHeight() < 800 && isFacilitator && view.groups.length > 0
   const cardStep = (
     <CardStepButton
       view={view}
@@ -117,6 +119,7 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
       </div>
 
       <GroupsDisclosure
+        split={split}
         hasGroups={view.groups.length > 0 || view.history.length > 0}
         needsValue={isFacilitator && step.kind === CARD_STEP.confirm && step.value === null}
       >
@@ -127,6 +130,7 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
             !counting && facilitatorShortcutFor('n', view.phase, false) === 'reset'
           }
           showStepButton={false}
+          split={split}
           {...actions}
         />
       </GroupsDisclosure>

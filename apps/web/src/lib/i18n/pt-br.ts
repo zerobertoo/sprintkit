@@ -403,6 +403,7 @@ export const ptBR: Copy = {
     confirmStartNewCard: 'Começar novo card',
     missingVoters: (count: number, group: string) =>
       `${count === 1 ? 'Falta 1 voto' : `Faltam ${count} votos`} de ${group}`,
+    closeCurrentCard: 'Fechar o card atual',
     currentCard: 'Card atual',
     valueFor: (group: string) => `Valor de ${group}`,
     changeValue: (group: string, value: string) => `Mudar o valor de ${group}, agora ${value}`,

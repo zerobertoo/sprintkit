@@ -230,6 +230,14 @@ async function pressStep(page) {
   )
 }
 
+// Without room beside the table, or on a short 3D stage, the panel waits behind its button.
+async function openPanel(page) {
+  const toggle = page.locator('[data-groups-toggle]')
+  if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click()
+  }
+}
+
 async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser, ledger) {
   const copy = COPY[locale]
   const prefix = `${locale}-${scheme}-${label}`
@@ -262,6 +270,7 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
       await page.setViewportSize({ width: viewport.width, height: viewport.height })
       await page.waitForTimeout(400)
       if (open) {
+        await openPanel(page)
         await open()
         await page.waitForTimeout(200)
       }

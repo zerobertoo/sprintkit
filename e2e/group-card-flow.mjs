@@ -136,6 +136,44 @@ try {
   await press(host, 'Reveal Dev')
   await waitForStep(host, 'Confirm 5 and call QA')
   await measure(host, '05-revealed')
+  check(
+    'a new step is announced',
+    (await host.locator('[data-step-announcement]').allTextContents()).join() ===
+      'Confirm 5 and call QA',
+  )
+
+  // Without room beside the table the panel is a sheet over the deck, leaving the step button in sight.
+  for (const viewport of [
+    { width: 800, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    const at = `at ${viewport.width}px`
+    await host.setViewportSize(viewport)
+    await host.locator('.table-surface #card-step-button').waitFor()
+    const toggle = host.getByRole('button', { name: 'Current card', exact: true })
+    check(`the sheet starts closed ${at}`, !(await panelOf(host).isVisible()))
+    await toggle.click({ timeout: 3000 })
+    const decision = await host.locator('[data-decision]').boundingBox()
+    const sheet = await host.locator('[data-card-sheet]').boundingBox()
+    const step = await stepOf(host).boundingBox()
+    check(`the value to confirm is in sight ${at}`, decision.y + decision.height <= viewport.height)
+    check(`the sheet leaves the step button in sight ${at}`, sheet.y >= step.y + step.height)
+    check(
+      `no sideways scroll ${at}`,
+      await host.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    )
+    await host.keyboard.press('Escape')
+    check(`Escape closes the sheet ${at}`, !(await panelOf(host).isVisible()))
+    check(`and gives the focus back ${at}`, await focusIsOn(host, 'Current card'))
+    await toggle.click()
+    const close = host.getByRole('button', { name: 'Close the current card' })
+    check(`the sheet has a close button ${at}`, (await close.count()) === 1)
+    await close.click({ timeout: 3000 })
+    check(`which closes it ${at}`, !(await panelOf(host).isVisible()))
+  }
+  await host.setViewportSize(WIDE)
+  await host.locator('.table-surface #card-step-button').waitFor({ state: 'detached' })
+
   await panelOf(host).getByRole('button', { name: '8', exact: true }).click()
   await press(host, 'Confirm 8 and call QA')
   await waitForStep(host, 'Reveal QA')
@@ -233,7 +271,8 @@ try {
   await host.setViewportSize(WIDE)
 
   // The role changes hands in the middle of the turn.
-  // Crossing the breakpoint animates the seats between lists, so two can exist for a moment.
+  // Crossing the breakpoint animates the seats between lists, so two can exist for a moment, starting late.
+  await host.waitForTimeout(1000)
   await host.waitForFunction(
     () => document.querySelectorAll('[aria-label="Options for Olga"]').length === 1,
   )

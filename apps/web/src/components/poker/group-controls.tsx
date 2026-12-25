@@ -47,6 +47,8 @@ interface GroupControlsProps extends GroupControlActions {
   resetShortcutActive: boolean
   // False where the step button sits somewhere else: on the felt or in the first-person action box.
   showStepButton: boolean
+  // Queue on the left, what to do about it on the right.
+  split?: boolean
 }
 
 function GroupPicker({
@@ -200,6 +202,7 @@ export function GroupControls(props: GroupControlsProps) {
     isFacilitator,
     resetShortcutActive,
     showStepButton,
+    split = false,
     onSetGroups,
     onPickOwnGroup,
     onAssignParticipant,
@@ -260,20 +263,39 @@ export function GroupControls(props: GroupControlsProps) {
   const votesAtRisk = discardRisksOf(view, null).length > 0
   const unconfirmed = view.groupResults.some((result) => result.final === null)
 
+  const column = split ? 'flex flex-col gap-2' : 'contents'
+  const ownGroup = hasGroups && (
+    <div className="flex flex-wrap items-center justify-between gap-1">
+      <GroupPicker view={view} onPick={onPickOwnGroup} />
+      {isFacilitator && deckIsNumeric(view.cards) && (
+        <TotalSwitch enabled={view.totalEnabled} onChange={onSetTotalEnabled} />
+      )}
+    </div>
+  )
+
   return (
-    <section aria-label={copy.groups.currentCard} className="flex flex-col gap-2 [&>*]:min-w-0">
-      <div className="flex items-center justify-between gap-2">
+    <section
+      aria-label={copy.groups.currentCard}
+      className={`${split ? 'grid grid-cols-[18rem_minmax(0,1fr)] items-start [&_ul]:max-h-36' : 'flex flex-col'} gap-2 [&>*]:min-w-0`}
+    >
+      <div className="col-span-full flex items-center justify-between gap-2">
         <h2 className="m-0 truncate font-serif text-lg">{copy.groups.currentCard}</h2>
         <HistoryPanel history={view.history} />
       </div>
-      {hasGroups && (
-        <>
-          <GroupRows view={view} controls={isFacilitator ? { onCall: call, onEdit: edit } : null} />
-          <TotalRow view={view} />
-        </>
-      )}
+      <div className={column}>
+        {hasGroups && (
+          <>
+            <GroupRows
+              view={view}
+              controls={isFacilitator ? { onCall: call, onEdit: edit } : null}
+            />
+            <TotalRow view={view} />
+          </>
+        )}
+        {split && ownGroup}
+      </div>
       {hasGroups && isFacilitator && (
-        <>
+        <div className={column}>
           <DecisionArea view={view} step={step} fallbackFocusId={CARD_STEP_BUTTON_ID} />
           {showStepButton && (
             <CardStepButton
@@ -315,16 +337,9 @@ export function GroupControls(props: GroupControlsProps) {
               triggerClassName="w-full justify-center border border-border-strong"
             />
           </div>
-        </>
-      )}
-      {hasGroups && (
-        <div className="flex flex-wrap items-center justify-between gap-1">
-          <GroupPicker view={view} onPick={onPickOwnGroup} />
-          {isFacilitator && deckIsNumeric(view.cards) && (
-            <TotalSwitch enabled={view.totalEnabled} onChange={onSetTotalEnabled} />
-          )}
         </div>
       )}
+      {!split && ownGroup}
     </section>
   )
 }

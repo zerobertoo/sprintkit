@@ -9,7 +9,8 @@ import {
 import { type FormEvent, lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CardNoteStrip } from '../components/poker/card-note-strip.tsx'
-import { CardStepButton } from '../components/poker/card-script/card-step-button.tsx'
+import { CardStepButton, useCardStep } from '../components/poker/card-script/card-step-button.tsx'
+import { CardSheet } from '../components/poker/card-sheet.tsx'
 import { DeckStrip } from '../components/poker/deck-strip.tsx'
 import { GroupControls } from '../components/poker/group-controls.tsx'
 import { GroupPrompt } from '../components/poker/group-prompt.tsx'
@@ -32,7 +33,7 @@ import {
   useFacilitatorShortcuts,
 } from '../hooks/use-facilitator-shortcuts.ts'
 import { useMotionLevel } from '../hooks/use-motion-level.ts'
-import { useSidePanel } from '../hooks/use-narrow-screen.ts'
+import { useSidePanel, useWideSheet } from '../hooks/use-narrow-screen.ts'
 import { usePovStageHeight } from '../hooks/use-pov-stage-height.ts'
 import { usePresenceAnnouncement } from '../hooks/use-presence-announcement.ts'
 import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
@@ -40,7 +41,7 @@ import { useRoomSounds } from '../hooks/use-room-sounds.ts'
 import { useRoundConfetti } from '../hooks/use-round-confetti.ts'
 import { useTable3d } from '../hooks/use-table3d.ts'
 import { useTimerEndChime } from '../hooks/use-timer-end-chime.ts'
-import { discardRisksOf } from '../lib/card-script.ts'
+import { CARD_STEP, discardRisksOf } from '../lib/card-script.ts'
 import { activeGroup, needsGroupPick, viewerTurnState } from '../lib/group-turn.ts'
 import { turnHintOf } from '../lib/mood-hint.ts'
 import { ARRIVAL_PRESENCE_KINDS } from '../lib/presence-changes.ts'
@@ -216,6 +217,8 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
     return () => useGroupsEditorStore.getState().setOpen(false)
   }, [isFacilitator])
   const panelBeside = useSidePanel()
+  const sheetIsWide = useWideSheet()
+  const step = useCardStep(view)
   // A pick or a pending question belongs to the round it was made in, and to whoever facilitates.
   useEffect(() => {
     useCardScriptStore.getState().reset()
@@ -241,34 +244,39 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
     newCard: startNextCard,
   }
   const hasPanel = view.groups.length > 0 || view.history.length > 0
-  const panel = (
+  const controlsWith = (split: boolean) => (
+    <GroupControls
+      view={view}
+      isFacilitator={isFacilitator}
+      resetShortcutActive={
+        countdown === null && facilitatorShortcutFor('n', view.phase, false) === 'reset'
+      }
+      showStepButton={panelBeside}
+      split={split}
+      onSetGroups={(groups) => void setGroups(groups)}
+      onPickOwnGroup={(groupId) => void setParticipantGroup(groupId)}
+      onAssignParticipant={(participantId, groupId) =>
+        void setParticipantGroup(groupId, participantId)
+      }
+      onOpenTurn={setGroupTurn}
+      onReveal={reveal}
+      onSetFinal={setGroupFinal}
+      onVoteAgain={() => void reset()}
+      onNewCard={startNextCard}
+      onSetTotalEnabled={(enabled) => void setTotalEnabled(enabled)}
+    />
+  )
+  const panel = hasPanel ? (
     <div
       key="panel"
-      className={
-        hasPanel
-          ? 'min-w-0 rounded-2xl border border-border bg-surface p-3 min-[1024px]:col-start-1 min-[1024px]:row-span-2 min-[1024px]:row-start-1 min-[1024px]:self-start'
-          : 'contents'
-      }
+      className="min-w-0 rounded-2xl border border-border bg-surface p-3 min-[1024px]:col-start-1 min-[1024px]:row-span-2 min-[1024px]:row-start-1 min-[1024px]:self-start"
     >
-      <GroupControls
-        view={view}
-        isFacilitator={isFacilitator}
-        resetShortcutActive={
-          countdown === null && facilitatorShortcutFor('n', view.phase, false) === 'reset'
-        }
-        showStepButton={panelBeside}
-        onSetGroups={(groups) => void setGroups(groups)}
-        onPickOwnGroup={(groupId) => void setParticipantGroup(groupId)}
-        onAssignParticipant={(participantId, groupId) =>
-          void setParticipantGroup(groupId, participantId)
-        }
-        onOpenTurn={setGroupTurn}
-        onReveal={reveal}
-        onSetFinal={setGroupFinal}
-        onVoteAgain={() => void reset()}
-        onNewCard={startNextCard}
-        onSetTotalEnabled={(enabled) => void setTotalEnabled(enabled)}
-      />
+      {controlsWith(false)}
+    </div>
+  ) : (
+    // Without groups it renders nothing, but stays mounted to move the focus when the first one appears.
+    <div key="panel" className="contents">
+      {controlsWith(false)}
     </div>
   )
   const table = (
@@ -317,9 +325,9 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
             : ''
         }`}
       >
-        {/* Keyed, so crossing the breakpoint reorders them without remounting either. */}
-        {/* The panel stays above the results, which come and go with the reveal. */}
-        {panelBeside ? [panel, table, results] : [table, panel, results]}
+        {(panelBeside || !hasPanel) && panel}
+        {table}
+        {results}
       </div>
       <DeckStrip
         deck={view.deck}
@@ -373,6 +381,13 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
           onSetGroups={(groups) => void setGroups(groups)}
         />
       </div>
+      {!panelBeside && hasPanel && (
+        <CardSheet
+          needsValue={isFacilitator && step.kind === CARD_STEP.confirm && step.value === null}
+        >
+          {controlsWith(sheetIsWide)}
+        </CardSheet>
+      )}
     </>
   )
 
