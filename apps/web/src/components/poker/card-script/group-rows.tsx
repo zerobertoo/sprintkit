@@ -88,7 +88,7 @@ export function GroupRows({
               <span className="block truncate text-[0.8125rem] font-semibold" title={group.name}>
                 {group.name}
               </span>
-              <span className="block truncate text-xs text-muted-foreground">
+              <span className="line-clamp-2 text-xs text-muted-foreground">
                 {statusTextOf(row, copy)}
               </span>
             </span>

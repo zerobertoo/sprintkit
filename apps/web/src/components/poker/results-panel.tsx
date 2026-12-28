@@ -69,6 +69,10 @@ export function ResultDistribution({
   const mostVoted = view.results.distribution.filter((entry) => entry.count === mostVotes)
   // A tie has no mode: highlighting every bar would stop meaning anything.
   const modeCard = mostVoted.length === 1 ? mostVoted[0]?.card : null
+  // Every row is its own grid, so they widen together or the bars stop lining up.
+  const rowColumns = view.results.distribution.some((entry) => entry.card.length > 3)
+    ? 'grid-cols-[4rem_1fr_1.5rem]'
+    : 'grid-cols-[2rem_1fr_1.5rem]'
   return (
     <div>
       <h3 className="mb-1 text-[0.8125rem] font-medium">{copy.results.distribution}</h3>
@@ -78,7 +82,7 @@ export function ResultDistribution({
         {view.results.distribution.map((entry, index) => (
           <li
             key={entry.card}
-            className="grid break-inside-avoid pt-2 list-none grid-cols-[2rem_1fr_1.5rem] items-center gap-3 font-mono text-xs"
+            className={`grid break-inside-avoid pt-2 list-none ${rowColumns} items-center gap-3 font-mono text-xs`}
             aria-label={`${entry.card === COFFEE_CARD ? copy.results.coffeeBreak : entry.card}: ${copy.results.voteCount(entry.count)}`}
           >
             <span aria-hidden="true">

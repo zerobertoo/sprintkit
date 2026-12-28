@@ -290,7 +290,9 @@ export function RoomTable({
         withGroups,
       })
   const phoneFit =
-    narrow && fitsAroundTable ? fitPhoneTable((viewportHeight - tableTop) / phoneScale) : null
+    narrow && fitsAroundTable
+      ? fitPhoneTable((viewportHeight - tableTop) / phoneScale, view.groups.length > 0)
+      : null
 
   const reactionStatus = (
     <>
@@ -352,7 +354,12 @@ export function RoomTable({
               ].map(
                 ([participant, index]) =>
                   participant && (
-                    <SeatSlot key={participant.id} id={participant.id} className="px-3">
+                    <SeatSlot
+                      key={participant.id}
+                      id={participant.id}
+                      // Only compact seats leave room for a gap beside them on the narrowest phones.
+                      className={`${compact ? 'px-1' : 'px-0'} min-[380px]:px-3`}
+                    >
                       {renderSeat(participant, index, 'bottom')}
                     </SeatSlot>
                   ),
@@ -387,9 +394,9 @@ export function RoomTable({
   // The phone's top row may be wider than the table, so it spans the side columns too.
   const topRowColumns = narrow ? 'col-span-3 col-start-1' : 'col-start-2'
 
-  // Same height as one seat; the phone's seat is 1px shorter.
+  // Same height as one seat with a two-line name on the phone, so a long name up top does not move the table.
   const reservedRowHeights = narrow
-    ? { plain: 'h-[5.0625rem]', grouped: 'h-[6.1875rem]' }
+    ? { plain: 'h-[6rem]', grouped: 'h-[7.125rem]' }
     : { plain: 'h-[5.875rem]', grouped: 'h-[7rem]' }
   const reservedRowHeight = reservedRowHeights[view.groups.length > 0 ? 'grouped' : 'plain']
 
