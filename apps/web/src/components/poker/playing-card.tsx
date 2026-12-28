@@ -19,7 +19,7 @@ const VALUE_CLASSES: Record<CardSize, string> = {
 }
 
 // A custom card holds up to 8 characters: they wrap instead of being cut by the narrow card.
-const LONG_DECK_VALUE_CLASSES = 'px-0.5 text-center font-mono text-xs font-medium break-all'
+const LONG_VALUE_CLASSES = 'px-0.5 text-center font-mono text-xs font-medium break-all'
 
 const ICON_CLASSES: Record<CardSize, string> = {
   large: 'size-16',
@@ -75,8 +75,8 @@ export function PlayingCard({
       )}
       <span
         className={
-          size === 'deck' && value !== COFFEE_CARD && value.length > 3
-            ? LONG_DECK_VALUE_CLASSES
+          size !== 'large' && value !== COFFEE_CARD && value.length > 3
+            ? LONG_VALUE_CLASSES
             : VALUE_CLASSES[size]
         }
       >

@@ -133,7 +133,8 @@ const BOTTOM_GAP = 12
 const UNPINNED_DECK_MAX_HEIGHT = 500
 // The phone's deck is taller while it is open, and its seats are shorter than the desktop's.
 const PHONE_DECK_HEIGHT = 200
-const PHONE_SEAT_ROWS_HEIGHT = 204
+// The rows above and below the table, with two-line names; a group name adds a line to each.
+const PHONE_SEAT_ROWS_HEIGHT = { plain: 216, grouped: 252 }
 const PHONE_TABLE_MIN_HEIGHT = 208
 const PHONE_TABLE_MAX_HEIGHT = 360
 
@@ -233,12 +234,16 @@ export function fitTableToScreen({
  * The upright table of a phone grows with the screen, and what is still left is split above and below.
  * @param availableHeight height between the top of the table area and the bottom of the window
  */
-export function fitPhoneTable(availableHeight: number): { tableHeight: number; topSpace: number } {
+export function fitPhoneTable(
+  availableHeight: number,
+  withGroups = false,
+): { tableHeight: number; topSpace: number } {
+  const seatRows = PHONE_SEAT_ROWS_HEIGHT[withGroups ? 'grouped' : 'plain']
   const area = availableHeight - PHONE_DECK_HEIGHT - BOTTOM_GAP
   const tableHeight = Math.max(
     PHONE_TABLE_MIN_HEIGHT,
-    Math.min(PHONE_TABLE_MAX_HEIGHT, area - PHONE_SEAT_ROWS_HEIGHT),
+    Math.min(PHONE_TABLE_MAX_HEIGHT, area - seatRows),
   )
-  const spare = area - tableHeight - PHONE_SEAT_ROWS_HEIGHT
+  const spare = area - tableHeight - seatRows
   return { tableHeight: Math.round(tableHeight), topSpace: Math.round(Math.max(0, spare / 2)) }
 }

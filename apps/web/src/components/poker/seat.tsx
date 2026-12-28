@@ -318,10 +318,11 @@ export function Seat({
           )}
         </div>
         <span
-          className={`mt-1 max-w-full font-medium leading-tight ${
-            dense ? 'truncate text-xs' : 'line-clamp-2 break-words text-[0.8125rem]'
+          className={`mt-1 line-clamp-2 max-w-full break-words font-medium leading-tight ${
+            dense ? 'text-xs' : 'text-[0.8125rem]'
           }`}
           title={participant.name}
+          dir="auto"
         >
           {participant.name}
           {isViewer && (

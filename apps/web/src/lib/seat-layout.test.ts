@@ -200,4 +200,8 @@ describe('fitPhoneTable', () => {
   it('keeps a minimum table and no extra space on a short phone', () => {
     expect(fitPhoneTable(500)).toEqual({ tableHeight: 208, topSpace: 0 })
   })
+
+  it('gives the seat rows more room once seats carry a group name', () => {
+    expect(fitPhoneTable(700, true).tableHeight).toBe(fitPhoneTable(700).tableHeight - 36)
+  })
 })
