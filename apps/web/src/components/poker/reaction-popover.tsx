@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom'
 import { useCopy } from '../../hooks/use-copy.ts'
 import { useDismissOnOutside } from '../../hooks/use-dismiss-on-outside.ts'
 import { useThrowPlayback } from '../../hooks/use-throw-playback.ts'
+import { sideMargins } from '../../lib/side-margins.ts'
 import { isPickedKind } from '../../lib/throws/aiming.ts'
 import { useAimingStore } from '../../stores/aiming-store.ts'
 import { StickerIcon } from '../retro/sticker-icons.tsx'
@@ -97,8 +98,9 @@ export function ReactionPopover({
     if (!rect) return
     const bottom = window.innerHeight - rect.top + 8
     // A trigger near the left edge must not push the panel off screen.
-    const room = window.innerWidth - (panelRef.current?.offsetWidth ?? 0) - 8
-    const right = Math.max(8, Math.min(window.innerWidth - rect.right, room))
+    const margins = sideMargins(8)
+    const room = window.innerWidth - (panelRef.current?.offsetWidth ?? 0) - margins.left
+    const right = Math.max(margins.right, Math.min(window.innerWidth - rect.right, room))
     const maxHeight = rect.top - 16
     setAnchor((current) =>
       current.bottom === bottom && current.right === right && current.maxHeight === maxHeight

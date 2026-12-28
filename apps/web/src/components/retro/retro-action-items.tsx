@@ -32,7 +32,7 @@ const TABLE_COLUMNS =
 const ROW_CLASSES = `grid gap-3 p-3 min-[800px]:items-start ${TABLE_COLUMNS}`
 
 const FIELD_CLASSES =
-  'field-sizing-content min-h-11 w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-[0.8125rem] placeholder:text-muted-foreground'
+  'field-sizing-content min-h-11 w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-[0.8125rem] pointer-coarse:text-base placeholder:text-muted-foreground'
 
 // The label shows only on a phone, where there is no header row above the fields; the field keeps its own accessible name.
 function Cell({ label, children }: { label: string; children: ReactNode }) {

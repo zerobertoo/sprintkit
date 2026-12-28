@@ -119,7 +119,7 @@ function EditorForm({ view, onSave, onDone, onDirtyChange }: EditorFormProps) {
                   aria-invalid={problem !== null}
                   aria-describedby={problem ? errorId : undefined}
                   onChange={(event) => rename(draft.key, event.target.value)}
-                  className="min-h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-background px-3 text-[0.8125rem]"
+                  className="min-h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-background px-3 text-[0.8125rem] pointer-coarse:text-base"
                 />
                 <Button
                   variant="ghost"
