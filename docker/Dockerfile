@@ -8,8 +8,10 @@ FROM node:${NODE_VERSION}-alpine AS base
 ARG PNPM_VERSION
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
+# Both versions are pinned, so update notices in the build log are noise.
+ENV pnpm_config_update_notifier=false
 # Node images stopped bundling corepack, so pnpm is installed at the pinned version.
-RUN npm install --global pnpm@${PNPM_VERSION}
+RUN npm install --global --no-update-notifier --allow-scripts=pnpm pnpm@${PNPM_VERSION}
 WORKDIR /app
 
 # Resolves and caches every workspace dependency once, keyed only by the manifests.
