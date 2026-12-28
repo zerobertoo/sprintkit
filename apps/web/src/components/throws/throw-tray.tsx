@@ -148,7 +148,7 @@ export function ThrowTray({ throwsEnabled, muted, onToggleMuted, onThrow }: Thro
     <>
       <div
         ref={rootRef}
-        className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-2"
+        className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-2"
       >
         {open && !armed && (
           <section
@@ -268,7 +268,7 @@ export function ThrowTray({ throwsEnabled, muted, onToggleMuted, onThrow }: Thro
           />
           <p
             role="status"
-            className="pointer-events-none fixed bottom-6 left-1/2 z-[60] w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md border border-border-strong bg-surface px-4 py-2 text-center text-[0.8125rem] shadow-small-card"
+            className="pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-[60] w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md border border-border-strong bg-surface px-4 py-2 text-center text-[0.8125rem] shadow-small-card"
           >
             {copy.retro.throwAim}. {copy.retro.throwAimKeyboard}
           </p>

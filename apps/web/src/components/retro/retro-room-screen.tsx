@@ -129,7 +129,7 @@ export function RetroRoomScreen({ view }: { view: RetroRoomView }) {
         {!online && (
           <p
             role="status"
-            className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 max-w-[calc(100vw-6.5rem)] rounded-md border border-border-strong bg-surface px-4 py-2 text-[0.8125rem] shadow-small-card"
+            className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-40 max-w-[calc(100vw-6.5rem)] rounded-md border border-border-strong bg-surface px-4 py-2 text-[0.8125rem] shadow-small-card"
           >
             {copy.room.offline}
           </p>

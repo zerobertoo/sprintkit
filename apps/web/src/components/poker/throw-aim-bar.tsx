@@ -28,7 +28,7 @@ export function ThrowAimBar() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[var(--deck-height,0px)] z-40 flex justify-center px-4 pb-2"
+      className="pointer-events-none fixed inset-x-0 bottom-[max(var(--deck-height,0px),env(safe-area-inset-bottom))] z-40 flex justify-center px-4 pb-2"
     >
       {isAiming(aiming) && (
         <div

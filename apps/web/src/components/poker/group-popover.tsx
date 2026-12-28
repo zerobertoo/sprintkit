@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { sideMargins } from '../../lib/side-margins.ts'
 
 const VIEWPORT_MARGIN = 8
 const TRIGGER_GAP = 6
@@ -90,8 +91,9 @@ export function GroupPopover({
     if (!triggerRef.current || !panelRef.current) return
     const trigger = triggerRef.current.getBoundingClientRect()
     const panel = panelRef.current.getBoundingClientRect()
-    const maxLeft = window.innerWidth - panel.width - VIEWPORT_MARGIN
-    const left = Math.max(VIEWPORT_MARGIN, Math.min(trigger.left, maxLeft))
+    const margins = sideMargins(VIEWPORT_MARGIN)
+    const maxLeft = window.innerWidth - panel.width - margins.right
+    const left = Math.max(margins.left, Math.min(trigger.left, maxLeft))
     const below = trigger.bottom + TRIGGER_GAP
     const fitsBelow = below + panel.height <= window.innerHeight - VIEWPORT_MARGIN
     const wanted = fitsBelow ? below : trigger.top - TRIGGER_GAP - panel.height

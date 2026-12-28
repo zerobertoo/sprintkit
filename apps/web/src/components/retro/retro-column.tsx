@@ -195,7 +195,7 @@ export function RetroColumnView({
               placeholder={copy.retro.addPlaceholder}
               aria-label={copy.retro.addLabel(title)}
               autoComplete="off"
-              className="min-h-22 w-full resize-y rounded-[5px] border border-primary bg-surface px-3 py-2.5 text-[0.875rem] leading-relaxed text-foreground placeholder:text-muted-foreground"
+              className="min-h-22 w-full resize-y rounded-[5px] border border-primary bg-surface px-3 py-2.5 text-[0.875rem] pointer-coarse:text-base leading-relaxed text-foreground placeholder:text-muted-foreground"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button

@@ -3,6 +3,7 @@ import { Crown, MoreHorizontal, Users, UserX } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useCopy } from '../../hooks/use-copy.ts'
+import { sideMargins } from '../../lib/side-margins.ts'
 import { Button } from '../ui/button.tsx'
 import { GroupChoiceList } from './group-choice-list.tsx'
 
@@ -54,9 +55,10 @@ export function SeatMenu({
       if (!triggerRef.current || !panelRef.current) return
       const trigger = triggerRef.current.getBoundingClientRect()
       const panel = panelRef.current.getBoundingClientRect()
-      const maxLeft = window.innerWidth - panel.width - VIEWPORT_MARGIN
+      const margins = sideMargins(VIEWPORT_MARGIN)
+      const maxLeft = window.innerWidth - panel.width - margins.right
       const left = Math.max(
-        VIEWPORT_MARGIN,
+        margins.left,
         Math.min(trigger.left + trigger.width / 2 - panel.width / 2, maxLeft),
       )
       const below = trigger.bottom + TRIGGER_GAP

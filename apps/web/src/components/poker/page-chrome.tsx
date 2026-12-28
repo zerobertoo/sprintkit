@@ -141,7 +141,7 @@ export function PageFooter({
   const copy = useCopy()
   return (
     <footer
-      className={`mt-auto border-t border-border ${hideWhenShort ? '[@media(min-width:800px)_and_(max-height:899px)]:hidden' : ''}`}
+      className={`mt-auto border-t border-border pb-[env(safe-area-inset-bottom)] ${hideWhenShort ? '[@media(min-width:800px)_and_(max-height:899px)]:hidden' : ''}`}
     >
       <div
         className={`page-width flex items-center justify-between gap-4 text-muted-foreground ${
