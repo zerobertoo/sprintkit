@@ -143,20 +143,25 @@ describe('round timer', () => {
     await vi.waitFor(() => expect(latest(ana).timer).toBeNull())
   })
 
-  it('announces the end on time, without waiting for the maintenance run', async () => {
-    // The shortest allowed timer is 10 s, so a stub clock and a manual maintenance run force the end.
+  it('announces the end of each room on time, without waiting for the maintenance run', async () => {
     let time = 1_000_000
     const url = await startServer(() => time)
     const ana = await enter(url)
+    const caio = await enter(url)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     await ana.socket.emitWithAck('timer:start', { seconds: 10 })
+    await caio.socket.emitWithAck('timer:start', { seconds: 20 })
     await vi.waitFor(() => expect(latest(ana).timer).not.toBeNull())
+    await vi.waitFor(() => expect(latest(caio).timer).not.toBeNull())
 
     time = 1_010_000
-    const server = openApps[0]
-    if (!server) throw new Error('Server not started')
-    await server.runMaintenance()
-
+    await vi.advanceTimersByTimeAsync(10_000)
     await vi.waitFor(() => expect(latest(ana).timer).toBeNull())
     expect(latest(ana).phase).toBe('voting')
+    expect(latest(caio).timer).not.toBeNull()
+
+    time = 1_020_000
+    await vi.advanceTimersByTimeAsync(10_000)
+    await vi.waitFor(() => expect(latest(caio).timer).toBeNull())
   })
 })
