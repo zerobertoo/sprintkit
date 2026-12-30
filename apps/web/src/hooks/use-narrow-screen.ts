@@ -27,6 +27,11 @@ export function useWideSheet(): boolean {
   return useMediaQuery('(min-width: 640px)')
 }
 
+// A phone on its side: a bottom sheet would cover the table's step button.
+export function useSideSheet(): boolean {
+  return useMediaQuery('(orientation: landscape) and (max-height: 500px)')
+}
+
 export function useViewportHeight(): number {
   const [height, setHeight] = useState(() => window.innerHeight)
 

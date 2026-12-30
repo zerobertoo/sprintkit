@@ -241,6 +241,14 @@
   .note-in {
     animation: note-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
+
+  /* Fades the bottom edge while there is more to scroll to. Driven by the scroll, so nothing moves by itself. */
+  @supports (animation-timeline: scroll()) {
+    .scroll-cue {
+      animation: scroll-cue linear both;
+      animation-timeline: scroll(self);
+    }
+  }
 }
 
 @keyframes felt-drift {
@@ -295,6 +303,16 @@
   }
 }
 
+@keyframes scroll-cue {
+  0%,
+  96% {
+    mask-image: linear-gradient(#000 calc(100% - 2.5rem), transparent);
+  }
+  100% {
+    mask-image: none;
+  }
+}
+
 @keyframes note-in {
   from {
     opacity: 0;
@@ -304,7 +322,7 @@
 
 /* The ambient pieces are already gated by the motion level, so a person who chose full motion keeps them. */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.ambient-breathe):not(.card-dealing),
+  *:not(.ambient-breathe):not(.card-dealing):not(.scroll-cue),
   *:not(.table-surface[data-ambient='true'])::before,
   *:not(.table-surface[data-ambient='true']):not(.seat-waiting)::after {
     animation-duration: 0.01ms !important;

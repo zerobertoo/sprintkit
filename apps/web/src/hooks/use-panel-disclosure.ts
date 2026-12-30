@@ -28,5 +28,7 @@ export function usePanelDisclosure(needsValue: boolean) {
     if (open && event.key === 'Escape' && !event.defaultPrevented) close()
   }
 
-  return { id, trigger, expanded, toggle: () => setOpen(!expanded), close, closeOnEscape }
+  const dismiss = () => setOpen(false)
+
+  return { id, trigger, expanded, toggle: () => setOpen(!expanded), close, dismiss, closeOnEscape }
 }

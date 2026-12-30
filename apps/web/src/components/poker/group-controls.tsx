@@ -47,6 +47,8 @@ interface GroupControlsProps extends GroupControlActions {
   resetShortcutActive: boolean
   showStepButton: boolean
   split?: boolean
+  // The sheet has its own title bar.
+  inSheet?: boolean
 }
 
 function GroupPicker({
@@ -200,6 +202,7 @@ export function GroupControls(props: GroupControlsProps) {
     resetShortcutActive,
     showStepButton,
     split = false,
+    inSheet = false,
     onSetGroups,
     onPickOwnGroup,
     onAssignParticipant,
@@ -275,10 +278,12 @@ export function GroupControls(props: GroupControlsProps) {
       aria-label={copy.groups.currentCard}
       className={`${split ? 'grid grid-cols-[18rem_minmax(0,1fr)] items-start [&_ul]:max-h-36' : 'flex flex-col'} gap-2 [&>*]:min-w-0`}
     >
-      <div className="col-span-full flex items-center justify-between gap-2">
-        <h2 className="m-0 truncate font-serif text-lg">{copy.groups.currentCard}</h2>
-        <HistoryPanel history={view.history} />
-      </div>
+      {!inSheet && (
+        <div className="col-span-full flex items-center justify-between gap-2">
+          <h2 className="m-0 truncate font-serif text-lg">{copy.groups.currentCard}</h2>
+          <HistoryPanel history={view.history} />
+        </div>
+      )}
       <div className={column}>
         {hasGroups && (
           <>
@@ -337,6 +342,11 @@ export function GroupControls(props: GroupControlsProps) {
         </div>
       )}
       {!split && ownGroup}
+      {inSheet && (
+        <div className="col-span-full">
+          <HistoryPanel history={view.history} />
+        </div>
+      )}
     </section>
   )
 }
