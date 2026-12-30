@@ -1,4 +1,4 @@
-// The top row of seats is reserved while the viewer is alone, so a second person must not move the table.
+// The top row of seats is reserved while it is empty, so the first people to join must not move the table.
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -44,7 +44,7 @@ async function runOne(browser, { viewport, withGroups, reducedMotion }) {
     await host.getByRole('button', { name: 'Add a group', exact: true }).click()
     await host.getByRole('textbox', { name: 'Group name' }).last().fill('QA')
     await host.getByRole('button', { name: 'Done' }).click()
-    await host.getByRole('button', { name: /^Your group/ }).waitFor()
+    await host.locator('.seat').getByText('No group').waitFor()
   }
   await host.waitForTimeout(500)
   const alone = await tableBox(host)
@@ -63,6 +63,32 @@ async function runOne(browser, { viewport, withGroups, reducedMotion }) {
     `${label} the table keeps its box when the second person joins (${alone} -> ${together})`,
     JSON.stringify(alone) === JSON.stringify(together),
   )
+
+  // Only 1280x768 is capped by height: elsewhere the end seats of the third person still shrink the table.
+  if (viewport.width === 1280 && !withGroups) {
+    const extras = []
+    let previous = together
+    for (const [seats, name] of [
+      [3, 'Bia'],
+      [4, 'Maximiliano Albuquerque Montenegro'],
+    ]) {
+      const extra = await (await browser.newContext({ reducedMotion })).newPage()
+      extras.push(extra)
+      await extra.goto(host.url())
+      await extra.getByLabel('Your name').fill(name)
+      await extra.getByRole('button', { name: 'Join room' }).click()
+      await host.waitForFunction((n) => document.querySelectorAll('.seat').length === n, seats)
+      await host.waitForTimeout(900)
+      const crowded = await tableBox(host)
+      await host.screenshot({ path: `${outputDir}/${label}-${seats}.png`, fullPage: true })
+      check(
+        `${label} the table keeps its box with ${seats} people (${previous} -> ${crowded})`,
+        JSON.stringify(previous) === JSON.stringify(crowded),
+      )
+      previous = crowded
+    }
+    for (const extra of extras) await extra.context().close()
+  }
   await host.context().close()
   await guest.context().close()
 }

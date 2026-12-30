@@ -127,7 +127,8 @@ export function requiredTableLayoutHeight(sides: SeatsBySide, withGroups = false
   const tallestSide = Math.max(sides.left.length, sides.right.length)
   const sideColumn =
     tallestSide > 0 ? tallestSide * seatHeight + (tallestSide - 1) * SEAT_COLUMN_GAP : 0
-  const topRow = sides.top.length > 0 ? seatHeight + TABLE_ROW_GAP : 0
+  // Counted even when empty: the table reserves the row, so filling it must not change the scale.
+  const topRow = seatHeight + TABLE_ROW_GAP
   const bottomRow = sides.bottom.length > 0 ? seatHeight + TABLE_ROW_GAP : 0
   return topRow + Math.max(TABLE_MIN_HEIGHT, sideColumn) + bottomRow
 }
