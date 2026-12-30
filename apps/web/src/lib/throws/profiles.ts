@@ -19,12 +19,18 @@ interface ThrowProfile {
 
 export const THROW_PROFILES: Record<RetroThrowKind, ThrowProfile> = {
   'paper-plane': {
-    travelSeconds: 2.2,
+    travelSeconds: 1.3,
     flight: 'glide',
     spinDegrees: 0,
     splatsOnArrival: false,
     entersFromSide: true,
-    burst: null,
+    burst: {
+      particleCount: 14,
+      spread: 360,
+      startVelocity: 12,
+      scalar: 0.6,
+      colorTokens: ['--primary', '--ochre'],
+    },
   },
   'paper-ball': {
     travelSeconds: 0.9,
