@@ -1,5 +1,5 @@
 import type { RetroThrowKind } from '@sprintkit/shared'
-import { type BoardRect, planeExitPoint } from './geometry.ts'
+import type { BoardRect } from './geometry.ts'
 import { THROW_PROFILES } from './profiles.ts'
 
 export interface PixelPoint {
@@ -27,12 +27,16 @@ export const FLIGHT_FRAME_COUNT = 32
 // A throw never starts this close to where it lands, as a share of the screen diagonal.
 export const MIN_THROW_DISTANCE_RATIO = 0.1
 
-// How far a plane has dropped by the end, as a share of the screen height.
-const GLIDE_DROP = 0.18
+// How far a plane swerves off the straight line, as a share of the screen height.
+const GLIDE_SWOOP = 0.07
+// A short flight swerves less, or the nose would whip round.
+const GLIDE_SWOOP_PER_LENGTH = 0.1
 // How high a lob rises above the straight line, as a share of the screen height.
 const LOB_RISE = 0.22
 // The paper plane icon points up and to the right, so its nose is 45 degrees off the heading.
 const PAPER_PLANE_ICON_OFFSET_DEGREES = 45
+// Mirrored, the same nose points up and to the left.
+const MIRRORED_PLANE_ICON_OFFSET_DEGREES = 135
 const TABLE_LANDING_INSET = 0.12
 // Keeps a seat throw from starting in a corner, where it would cut across the whole screen.
 const ORIGIN_EDGE_MARGIN = 0.15
@@ -69,31 +73,44 @@ function unwrapNear(angle: number, reference: number): number {
   return result
 }
 
-function glideFrames(from: PixelPoint, to: PixelPoint, viewport: Viewport): FlightFrame[] {
-  const exit = planeExitPoint(
-    { x: from.x / viewport.width, y: from.y / viewport.height },
-    { x: to.x / viewport.width, y: to.y / viewport.height },
-  )
-  const end = { x: exit.x * viewport.width, y: exit.y * viewport.height }
-  const drop = GLIDE_DROP * viewport.height
-  const spanX = end.x - from.x
-  const spanY = end.y - from.y
+// A plane flying left is drawn mirrored; turning it around would put it on its back.
+export function isFlightMirrored(kind: RetroThrowKind, from: PixelPoint, to: PixelPoint): boolean {
+  return THROW_PROFILES[kind].flight === 'glide' && to.x < from.x
+}
 
-  let previousHeading = headingInDegrees(spanX, spanY)
+function glideFrames(
+  kind: RetroThrowKind,
+  from: PixelPoint,
+  to: PixelPoint,
+  viewport: Viewport,
+): FlightFrame[] {
+  const spanX = to.x - from.x
+  const spanY = to.y - from.y
+  const length = Math.hypot(spanX, spanY) || 1
+  // The swerve goes across the path, up first, so the plane never doubles back.
+  const side = spanX < 0 ? -1 : 1
+  const acrossX = (side * spanY) / length
+  const acrossY = (-side * spanX) / length
+  const swoop = Math.min(GLIDE_SWOOP * viewport.height, GLIDE_SWOOP_PER_LENGTH * length)
+  const iconOffset = isFlightMirrored(kind, from, to)
+    ? MIRRORED_PLANE_ICON_OFFSET_DEGREES
+    : PAPER_PLANE_ICON_OFFSET_DEGREES
+
+  let previousRotate = 0
   return flightProgress.map((progress) => {
-    const heading = unwrapNear(
-      headingInDegrees(spanX, spanY + 2 * drop * progress),
-      previousHeading,
-    )
-    previousHeading = heading
+    const angle = 2 * Math.PI * progress
+    const lift = swoop * Math.sin(angle) * (1 - progress)
+    const liftSlope = swoop * (2 * Math.PI * Math.cos(angle) * (1 - progress) - Math.sin(angle))
+    const heading = headingInDegrees(spanX + acrossX * liftSlope, spanY + acrossY * liftSlope)
+    previousRotate = unwrapNear(heading + iconOffset, previousRotate)
     return {
       offset: progress,
-      x: from.x + spanX * progress,
-      y: from.y + spanY * progress + drop * progress ** 2,
-      rotate: heading + PAPER_PLANE_ICON_OFFSET_DEGREES,
-      scale: between(progress, [0, 0.2, 0.6, 1], [0.8, 1.1, 1, 0.9]),
+      x: from.x + spanX * progress + acrossX * lift,
+      y: from.y + spanY * progress + acrossY * lift,
+      rotate: previousRotate,
+      scale: between(progress, [0, 0.2, 0.6, 1], [0.8, 1.15, 1, 0.85]),
       scaleY: 1,
-      opacity: 1,
+      opacity: between(progress, [0, 0.92, 1], [1, 1, 0]),
     }
   })
 }
@@ -123,8 +140,8 @@ function lobFrames(
 }
 
 /**
- * A flight is a function of progress, so the plane has no corners: its nose follows the real path
- * as the fall steepens, and the lob keeps one arc. The sprite plays the sampled frames once.
+ * A flight is a function of progress, so the plane has no corners: its nose follows the real path,
+ * and the lob keeps one arc. The sprite plays the sampled frames once.
  */
 export function buildFlightFrames(
   kind: RetroThrowKind,
@@ -133,7 +150,7 @@ export function buildFlightFrames(
   viewport: Viewport,
 ): FlightFrame[] {
   return THROW_PROFILES[kind].flight === 'glide'
-    ? glideFrames(from, to, viewport)
+    ? glideFrames(kind, from, to, viewport)
     : lobFrames(kind, from, to, viewport)
 }
 

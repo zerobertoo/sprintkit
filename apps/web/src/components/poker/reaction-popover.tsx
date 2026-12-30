@@ -32,6 +32,8 @@ interface ReactionPopoverProps {
   onSignal: (signal: SignalKind | null) => void
   onToggleReactions: (enabled: boolean) => void
   onToggleThrows: (enabled: boolean) => void
+  /** For a trigger whose own reaction bubble the panel would cover. */
+  closeOnReact?: boolean
 }
 
 function SwitchRow({
@@ -79,6 +81,7 @@ export function ReactionPopover({
   onSignal,
   onToggleReactions,
   onToggleThrows,
+  closeOnReact = false,
 }: ReactionPopoverProps) {
   const copy = useCopy()
   const aiming = useAimingStore((state) => state.aiming)
@@ -89,6 +92,7 @@ export function ReactionPopover({
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const openingRef = useRef(0)
 
   // The deck strip scrolls and sits in its own stacking context, so the panel lives in the body, fixed above the trigger.
   const [anchor, setAnchor] = useState({ bottom: 0, right: 0, maxHeight: 0 })
@@ -110,6 +114,7 @@ export function ReactionPopover({
   }, [])
 
   function toggle() {
+    openingRef.current += 1
     measureAnchor()
     setOpen((current) => !current)
   }
@@ -157,9 +162,12 @@ export function ReactionPopover({
   }, [notice])
 
   async function react(kind: ReactionKind) {
+    const opening = openingRef.current
     const error = await onReact(kind)
     if (error === ERROR_CODE.rateLimited) setNotice(copy.reactions.tooFast)
     else if (error) setNotice(copy.reactions.failed)
+    // A late reply must not close a panel the user has reopened.
+    else if (closeOnReact && opening === openingRef.current) close()
   }
 
   function pickThrow(kind: ThrowKind) {

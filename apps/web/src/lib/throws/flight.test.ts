@@ -4,6 +4,7 @@ import {
   buildFlightFrames,
   FLIGHT_FRAME_COUNT,
   type FlightFrame,
+  isFlightMirrored,
   MIN_THROW_DISTANCE_RATIO,
   pickSeatOrigin,
   pickTableLanding,
@@ -43,27 +44,34 @@ describe('buildFlightFrames for the paper plane', () => {
     }
   })
 
-  it('starts at the origin and keeps flying to the screen border on the same ray', () => {
+  it('starts at the origin and lands exactly on the target', () => {
     expect(frames[0]?.x).toBeCloseTo(0)
     expect(frames[0]?.y).toBeCloseTo(240)
     expect(frames.at(-1)?.x).toBeCloseTo(1280)
+    expect(frames.at(-1)?.y).toBeCloseTo(240)
   })
 
-  it('keeps falling even when thrown flat, and falls faster toward the end', () => {
-    const last = frames.at(-1)
-    const middle = frames[Math.floor(frames.length / 2)]
-    const first = frames[0]
-    if (!first || !middle || !last) throw new Error('missing frames')
-    expect(last.y).toBeGreaterThan(240)
-    expect(last.y - middle.y).toBeGreaterThan(middle.y - first.y)
+  it('swerves above the straight line on the way in', () => {
+    expect(Math.min(...frames.map(({ y }) => y))).toBeLessThan(240 - 20)
   })
 
-  it('tips its nose down as it falls, in small steps with no corners', () => {
-    expect(frames.at(-1)?.rotate ?? 0).toBeGreaterThan(frames[0]?.rotate ?? 0)
+  it('turns its nose in small steps with no corners', () => {
     for (let index = 1; index < frames.length; index += 1) {
       const step = Math.abs((frames[index]?.rotate ?? 0) - (frames[index - 1]?.rotate ?? 0))
       expect(step).toBeLessThan(20)
     }
+  })
+
+  it('keeps its nose steady on a short flight', () => {
+    const short = buildFlightFrames('paper-plane', { x: 0, y: 240 }, { x: 100, y: 240 }, VIEWPORT)
+    for (let index = 1; index < short.length; index += 1) {
+      const step = Math.abs((short[index]?.rotate ?? 0) - (short[index - 1]?.rotate ?? 0))
+      expect(step).toBeLessThan(20)
+    }
+  })
+
+  it('disappears on arrival', () => {
+    expect(frames.at(-1)?.opacity).toBe(0)
   })
 
   it('never stalls: no step moves slower than half of the median speed', () => {
@@ -72,17 +80,18 @@ describe('buildFlightFrames for the paper plane', () => {
     expect(Math.min(...all)).toBeGreaterThan(median * 0.5)
   })
 
-  it('never turns the long way round when it flies to the left', () => {
-    const leftward = buildFlightFrames(
-      'paper-plane',
-      { x: 1280, y: 480 },
-      { x: 0, y: 80 },
-      VIEWPORT,
-    )
-    for (let index = 1; index < leftward.length; index += 1) {
-      const step = Math.abs((leftward[index]?.rotate ?? 0) - (leftward[index - 1]?.rotate ?? 0))
-      expect(step).toBeLessThan(20)
+  it('stays upright when it flies to the left, mirrored instead of turned over', () => {
+    const from = { x: 1280, y: 400 }
+    const to = { x: 0, y: 400 }
+    expect(isFlightMirrored('paper-plane', from, to)).toBe(true)
+    for (const { rotate } of buildFlightFrames('paper-plane', from, to, VIEWPORT)) {
+      expect(Math.abs(rotate)).toBeLessThan(90)
     }
+  })
+
+  it('is not mirrored flying to the right, and lobs never are', () => {
+    expect(isFlightMirrored('paper-plane', { x: 0, y: 0 }, { x: 10, y: 0 })).toBe(false)
+    expect(isFlightMirrored('tomato', { x: 10, y: 0 }, { x: 0, y: 0 })).toBe(false)
   })
 })
 

@@ -53,6 +53,7 @@ export function ViewerChip({
           <ReactionBubbles
             bubbles={reactions.live.filter(({ participantId }) => participantId === viewer.id)}
             onDone={reactions.release}
+            large
           />
           <button
             type="button"
@@ -108,6 +109,7 @@ export function ViewerChip({
           onSignal={actions.onSignal}
           onToggleReactions={actions.onToggleReactions}
           onToggleThrows={actions.onToggleThrows}
+          closeOnReact
         />
       </div>
     </div>

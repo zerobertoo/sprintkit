@@ -4,6 +4,7 @@ import { fireThrowBurst } from '../../lib/effects/throw-confetti.ts'
 import {
   buildFadeFrames,
   buildFlightFrames,
+  isFlightMirrored,
   type PixelPoint,
   type Viewport,
 } from '../../lib/throws/flight.ts'
@@ -56,9 +57,11 @@ export function ThrowSprite({ event, playback, onFinished }: ThrowSpriteProps) {
     return stop
   }, [kind, from, to, playback])
 
+  const mirrored = playback !== THROW_PLAYBACK.fade && isFlightMirrored(kind, from, to)
+
   return (
     <div ref={spriteRef} className="absolute top-0 left-0 -mt-6 -ml-6 size-12 opacity-0">
-      <ThrowIcon kind={kind} className="size-12" />
+      <ThrowIcon kind={kind} className={mirrored ? 'size-12 -scale-x-100' : 'size-12'} />
       {authorName && (
         <span className="absolute top-full left-1/2 -translate-x-1/2 whitespace-nowrap rounded-sm bg-surface px-1.5 py-0.5 font-mono text-xs text-foreground shadow-small-card">
           {authorName}
