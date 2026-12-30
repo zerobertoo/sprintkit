@@ -9,17 +9,6 @@ import {
 export const THROW_KINDS = RETRO_THROW_KINDS
 export type ThrowKind = RetroThrowKind
 
-// A tomato on a person weighs more than one on the table, so seats only get the friendly items.
-export const SEAT_THROW_KINDS = [
-  'confetti',
-  'paper-plane',
-  'paper-ball',
-] as const satisfies readonly ThrowKind[]
-
-export function isSeatThrowKind(kind: ThrowKind): boolean {
-  return (SEAT_THROW_KINDS as readonly ThrowKind[]).includes(kind)
-}
-
 export const THROW_AIM = { table: 'table', seat: 'seat' } as const
 
 export type ThrowAim =

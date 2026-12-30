@@ -49,14 +49,20 @@ const away = new MeshStandardMaterial({
   side: DoubleSide,
 })
 
+// What is thrown gets a copy of this one each, to fade on its own.
+const fading = present.clone()
+fading.transparent = true
+
 const geometries = createGpuCache<BufferGeometry>()
 geometries.get('face', () => faceGeometry)
 geometries.get('held-cards', () => heldCardsGeometry)
 const materials = createGpuCache<MeshStandardMaterial>()
 materials.get('present', () => present)
 materials.get('away', () => away)
+materials.get('fading', () => fading)
 
 export const characterMaterial = present
+export const fadingMaterial = fading
 
 export const characterName = (participantId: string) => `character:${participantId}`
 

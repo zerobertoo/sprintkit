@@ -1,24 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { sendThrowPayloadSchema, setThrowsEnabledPayloadSchema } from './schemas.ts'
-import {
-  isSeatThrowKind,
-  MAX_SEAT_THROWS_PER_TARGET_PER_MINUTE,
-  SEAT_THROW_KINDS,
-  THROW_AIM,
-  THROW_KINDS,
-} from './throws.ts'
+import { MAX_SEAT_THROWS_PER_TARGET_PER_MINUTE, THROW_AIM, THROW_KINDS } from './throws.ts'
 
 describe('throw kinds', () => {
   it('offers the same four items as the retro', () => {
     expect(THROW_KINDS).toEqual(['paper-plane', 'paper-ball', 'tomato', 'confetti'])
-  })
-
-  it('keeps the tomato away from seats', () => {
-    expect(SEAT_THROW_KINDS).toEqual(['confetti', 'paper-plane', 'paper-ball'])
-    expect(isSeatThrowKind('tomato')).toBe(false)
-    for (const kind of ['confetti', 'paper-plane', 'paper-ball'] as const) {
-      expect(isSeatThrowKind(kind)).toBe(true)
-    }
   })
 
   it('limits how often one person can be the target', () => {

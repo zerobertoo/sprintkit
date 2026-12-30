@@ -8,15 +8,16 @@ import { useCopy } from './use-copy.ts'
 export function useIncomingThrowAnnouncement({
   viewerId,
   participants,
-}: Pick<PokerRoomView, 'viewerId' | 'participants'>): string {
+}: Pick<PokerRoomView, 'viewerId' | 'participants'>): { eventId: string; text: string } {
   const copy = useCopy()
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState({ eventId: '', text: '' })
 
   useEffect(() => {
     function onThrown(event: ThrowThrownEvent) {
       const thrower = participants.find((participant) => participant.id === event.throwerId)
       if (thrower && landsOnViewer(event, viewerId)) {
-        setMessage(copy.throws.toYou(thrower.name, copy.throws.names[event.kind]))
+        const text = copy.throws.toYou(thrower.name, copy.throws.names[event.kind])
+        setMessage({ eventId: event.id, text })
       }
     }
     socket.on('throw:thrown', onThrown)

@@ -103,17 +103,24 @@ export function PovHud({ view, revealed, countdown, consensus, actions }: PovHud
         <div
           data-hud-summary
           data-hud-block
-          className="pointer-events-none! flex h-11 w-[20rem] items-center justify-end gap-3"
+          className="pointer-events-none! flex h-11 w-[20rem] items-center justify-end gap-1"
         >
           {revealed && revealedView && deckIsNumeric(view.cards) && (
-            <div className="flex h-11 items-center gap-4 rounded-md border border-border bg-surface px-3 [&_.w-16]:w-auto [&_.text-3xl]:text-xl">
+            <div className="flex h-11 flex-1 items-center justify-center gap-5 rounded-2xl border border-border bg-surface px-3 [&_.w-16]:w-auto [&_.text-3xl]:text-xl">
               <Stat label={copy.results.average} value={revealedView.results.average} />
               <Stat label={copy.results.median} value={revealedView.results.median} />
             </div>
           )}
-          <div className="pointer-events-auto relative">
+          <div
+            className={`pointer-events-auto relative ${deckIsNumeric(view.cards) ? '' : 'w-full'}`}
+          >
             {/* A new round starts with the drawer closed. */}
-            <ResultsDrawer key={view.round} view={view} revealed={revealed} />
+            <ResultsDrawer
+              key={view.round}
+              view={view}
+              revealed={revealed}
+              compact={deckIsNumeric(view.cards)}
+            />
           </div>
         </div>
       </div>

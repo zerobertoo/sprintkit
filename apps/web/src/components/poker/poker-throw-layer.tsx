@@ -76,10 +76,16 @@ function toFlight(thrown: ThrowThrownEvent): Flight {
   }
 }
 
-export function PokerThrowLayer({ view }: { view: PokerRoomView }) {
+export function PokerThrowLayer({
+  view,
+  accepting = true,
+}: {
+  view: PokerRoomView
+  accepting?: boolean
+}) {
   const { calm } = useMotionLevel()
   const { playback } = useThrowPlayback({ calm })
-  const { live, release } = usePokerThrows()
+  const { live, release } = usePokerThrows(accepting)
   const flights = useRef(new Map<string, Flight>())
   const toYou = useIncomingThrowAnnouncement(view)
 
@@ -119,7 +125,8 @@ export function PokerThrowLayer({ view }: { view: PokerRoomView }) {
     <>
       <ThrowLayer events={events} playback={playback} onDone={handleDone} onLanded={handleLanded} />
       <p className="sr-only" role="status" aria-live="polite">
-        {toYou}
+        {/* A new node per hit, so the same sentence twice is read twice. */}
+        <span key={toYou.eventId}>{toYou.text}</span>
       </p>
     </>
   )

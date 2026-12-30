@@ -194,8 +194,10 @@ async function handEdges() {
     `felt ends ${feltBox.y + feltBox.height}, limit ${limit}`,
   )
   check(
-    'the felt target is an ellipse',
-    (await felt.evaluate((node) => getComputedStyle(node).borderRadius)) === '50%',
+    'the felt target has the shape of the felt',
+    (await felt.locator('button').evaluate((node) => getComputedStyle(node).clipPath)).startsWith(
+      'polygon(',
+    ),
   )
   await page.screenshot({ path: `${outputDir}/felt-target.png` })
   await page.context().close()

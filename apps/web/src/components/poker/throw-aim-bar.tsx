@@ -1,4 +1,3 @@
-import { isSeatThrowKind } from '@sprintkit/shared'
 import { useEffect } from 'react'
 import { returnFocusToThrowTrigger } from '../../hooks/use-aim-throw.ts'
 import { useCopy } from '../../hooks/use-copy.ts'
@@ -36,8 +35,7 @@ export function ThrowAimBar() {
           className="pointer-events-auto flex max-w-[var(--aim-bar-max-width,100%)] items-center gap-2 rounded-3xl border border-border bg-surface py-1 pr-1 pl-4 shadow-card"
         >
           <span className="text-[0.8125rem] leading-snug font-medium text-balance text-foreground">
-            {notice ??
-              (isSeatThrowKind(aiming.kind) ? copy.throws.aimHint : copy.throws.aimHintTomato)}
+            {notice ?? copy.throws.aimHint}
           </span>
           <button
             type="button"

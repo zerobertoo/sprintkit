@@ -6,6 +6,11 @@ export type Vector = [number, number, number]
 export const WINDUP_SECONDS = 0.35
 const ARM_RETURN_SECONDS = 0.35
 const FLINCH_SECONDS = 0.5
+const FADE_SECONDS = 0.7
+// From the hit to lying still on the table.
+export const DROP_SECONDS = 0.55
+// How far out, in table radii, something dropped may come to rest.
+const REST_REACH = 0.7
 
 export const THROW_IMPACT = { bounce: 'bounce', burst: 'burst', splat: 'splat' } as const
 export type ThrowImpact = (typeof THROW_IMPACT)[keyof typeof THROW_IMPACT]
@@ -13,7 +18,7 @@ export type ThrowImpact = (typeof THROW_IMPACT)[keyof typeof THROW_IMPACT]
 interface PovThrowProfile {
   impact: ThrowImpact
   flightSeconds: number
-  // What happens at the target once it gets there.
+  // What happens at the target once it gets there, fade included.
   aftermathSeconds: number
   // Height of the arc above the straight line, in world units.
   lift: number
@@ -23,26 +28,34 @@ interface PovThrowProfile {
   tumbles: boolean
   // Above the head of whoever it is aimed at.
   aimAbove: number
+  // Height of its middle above the table while lying on it.
+  restHeight: number
+  // Size once lying there: what reads well in the air is too big on the felt.
+  restScale: number
 }
 
 export const POV_THROWS: Record<ThrowKind, PovThrowProfile> = {
   'paper-plane': {
     impact: THROW_IMPACT.bounce,
     flightSeconds: 1.1,
-    aftermathSeconds: 0.6,
+    aftermathSeconds: 2.2,
     lift: 0.18,
-    scale: 2,
+    scale: 1.7,
     tumbles: false,
     aimAbove: 0,
+    restHeight: 0.045,
+    restScale: 1.1,
   },
   'paper-ball': {
     impact: THROW_IMPACT.bounce,
     flightSeconds: 0.75,
-    aftermathSeconds: 0.6,
+    aftermathSeconds: 2.2,
     lift: 0.3,
     scale: 1.4,
     tumbles: true,
     aimAbove: 0,
+    restHeight: 0.1,
+    restScale: 1.4,
   },
   tomato: {
     impact: THROW_IMPACT.splat,
@@ -52,15 +65,19 @@ export const POV_THROWS: Record<ThrowKind, PovThrowProfile> = {
     scale: 1.4,
     tumbles: true,
     aimAbove: 0,
+    restHeight: 0,
+    restScale: 1,
   },
   confetti: {
     impact: THROW_IMPACT.burst,
     flightSeconds: 0.75,
-    aftermathSeconds: 0.6,
+    aftermathSeconds: 3,
     lift: 0.25,
-    scale: 0.8,
-    tumbles: false,
+    scale: 1.2,
+    tumbles: true,
     aimAbove: 0.08,
+    restHeight: 0,
+    restScale: 1,
   },
 }
 
@@ -129,4 +146,18 @@ export function impactSecondsOf(kind: ThrowKind): number {
 
 export function throwDurationSeconds(kind: ThrowKind): number {
   return impactSecondsOf(kind) + POV_THROWS[kind].aftermathSeconds
+}
+
+export function opacityAt(kind: ThrowKind, elapsed: number): number {
+  return Math.min(1, Math.max(0, (throwDurationSeconds(kind) - elapsed) / FADE_SECONDS))
+}
+
+export function restSpotNear(
+  x: number,
+  z: number,
+  { rx, rz }: { rx: number; rz: number },
+): [number, number] {
+  const out = Math.hypot(x / rx, z / rz)
+  const pull = out > REST_REACH ? REST_REACH / out : 1
+  return [x * pull, z * pull]
 }

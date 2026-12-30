@@ -16,7 +16,6 @@ import {
 import { useAimThrow } from '../../../hooks/use-aim-throw.ts'
 import { useCopy } from '../../../hooks/use-copy.ts'
 import { useEndAimingWithTable } from '../../../hooks/use-end-aiming-with-table.ts'
-import { useIncomingThrowAnnouncement } from '../../../hooks/use-incoming-throw-announcement.ts'
 import { useMotionLevel } from '../../../hooks/use-motion-level.ts'
 import { type PovThrow, usePovThrows } from '../../../hooks/use-pov-throws.ts'
 import { useTabVisible } from '../../../hooks/use-tab-visible.ts'
@@ -194,7 +193,6 @@ export default function PovStage({
   const { playback } = useThrowPlayback({ calm })
   const throwsIn3d = playback === THROW_PLAYBACK.full
   const { flights, release } = usePovThrows(throwsIn3d && shown && tabVisible)
-  const toYou = useIncomingThrowAnnouncement(view)
   const colleagueSeats = new Map(
     colleagues.map(({ id }, index) => [id, seats[index + 1] as PovSeat]),
   )
@@ -245,13 +243,7 @@ export default function PovStage({
     <>
       {/* Outside the stage: inside a size container, "fixed" would measure from it, not the screen. */}
       {/* The flat layer also plays what arrives while the room is still loading. */}
-      {throwsIn3d && shown ? (
-        <p className="sr-only" role="status" aria-live="polite">
-          {toYou}
-        </p>
-      ) : (
-        <PokerThrowLayer view={view} />
-      )}
+      <PokerThrowLayer view={view} accepting={!(throwsIn3d && shown)} />
       <section
         ref={stage}
         data-pov-stage
@@ -385,14 +377,22 @@ export default function PovStage({
           <div
             ref={feltTarget}
             data-throw-table
-            className="pointer-events-none absolute top-0 left-0 isolate z-0 rounded-[50%]"
+            className="pointer-events-none absolute top-0 left-0 isolate z-0"
           >
             {isAiming(aiming) && (
               <AimTargetOverlay
+                shaped
                 label={copy.throws.atTable}
                 onAim={() => void throwAt({ type: THROW_AIM.table })}
               />
             )}
+            {/* Always there, so the projector can shape it before the aiming starts. */}
+            <svg
+              aria-hidden="true"
+              className={`absolute inset-0 size-full fill-primary/5 stroke-2 stroke-primary/60 [stroke-dasharray:6_5] peer-hover:fill-primary/15 peer-focus-visible:[stroke-dasharray:none] ${isAiming(aiming) ? '' : 'hidden'}`}
+            >
+              <polygon />
+            </svg>
           </div>
           <SeatTags
             aimOf={(participant) => seatAimOf(aimContext, participant)}

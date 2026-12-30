@@ -9,6 +9,8 @@ import {
   isArmSwinging,
   isFlinching,
   latestElapsed,
+  opacityAt,
+  restSpotNear,
   throwDurationSeconds,
   WINDUP_SECONDS,
 } from './throw-motion.ts'
@@ -77,7 +79,35 @@ describe('throwDurationSeconds', () => {
     }
   })
 
-  it('leaves the tomato splat on the table longer', () => {
-    expect(throwDurationSeconds('tomato')).toBeGreaterThan(throwDurationSeconds('paper-ball') + 1)
+  it('lets everything lie where it fell for a moment, without lingering', () => {
+    for (const kind of THROW_KINDS) {
+      const aftermath = throwDurationSeconds(kind) - impactSecondsOf(kind)
+      expect(aftermath).toBeGreaterThan(1.5)
+      expect(aftermath).toBeLessThan(3.5)
+    }
+  })
+})
+
+describe('opacityAt', () => {
+  it('stays solid until the very end and then fades out', () => {
+    for (const kind of THROW_KINDS) {
+      const end = throwDurationSeconds(kind)
+      expect(opacityAt(kind, impactSecondsOf(kind) + 1)).toBe(1)
+      expect(opacityAt(kind, end - 0.35)).toBeCloseTo(0.5)
+      expect(opacityAt(kind, end + 1)).toBe(0)
+    }
+  })
+})
+
+describe('restSpotNear', () => {
+  const table = { rx: 2, rz: 1 }
+
+  it('brings something dropped beside a seat back onto the table', () => {
+    expect(restSpotNear(0, 1.5, table)).toEqual([0, 0.7])
+    expect(restSpotNear(-3, 0, table)).toEqual([-1.4, 0])
+  })
+
+  it('leaves a spot already well inside the table alone', () => {
+    expect(restSpotNear(0.5, 0.2, table)).toEqual([0.5, 0.2])
   })
 })

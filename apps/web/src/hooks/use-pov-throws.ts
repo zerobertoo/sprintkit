@@ -3,6 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { socket } from '../lib/socket.ts'
 import { admitThrow } from '../lib/throws/queue.ts'
 
+// Higher than on the flat layer: here each one stays lying around for a few seconds.
+const MAX_THROWS_IN_THE_ROOM = 12
+
 export interface PovThrow {
   event: ThrowThrownEvent
   // performance.now() when it arrived, which every part of the animation counts from.
@@ -19,7 +22,9 @@ export function usePovThrows(active: boolean) {
       const startedAt = performance.now()
       setFlights((current) => {
         const playing = current.map((flight) => flight.event.id)
-        return admitThrow(playing, event.id).admitted ? [...current, { event, startedAt }] : current
+        return admitThrow(playing, event.id, MAX_THROWS_IN_THE_ROOM).admitted
+          ? [...current, { event, startedAt }]
+          : current
       })
     }
     socket.on('throw:thrown', onThrown)

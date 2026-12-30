@@ -182,14 +182,11 @@ describe('throws at a seat', () => {
     expect(cris.rawThrows[0]).not.toContain(bia.session?.token ?? 'no-token')
   })
 
-  it('refuses a tomato at a seat and tells nobody', async () => {
+  it('lets a tomato hit a person', async () => {
     const { ana, bia, cris } = await threePeople()
-    expect(await bia.throwItem('tomato', seat(ana))).toEqual({
-      ok: false,
-      error: 'INVALID_PAYLOAD',
-    })
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(cris.throws).toHaveLength(0)
+    expect((await bia.throwItem('tomato', seat(ana))).ok).toBe(true)
+    await vi.waitFor(() => expect(cris.throws).toHaveLength(1))
+    expect(cris.throws[0]).toMatchObject({ kind: 'tomato', aim: seat(ana) })
   })
 
   it('refuses a throw at yourself', async () => {

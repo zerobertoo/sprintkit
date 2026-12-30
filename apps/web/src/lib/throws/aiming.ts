@@ -1,4 +1,4 @@
-import { isSeatThrowKind, THROW_AIM, THROW_KINDS, type ThrowKind } from '@sprintkit/shared'
+import { THROW_AIM, type ThrowKind } from '@sprintkit/shared'
 
 export const AIMING_PHASE = { idle: 'idle', aiming: 'aiming' } as const
 
@@ -40,13 +40,4 @@ export function aimTargets(participantIds: string[], viewerId: string): AimTarge
       .filter((participantId) => participantId !== viewerId)
       .map((participantId) => ({ type: THROW_AIM.seat, participantId }) as const),
   ]
-}
-
-export function availableKinds(target: AimTarget): ThrowKind[] {
-  return target.type === THROW_AIM.seat ? THROW_KINDS.filter(isSeatThrowKind) : [...THROW_KINDS]
-}
-
-/** Whether the picked item can land at this target; a tomato only flies at the table. */
-export function canLandAt(state: AimingState, target: AimTarget): boolean {
-  return isAiming(state) && availableKinds(target).includes(state.kind)
 }

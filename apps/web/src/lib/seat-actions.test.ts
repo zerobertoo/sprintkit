@@ -50,7 +50,7 @@ describe('seatActionsOf', () => {
 })
 
 describe('seatAimOf', () => {
-  const holding = (kind: 'confetti' | 'tomato') => ({ phase: AIMING_PHASE.aiming, kind }) as const
+  const holding = (kind: 'confetti') => ({ phase: AIMING_PHASE.aiming, kind }) as const
   const other = { id: 'other', name: 'Bia' } as ParticipantView
   const aimOf = (aiming: Parameters<typeof seatAimOf>[0]['aiming'], target = other) =>
     seatAimOf({ aiming, viewerId: 'me', copy: en.throws, onThrow: () => {} }, target)
@@ -75,14 +75,7 @@ describe('seatAimOf', () => {
       other,
     )
     aim?.onAim()
-    expect(aim).toMatchObject({ label: en.throws.atSeat('Bia'), disabled: false })
+    expect(aim).toMatchObject({ label: en.throws.atSeat('Bia') })
     expect(targets).toEqual([{ type: 'seat', participantId: 'other' }])
-  })
-
-  it('refuses a tomato at a seat and says why', () => {
-    expect(aimOf(holding('tomato'))).toMatchObject({
-      label: en.throws.noTomatoAtSeat('Bia'),
-      disabled: true,
-    })
   })
 })

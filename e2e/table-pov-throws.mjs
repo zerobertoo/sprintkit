@@ -226,8 +226,8 @@ try {
 
     await pick(ana, 'Tomato')
     check(
-      `${theme}: a tomato is refused at the tag`,
-      await biaTag.getByRole('button', { name: /tomatoes only fly at the table/ }).isDisabled(),
+      `${theme}: a tomato can be aimed at the tag`,
+      await biaTag.getByRole('button', { name: 'Throw at Bia' }).isEnabled(),
     )
     await ana.keyboard.press('Escape')
     check(`${theme}: Escape stops aiming`, (await feltTarget.count()) === 0)
