@@ -189,7 +189,6 @@ export default function PovStage({
   const markCompiled = useCallback(() => setCompiled(true), [])
   const markShown = useCallback(() => setShown(true), [])
   const [motion] = useState<MotionFlag>(() => ({ moving: false }))
-  // Calm and muted viewers keep the flat layer, which fades or shows nothing.
   const { playback } = useThrowPlayback({ calm })
   const throwsIn3d = playback === THROW_PLAYBACK.full
   const { flights, release } = usePovThrows(throwsIn3d && shown && tabVisible)
@@ -242,7 +241,7 @@ export default function PovStage({
   return (
     <>
       {/* Outside the stage: inside a size container, "fixed" would measure from it, not the screen. */}
-      {/* The flat layer also plays what arrives while the room is still loading. */}
+      {/* The flat layer plays for calm and muted viewers, and while the room is still loading. */}
       <PokerThrowLayer view={view} accepting={!(throwsIn3d && shown)} />
       <section
         ref={stage}

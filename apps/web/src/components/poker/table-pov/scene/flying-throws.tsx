@@ -41,18 +41,14 @@ const FACE_DEPTH = 0.215
 const HEAD_BACK = -0.06
 // A splat on the viewer is close to the lens, so it is drawn smaller and runs down.
 const VIEWER_SPLAT_SCALE = 0.55
-// How far a splat runs down, on the viewer's lens and on a face.
 const VIEWER_SPLAT_RUN = 0.12
-// How far a plane leans over onto one wing once down.
 const PLANE_LEAN = 0.5
 // What drops off the viewer stops nearer the middle: right under the lens it looks huge.
 const VIEWER_REST_PULL = 0.55
 const FACE_SPLAT_RUN = 0.04
-// Where paper can catch on a seated character.
 const HEAD_RADIUS = 0.21
 const SHOULDERS = { radius: 0.23, height: 1.06 } as const
 
-// From the character's own space to the room's.
 function fromSeat(seat: PovSeat, [x, y, z]: Vector): Vector {
   const cos = Math.cos(seat.facing)
   const sin = Math.sin(seat.facing)

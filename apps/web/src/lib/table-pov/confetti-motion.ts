@@ -2,7 +2,6 @@ import type { Vector } from './throw-motion.ts'
 
 export const CONFETTI_PIECES = 70
 
-// How fast the air takes the burst's speed away, and how fast a piece falls after that.
 const AIR_DRAG = 4.5
 const FALL_SPEED = { min: 0.35, range: 0.35 } as const
 const BURST_SPEED = { min: 0.9, range: 1.4 } as const
@@ -30,7 +29,6 @@ export function dome([atX, atY, atZ]: Vector, radius: number): ConfettiSurface {
   }
 }
 
-/** The highest surface crossed on the way down from `from` to `to`. */
 export function landingHeight(
   from: number,
   to: number,
@@ -57,7 +55,6 @@ function noise(index: number, salt: number): number {
 export interface ConfettiPiece {
   // From where the ball broke, in world units.
   offset: Vector
-  // Rotation around x, y and z.
   turn: Vector
 }
 

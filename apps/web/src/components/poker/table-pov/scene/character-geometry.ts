@@ -171,7 +171,7 @@ export function bodyGeometry(
   ])
 }
 
-/** The throwing arm alone, centred on its shoulder so it can swing. */
+/** Centred on its shoulder, so it can swing. */
 export function throwingArmGeometry(bodyColor: string): BufferGeometry {
   const [x, y, z] = THROW_SHOULDER
   return merged(armParts(bodyColor, [-1])).translate(-x, -y, -z)
