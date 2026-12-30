@@ -388,7 +388,7 @@ export default function PovStage({
             {/* Always there, so the projector can shape it before the aiming starts. */}
             <svg
               aria-hidden="true"
-              className={`absolute inset-0 size-full fill-primary/5 stroke-2 stroke-primary/60 [stroke-dasharray:6_5] peer-hover:fill-primary/15 peer-focus-visible:[stroke-dasharray:none] ${isAiming(aiming) ? '' : 'hidden'}`}
+              className={`absolute inset-0 size-full fill-primary/5 stroke-2 stroke-primary [stroke-dasharray:6_5] peer-hover:fill-primary/15 peer-focus-visible:stroke-foreground peer-focus-visible:stroke-[3px] peer-focus-visible:[stroke-dasharray:none] ${isAiming(aiming) ? '' : 'hidden'}`}
             >
               <polygon />
             </svg>

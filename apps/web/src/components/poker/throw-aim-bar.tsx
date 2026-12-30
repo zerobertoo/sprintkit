@@ -43,7 +43,7 @@ export function ThrowAimBar() {
               dispatch({ type: 'cancel' })
               returnFocusToThrowTrigger()
             }}
-            className="min-h-9 shrink-0 cursor-pointer rounded-full px-3 text-[0.8125rem] font-medium text-primary hover:bg-accent"
+            className="min-h-9 pointer-coarse:min-h-11 shrink-0 cursor-pointer rounded-full px-3 text-[0.8125rem] font-medium text-primary hover:bg-accent"
           >
             {copy.throws.cancel}
           </button>
