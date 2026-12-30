@@ -42,8 +42,9 @@ import { FRAME_RATE, frameRateFor } from '../../../lib/table-pov/frame-policy.ts
 import { disposeGpuCaches } from '../../../lib/table-pov/gpu-cache.ts'
 import { HAND_CARD_ASPECT, handLayout } from '../../../lib/table-pov/hand-layout.ts'
 import { createOffscreenChannel } from '../../../lib/table-pov/offscreen-channel.ts'
-import { type PovSeat, povSeats } from '../../../lib/table-pov/seating.ts'
+import type { PovSeat } from '../../../lib/table-pov/seating.ts'
 import { impactSecondsOf } from '../../../lib/table-pov/throw-motion.ts'
+import { povSeatsOnStage } from '../../../lib/table-pov/viewer-card.ts'
 import { isAiming } from '../../../lib/throws/aiming.ts'
 import { THROW_PLAYBACK } from '../../../lib/throws/motion-preference.ts'
 import { useAimingStore } from '../../../stores/aiming-store.ts'
@@ -142,7 +143,6 @@ export default function PovStage({
   const dark = useThemeStore((state) => state.dark)
   const count = view.participants.length
   const colleagues = view.participants.filter((participant) => participant.id !== view.viewerId)
-  const seats = povSeats(count)
   const [tagElements] = useState(() => new Map<string, HTMLLIElement>())
   const votes = revealed && hasPhase(view, PHASE.revealed) ? view.votes : null
   const viewer = view.participants.find((participant) => participant.id === view.viewerId)
@@ -164,6 +164,7 @@ export default function PovStage({
   const feltTarget = useRef<HTMLDivElement>(null)
   const aimContext = { aiming, viewerId: view.viewerId, copy: copy.throws, onThrow: throwAt }
   const layout = handLayout(view.cards.length, { width: stageWidth, height })
+  const seats = povSeatsOnStage(count, { width: stageWidth, height }, view.cards.length)
   const handClearancePx = layout.cardWidthPx * HAND_CARD_ASPECT * 1.2 + 28
   let notice: ReactNode = null
   if (!open) notice = copy.deck.closed

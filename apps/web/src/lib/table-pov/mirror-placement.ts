@@ -2,6 +2,7 @@ import { povFov, povPose, TABLE_HEIGHT } from './camera.ts'
 import { HAND_CARD_ASPECT, handLayout } from './hand-layout.ts'
 import { povSeats, TABLE_CARD_WIDTH, tableSizeFor } from './seating.ts'
 import { layoutTags, TAG_SIZE } from './tag-layout.ts'
+import { povSeatsOnStage } from './viewer-card.ts'
 import { viewerDrinkSpot } from './viewer-drink-spot.ts'
 
 export const MIRROR_SIZE = { width: 0.36, height: 0.432 } as const
@@ -111,7 +112,7 @@ export function mirrorPlacement(
     TABLE_HEIGHT + DRINK.height,
   )
   const { rx, rz } = tableSizeFor(count)
-  const taken = povSeats(count).flatMap((seat, index) => {
+  const taken = povSeatsOnStage(count, stage, deckSize).flatMap((seat, index) => {
     const card = camera.boxOf(seat.card, TABLE_CARD_WIDTH / 2, TABLE_HEIGHT, TABLE_HEIGHT + 0.02)
     if (index === 0) return [card]
     return [card, camera.boxOf(seat.body, HEAD.halfWidth, HEAD.bottom, HEAD.top)]

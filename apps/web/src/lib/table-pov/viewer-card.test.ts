@@ -3,6 +3,7 @@ import { seatCardDepth } from '../table3d/seat-card-layout.ts'
 import { povFov, povPose, TABLE_HEIGHT } from './camera.ts'
 import { HAND_CARD_ASPECT, handLayout } from './hand-layout.ts'
 import { povSeats, TABLE_CARD_WIDTH } from './seating.ts'
+import { povSeatsOnStage } from './viewer-card.ts'
 
 const SELECTED_LIFT_PX = 28
 
@@ -25,8 +26,12 @@ describe("the viewer's card on the table", () => {
     [5, 1024, 500],
     [6, 1024, 500],
     [7, 1024, 500],
+    [2, 1872, 507],
+    [8, 1872, 547],
+    [18, 1872, 500],
+    [2, 2560, 480],
   ])('shows above the hand with %i people on a %ix%i stage', (count, width, height) => {
-    const [x, , z] = povSeats(count)[0]?.card ?? [0, 0, 0]
+    const [x, , z] = povSeatsOnStage(count, { width, height }, 10)[0]?.card ?? [0, 0, 0]
     const nearEdge = screenY(
       [x, TABLE_HEIGHT, z + seatCardDepth(TABLE_CARD_WIDTH) / 2],
       count,
@@ -39,5 +44,23 @@ describe("the viewer's card on the table", () => {
       (layout.cardWidthPx * HAND_CARD_ASPECT) / 2 -
       SELECTED_LIFT_PX
     expect(nearEdge).toBeLessThan(handTop)
+  })
+
+  it.each([
+    [8, 1872, 947],
+    [8, 1280, 715],
+    [8, 800, 847],
+    [2, 1872, 947],
+  ])('stays put with %i people where it already shows (%ix%i)', (count, width, height) => {
+    expect(povSeatsOnStage(count, { width, height }, 10)).toEqual(povSeats(count))
+  })
+
+  it("never leaves the viewer's side of the table", () => {
+    const [viewer] = povSeatsOnStage(2, { width: 3840, height: 480 }, 20)
+    expect(viewer?.card[2]).toBeGreaterThan(0)
+  })
+
+  it('waits for the stage to be measured', () => {
+    expect(povSeatsOnStage(8, { width: 0, height: 700 }, 10)).toEqual(povSeats(8))
   })
 })
