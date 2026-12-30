@@ -196,7 +196,7 @@ export default function PovStage({
     colleagues.map(({ id }, index) => [id, seats[index + 1] as PovSeat]),
   )
   const idle = !calm && !reduced && count <= MAX_AMBIENT_SEATS
-  const frameRate = frameRateFor({ idle, calm, tabVisible })
+  const frameRate = frameRateFor({ hasIdleMotion: idle, calm, tabVisible })
   const dragFrom = useRef<{ x: number; y: number } | null>(null)
   // The browser test reads the turn of the head from this attribute.
   const [controls] = useState(() =>

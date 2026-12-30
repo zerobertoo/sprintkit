@@ -78,7 +78,7 @@ export function TableTitle({
 
 export function TableStatusLine({ view, revealed }: Pick<TableCenterProps, 'view' | 'revealed'>) {
   const copy = useCopy()
-  const { voted: votedCount, connected: connectedCount } = turnVoteCounts(view)
+  const { voted: votedCount, voters: voterCount } = turnVoteCounts(view)
   return (
     <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-on-table-muted">
       <span className="max-[479px]:sr-only">
@@ -95,7 +95,7 @@ export function TableStatusLine({ view, revealed }: Pick<TableCenterProps, 'view
       </span>
       <span className="inline-flex items-center gap-1">
         <Users className="size-3.5" aria-hidden="true" />
-        {copy.room.votedCount(votedCount, connectedCount)}
+        {copy.room.votedCount(votedCount, voterCount)}
       </span>
     </p>
   )

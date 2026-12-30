@@ -27,8 +27,7 @@ const HIDDEN_OPACITY = 0.001
 export interface SeatCard3dProps {
   position: { x: number; z: number }
   width: number
-  // Voted, and in the turn.
-  present: boolean
+  hasCardOnTable: boolean
   vote: string | undefined
   revealed: boolean
   index: number
@@ -64,7 +63,7 @@ const secondsNow = () => performance.now() / 1000
 export function SeatCard3d({
   position,
   width,
-  present,
+  hasCardOnTable,
   vote,
   revealed,
   index,
@@ -78,8 +77,8 @@ export function SeatCard3d({
   onAnimatingFrame,
 }: SeatCard3dProps) {
   const invalidate = useThree((state) => state.invalidate)
-  const motion = useRef(initialSeatCardMotion({ present, revealed }))
-  const seen = useRef({ present, revealed, extreme, ownVote })
+  const motion = useRef(initialSeatCardMotion({ present: hasCardOnTable, revealed }))
+  const seen = useRef({ hasCardOnTable, revealed, extreme, ownVote })
   const placement = useRef<Group>(null)
   const turn = useRef<Group>(null)
   const materials = useRef<(Material | null)[]>([])
@@ -93,9 +92,14 @@ export function SeatCard3d({
     const before = seen.current
     const nowSeconds = secondsNow()
     let next = motion.current
-    if (present !== before.present) {
-      next = seatCardMotionOnPresence(next, { present, fromViewer: isViewer, nowSeconds, calm })
-    } else if (present && isViewer && voteWasChanged(before.ownVote, ownVote)) {
+    if (hasCardOnTable !== before.hasCardOnTable) {
+      next = seatCardMotionOnPresence(next, {
+        present: hasCardOnTable,
+        fromViewer: isViewer,
+        nowSeconds,
+        calm,
+      })
+    } else if (hasCardOnTable && isViewer && voteWasChanged(before.ownVote, ownVote)) {
       next = seatCardMotionOnSwap(next, { nowSeconds, calm })
     }
     if (revealed !== before.revealed) {
@@ -109,10 +113,10 @@ export function SeatCard3d({
     } else if (revealed && extreme !== before.extreme) {
       next = seatCardMotionOnExtreme(next, { extreme, nowSeconds, calm })
     }
-    seen.current = { present, revealed, extreme, ownVote }
+    seen.current = { hasCardOnTable, revealed, extreme, ownVote }
     motion.current = next
     invalidate()
-  }, [present, revealed, extreme, ownVote, isViewer, index, seatCount, calm, invalidate])
+  }, [hasCardOnTable, revealed, extreme, ownVote, isViewer, index, seatCount, calm, invalidate])
 
   useEffect(() => invalidate(), [position.x, position.z, width, invalidate])
 
@@ -142,7 +146,7 @@ export function SeatCard3d({
   // A leaving card keeps showing the value it had while it turns back and goes.
   const lastVote = useRef(vote)
   if (vote !== undefined) lastVote.current = vote
-  const shownVote = vote ?? (present ? undefined : lastVote.current)
+  const shownVote = vote ?? (hasCardOnTable ? undefined : lastVote.current)
   const faceTexture = shownVote === undefined ? textures.back() : textures.face(shownVote)
   const outline = width * SEAT_CARD_OUTLINE_SHARE
   const outlineShape = useMemo(

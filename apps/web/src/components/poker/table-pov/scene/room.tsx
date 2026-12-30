@@ -74,7 +74,7 @@ export function PovRoom({ count, dark }: { count: number; dark: boolean }) {
       ))}
       <CeilingLamp
         position={[0, LAMP_HEIGHT, -rz * 0.15]}
-        drop={ROOM_HEIGHT - LAMP_HEIGHT}
+        dropFromCeiling={ROOM_HEIGHT - LAMP_HEIGHT}
         dark={dark}
       />
     </group>

@@ -5,7 +5,7 @@ import { useWallPictureStore } from '../../../../stores/wall-picture-store.ts'
 import { airConditionerParts } from './air-conditioner-geometry.ts'
 import { bookcaseParts } from './bookcase-geometry.ts'
 import { doorParts } from './door-geometry.ts'
-import { box, limb, merged, type Point, painted, placed, stood } from './geometry-parts.ts'
+import { box, limb, merged, type Point, painted, placed, placeFacingYaw } from './geometry-parts.ts'
 import { coffeeParts, sideboardParts, waterCoolerParts } from './kitchen-geometry.ts'
 import { sofaParts } from './sofa-geometry.ts'
 import { boardTexture, reloadWallPictures, rugTexture, wallPictureTexture } from './textures.ts'
@@ -88,7 +88,7 @@ function frameParts(props: DecorProps): BufferGeometry[] {
   return [
     ...boardFrameParts(halfWidth, wood),
     ...wallFramesFor(props).flatMap(({ x, z, yaw, width, height }) =>
-      stood(pictureFrameParts(width, height, wood), [x, PICTURE_HEIGHT, z], yaw),
+      placeFacingYaw(pictureFrameParts(width, height, wood), [x, PICTURE_HEIGHT, z], yaw),
     ),
     painted(new CylinderGeometry(0.07, 0.1, 0.09, 24), BRASS, placed([0, 3.06, -rz * 0.15])),
   ]
@@ -105,16 +105,20 @@ function rearParts({ rz, wall, halfWidth, dark }: DecorProps): BufferGeometry[] 
   const sideboard: Point = [-halfWidth + 0.28, 0, rz + 0.35]
 
   return [
-    ...stood(airConditionerParts(), [halfWidth, 3.17, 0.75], -Math.PI / 2),
-    ...stood(doorParts(wood, trim), [halfWidth, 0, doorDepthOf(rz)], -Math.PI / 2),
-    ...stood([...sideboardParts(wood, panel), ...coffeeParts(cloth)], sideboard, Math.PI / 2),
-    ...stood(waterCoolerParts(), [-halfWidth + 0.24, 0, rz + 1.72], Math.PI / 2),
-    ...stood(
+    ...placeFacingYaw(airConditionerParts(), [halfWidth, 3.17, 0.75], -Math.PI / 2),
+    ...placeFacingYaw(doorParts(wood, trim), [halfWidth, 0, doorDepthOf(rz)], -Math.PI / 2),
+    ...placeFacingYaw(
+      [...sideboardParts(wood, panel), ...coffeeParts(cloth)],
+      sideboard,
+      Math.PI / 2,
+    ),
+    ...placeFacingYaw(waterCoolerParts(), [-halfWidth + 0.24, 0, rz + 1.72], Math.PI / 2),
+    ...placeFacingYaw(
       sofaParts({ cloth, seat: cushion, wood }, 'left'),
       [-halfWidth * 0.5, 0, -wall - 0.45],
       Math.PI,
     ),
-    ...stood(
+    ...placeFacingYaw(
       sofaParts({ cloth: teal, seat: sand, wood }, 'right'),
       [halfWidth * 0.5, 0, -wall - 0.45],
       Math.PI,
