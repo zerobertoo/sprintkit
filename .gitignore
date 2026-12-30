@@ -6,7 +6,7 @@ dist/
 .env.*
 !.env.example
 
-# Installed per developer by `npx impeccable install --project`, see CONTRIBUTING.md
+# Installed per developer, see CONTRIBUTING.md
 .impeccable/
 .agents/skills/impeccable/
 .claude/skills/impeccable/

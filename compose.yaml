@@ -4,17 +4,14 @@ services:
       context: .
       dockerfile: docker/Dockerfile
     restart: unless-stopped
-    # No published port on purpose: behind a proxy such as Traefik (Dokploy) the host port 3000
-    # is often taken. compose.override.yaml publishes it for local runs.
+    # No published port: behind a proxy (Traefik on Dokploy) host port 3000 is often taken.
+    # compose.override.yaml publishes it for local runs.
     expose:
       - "3000"
     environment:
       PORT: "3000"
-      # Teams and the song rotation are stored here; rooms stay in memory.
       DATABASE_PATH: /data/sprintkit.db
       WALL_PICTURES_PATH: /data/wall-pictures
-      # PUBLIC_URL: https://sprintkit.example.com
-      # ACCESS_CODE: change-me
     volumes:
       - sprintkit-data:/data
 

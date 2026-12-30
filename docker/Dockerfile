@@ -8,13 +8,12 @@ FROM node:${NODE_VERSION}-alpine AS base
 ARG PNPM_VERSION
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
-# Both versions are pinned, so update notices in the build log are noise.
+# Versions are pinned, so update notices are noise.
 ENV pnpm_config_update_notifier=false
-# Node images stopped bundling corepack, so pnpm is installed at the pinned version.
+# Node images no longer bundle corepack.
 RUN npm install --global --no-update-notifier --allow-scripts=pnpm pnpm@${PNPM_VERSION}
 WORKDIR /app
 
-# Resolves and caches every workspace dependency once, keyed only by the manifests.
 FROM base AS dependencies
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY packages/shared/package.json packages/shared/
@@ -29,7 +28,7 @@ COPY packages/shared packages/shared
 COPY apps/web apps/web
 RUN pnpm --filter @sprintkit/web build
 
-# Production dependencies only: the server runs TypeScript natively, so it needs no build step.
+# The server runs TypeScript natively: no build step, only production dependencies.
 FROM base AS production-dependencies
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY packages/shared/package.json packages/shared/
@@ -56,7 +55,7 @@ COPY --chown=node:node apps/server/src ./apps/server/src
 COPY --chown=node:node tsconfig.base.json package.json ./
 COPY --from=build --chown=node:node /app/apps/web/dist ./apps/web/dist
 WORKDIR /app/apps/server
-# Teams, the song rotation and the weekly wall pictures live here; mount a volume on /data to keep them across deploys.
+# Without a volume mounted on /data, teams, the song rotation and wall pictures are lost on redeploy.
 RUN mkdir /data && chown node:node /data
 ENV DATABASE_PATH=/data/sprintkit.db
 ENV WALL_PICTURES_PATH=/data/wall-pictures
