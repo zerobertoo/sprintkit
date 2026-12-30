@@ -1,5 +1,3 @@
-// Screenshots the retro states that open or toggle things (room menu, column editor, composer, offline).
-// Usage: node e2e/retro-states-capture.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 

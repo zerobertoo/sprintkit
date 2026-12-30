@@ -39,12 +39,10 @@ interface PageHeaderProps {
   copyState?: 'idle' | 'copied' | 'failed'
   onCopyLink?: () => void
   actions?: ReactNode
-  // The room's own controls: inline on wide screens, a second row below that.
   toolbar?: ReactNode
   compact?: boolean
-  // Drops the wordmark on phones so the header's controls fit on one line.
+  // So the header's controls fit on one line.
   markOnlyOnPhones?: boolean
-  // Only poker rooms have a table to switch; the toggle shows when this is given.
   table3dSeatCount?: number
 }
 

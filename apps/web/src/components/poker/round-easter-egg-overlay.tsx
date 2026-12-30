@@ -209,10 +209,7 @@ const EASTER_EGG_SCENES: Record<RoundEasterEgg, (playing: PlayingEasterEgg) => R
   [ROUND_EASTER_EGG.nobodyKnows]: () => <NobodyKnowsScene />,
 }
 
-/**
- * Full-screen moment for the round's easter eggs. It never blocks the page (the facilitator can
- * start the next round right away) and plays once per round on every screen in the room.
- */
+// Never blocks the page: the facilitator can start the next round right away.
 export function RoundEasterEggOverlay({
   easterEgg,
   round,
@@ -253,7 +250,6 @@ export function RoundEasterEggOverlay({
     }
   }, [playing])
 
-  // A new round (or leaving the reveal) ends the moment at once.
   useEffect(() => {
     if (!active) setPlaying(null)
   }, [active])

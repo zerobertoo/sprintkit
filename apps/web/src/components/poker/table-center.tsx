@@ -45,7 +45,6 @@ export interface TableCenterProps {
   onStopTimer: () => void
   onSetLocked: (locked: boolean) => void
   onSetGroups: (groups: { id: string | null; name: string }[]) => void
-  // The card's step button when the room has groups and it belongs here rather than in the panel.
   cardStep?: ReactNode
 }
 
@@ -260,10 +259,7 @@ export function RoomSettingsActions({
   )
 }
 
-/**
- * The middle of the table: title, the round's main action and one line of context. The slots keep their
- * size in every state, and the 3-2-1 countdown sits over them, so nothing around the table moves.
- */
+// Slots keep their size and the countdown sits over them, so nothing around the table moves.
 export function TableCenter(props: TableCenterProps & { dense?: boolean }) {
   const { view, countdown, dense = false } = props
   const isFacilitator = view.viewerId === view.facilitatorId

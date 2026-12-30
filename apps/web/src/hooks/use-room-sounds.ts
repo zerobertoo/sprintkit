@@ -18,10 +18,6 @@ function voterIdsOf(view: PokerRoomView): string {
     .join(',')
 }
 
-/**
- * Plays the poker room's own sounds: a tick when someone votes, a sound of its own for each signal raised, and the reveal with its scene.
- * Joining a room that is already revealed stays silent, like the reveal animation does.
- */
 export function useRoomSounds(
   view: PokerRoomView,
   revealed: boolean,

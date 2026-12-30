@@ -1,6 +1,3 @@
-// The controls over the first-person table: no block on top of another, none moving on reveal, and the
-// facilitator and viewer actions working from there.
-// Usage: node e2e/table-pov-hud.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'

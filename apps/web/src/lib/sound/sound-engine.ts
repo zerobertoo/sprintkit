@@ -11,10 +11,6 @@ interface SoundEngine {
 
 type AudioContextConstructor = new () => AudioContext
 
-/**
- * @param AudioContextClass - injected so tests need no browser; undefined means no audio support
- * @param now - the clock used to throttle repeated cues
- */
 export function createSoundEngine(
   AudioContextClass: AudioContextConstructor | undefined,
   now: () => number = Date.now,

@@ -15,7 +15,7 @@ function browserStorage(): Storage | null {
 }
 
 interface MotionStore {
-  // Null until the person chooses: the level then follows the system.
+  // Null follows the system setting.
   choice: MotionLevel | null
   setChoice: (level: MotionLevel) => void
 }

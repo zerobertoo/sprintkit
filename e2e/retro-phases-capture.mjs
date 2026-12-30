@@ -1,6 +1,4 @@
-// Walks a retro through writing, voting, summary and discussing with two people, and screenshots each stage.
 // One room per language and theme: the server limits how many rooms one address may create.
-// Usage: node e2e/retro-phases-capture.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 

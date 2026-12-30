@@ -10,7 +10,6 @@ export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value)
 }
 
-// A stored choice wins; otherwise the first browser language we support decides.
 export function resolveLanguage(
   stored: string | null,
   browserLanguages: readonly string[],

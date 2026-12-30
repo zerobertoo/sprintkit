@@ -52,7 +52,6 @@ export function HomeRoute() {
   const [customCardsError, setCustomCardsError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Only shown once the server says this instance gates room creation.
   const [needsAccessCode, setNeedsAccessCode] = useState(false)
   const [accessCode, setAccessCode] = useState('')
   const [accessCodeError, setAccessCodeError] = useState<string | null>(null)

@@ -74,7 +74,6 @@ export function feltTexture(
   })
 }
 
-/** Grain that runs along x; with `planks`, floor boards of slightly different tones. */
 export function woodTexture(color: string, repeat: number, planks = 0): CanvasTexture {
   const texture = canvasTexture(`wood:${color}:${repeat}:${planks}`, 512, 512, (context) => {
     const random = sequence(11)
@@ -114,7 +113,6 @@ export function woodTexture(color: string, repeat: number, planks = 0): CanvasTe
   return texture
 }
 
-/** The rug under the table, stretched to its oval by the mesh. */
 export function rugTexture(dark: boolean): CanvasTexture {
   return canvasTexture(`rug:${dark}`, 1024, 1024, (context) => {
     const field = dark ? '#5a3d48' : '#a8605a'
@@ -190,7 +188,7 @@ export function cardBackTexture(dark: boolean): CanvasTexture {
   })
 }
 
-/** The avatar's eyes and mouth; the image arrives later, so the caller says how to redraw. */
+/** The image arrives later, so the caller says how to redraw. */
 export function faceTexture(seed: string, onPainted: () => void): CanvasTexture {
   return canvasTexture(`face:${seed}`, 256, 256, (context) => {
     const image = new Image()
@@ -270,7 +268,6 @@ const WALL_PICTURE_CANVASES = {
 
 const requestedEditions = new Map<WallPictureSlot, number | null>()
 
-/** Draws the artwork over whatever the picture shows, once it arrives. */
 function drawArtwork(
   slot: WallPictureSlot,
   context: CanvasRenderingContext2D,
@@ -342,7 +339,6 @@ const CLOUDS: Record<WindowSide, readonly (readonly [number, number, number])[]>
   ],
 }
 
-/** A row of towers standing on the bottom edge of the view. */
 function paintSkyline(
   context: CanvasRenderingContext2D,
   random: () => number,
@@ -451,7 +447,7 @@ export function cityTexture(dark: boolean, side: WindowSide): CanvasTexture {
   })
 }
 
-/** The sun or the moon on a clear sheet the size of the glass; moving the sheet moves it. */
+/** A clear sheet the size of the glass: sliding the sheet moves the sun or moon. */
 export function orbTexture(night: boolean): CanvasTexture {
   return viewTexture(`orb:${night}`, (context) => {
     const x = 620
@@ -466,7 +462,7 @@ export function orbTexture(night: boolean): CanvasTexture {
     context.arc(x, y, night ? 50 : 56, 0, Math.PI * 2)
     context.fill()
     if (!night) return
-    // the bite that makes it a crescent, cut out rather than painted over the sky
+    // the crescent's bite is cut out, so the sky shows through it
     context.globalCompositeOperation = 'destination-out'
     context.beginPath()
     context.arc(x - 24, y - 16, 44, 0, Math.PI * 2)
@@ -515,7 +511,6 @@ export function clockDialTexture(onRepainted: () => void): CanvasTexture {
   })
 }
 
-// the lit bars of each figure, in the usual a to g naming of a seven segment display
 const LIT_SEGMENTS = [
   'abcdef',
   'bc',
@@ -588,7 +583,6 @@ export function digitalClockTexture(time: string, date: string): CanvasTexture {
   return texture
 }
 
-/** The inside of the lamp shade, brightest up by the bulb. */
 export function lampShadeTexture(): CanvasTexture {
   return canvasTexture('lamp-shade', 4, 128, (context) => {
     const gradient = context.createLinearGradient(0, 0, 0, 128)

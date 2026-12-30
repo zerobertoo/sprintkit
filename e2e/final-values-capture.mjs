@@ -1,7 +1,3 @@
-// Three real browsers (facilitator, Dev member, QA member) run Dev's turn in a room with groups and confirm a final value.
-// Asserts that only the facilitator gets the value chooser, that the value shows as confirmed for everyone, and that
-// the card panel and the table never change size between states. en/pt-BR x light/dark x 390/800/1872 px.
-// Usage: node e2e/final-values-capture.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -91,7 +87,7 @@ async function openPanel(page) {
 
 const layoutOf = (page) =>
   page.evaluate((resultsSelector) => {
-    // document coordinates: the page scroll differs between the two measurements, the layout must not
+    // Document coordinates: the page scroll differs between measurements.
     const box = (element, followsScroll = true) => {
       if (!element) return 'missing'
       const rect = element.getBoundingClientRect()
@@ -135,7 +131,7 @@ const pressStep = (page) => page.locator(`${STEP_BUTTON}[aria-disabled="false"]`
 
 const chooserOf = (page, copy) => page.getByRole('group', { name: copy.valueFor })
 
-/** Picks in the chooser, which is opened from the row when the group is no longer being asked about. */
+// The chooser closes once the group is no longer being asked about; its row reopens it.
 async function setFinal(page, copy, card) {
   if ((await chooserOf(page, copy).count()) === 0) {
     await page.getByRole('button', { name: copy.changeValue }).click()
@@ -282,7 +278,7 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
     })
   }
 
-  // Watches from the first paint: a stamp lasts well under a second, so a late look at the DOM would miss it.
+  // Watches from the first paint: a stamp lasts under a second, so a late look would miss it.
   await dev.addInitScript(() => {
     window.__stampSeen = false
     const watch = () =>
@@ -395,8 +391,6 @@ async function runOne({ locale, scheme, reducedMotion = 'no-preference' }, brows
 const EXTENDED_GROUP_NAMES = ['Dev', 'QA', 'Ops', 'Data', 'UX', 'Sec', 'Doc', 'Mobile']
 const MISSING_VOTERS_TEXT = { 'en-US': /1 vote missing from Dev/, 'pt-BR': /Falta 1 voto de Dev/ }
 
-// Eight groups on the T-shirt deck, with a voter missing from the group in turn: the proposal, the
-// open popover, the final and a changed final must never move the table or the results block.
 async function runExtended({ locale, scheme, reducedMotion = 'no-preference' }, browser) {
   const copy = COPY[locale]
   const prefix = `${locale}-${scheme}${reducedMotion === 'reduce' ? '-calm' : ''}-8groups-tshirt`
@@ -458,7 +452,7 @@ async function runExtended({ locale, scheme, reducedMotion = 'no-preference' }, 
   const beforeRevealLayouts = await measureAt('before-reveal')
   await dev.getByRole('button', { name: copy.vote('M'), exact: true }).click()
   await pressStep(host)
-  // Letter cards have no median, so the group has no proposal: the facilitator picks the value by hand.
+  // Letter cards have no median, so there is no proposal: the facilitator picks by hand.
   await chooserOf(host, copy).waitFor({ timeout: 8000 })
 
   const proposalLayouts = await measureAt('proposal')

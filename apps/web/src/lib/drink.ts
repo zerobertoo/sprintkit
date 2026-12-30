@@ -2,10 +2,9 @@ import { DRINK_KINDS, type DrinkKind, NO_DRINK } from '@sprintkit/shared'
 
 const STORAGE_KEY = 'sprintkit:drink'
 
-// Nobody is given an empty spot: going without is only ever a choice.
+// The draw never gives NO_DRINK: going without is only ever a choice.
 const SERVED = DRINK_KINDS.filter((drink) => drink !== NO_DRINK)
 
-/** The drink on the table for someone: their pick, or one drawn from their id. */
 export function drinkOf(participant: { id: string; drink?: DrinkKind }): DrinkKind {
   if (participant.drink) return participant.drink
   let hash = 7

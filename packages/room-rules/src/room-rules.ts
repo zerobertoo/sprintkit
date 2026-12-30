@@ -91,7 +91,6 @@ export function createRoom(input: CreateRoomInput): PokerRoom {
   }
 }
 
-// A known token restores the existing identity (and its vote); anything else joins as a new participant.
 export function joinRoom<Kind extends Room>(
   room: Kind,
   input: JoinRoomInput,
@@ -122,7 +121,7 @@ export function joinRoom<Kind extends Room>(
   if (room.locked) return { ok: false, error: ERROR_CODE.roomLocked }
 
   const currentParticipants = Object.values(room.participants)
-  // Disconnected people do not hold a seat: someone who lost their token would otherwise fill the room with ghosts.
+  // Disconnected people hold no seat, or lost tokens would fill the room with ghosts.
   const connectedCount = currentParticipants.filter(({ connected }) => connected).length
   if (connectedCount >= MAX_PARTICIPANTS_PER_ROOM) {
     return { ok: false, error: ERROR_CODE.roomFull }
@@ -172,7 +171,7 @@ export function disconnectParticipant<Kind extends Room>(
   const emptySince = nobodyConnected ? now : room.emptySince
   if (isPokerRoom(room)) return { ...room, participants, emptySince }
 
-  // A closed tab never sends the clear, and whoever returns starts with an empty input, so the draft would stay as a ghost.
+  // A closed tab never sends the clear and returns with an empty input, so the draft would linger.
   const { [participantId]: _abandonedDraft, ...drafts } = room.drafts
   return { ...room, participants, emptySince, drafts }
 }
@@ -231,14 +230,14 @@ export function releaseRevealIfDue<Kind extends Room>(room: Kind, now: number): 
   return { ...room, revealsAt: null }
 }
 
-// Allowed in any phase so the facilitator can also discard a round that is still open.
+// No phase check: the facilitator can also discard a round that is still open.
 export function resetRound<Kind extends Room>(room: Kind, participantId: string): RuleResult<Kind> {
   if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
   if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
   return { ok: true, value: startVotingRound(room) }
 }
 
-// Restarting while one is running simply replaces it, so "5 min" can be tapped again to start over.
+// Replaces a running timer, so tapping the same preset again starts over.
 export function startTimer<Kind extends Room>(
   room: Kind,
   participantId: string,
@@ -246,7 +245,7 @@ export function startTimer<Kind extends Room>(
   now: number,
 ): RuleResult<Kind> {
   if (participantId !== room.facilitatorId) return { ok: false, error: ERROR_CODE.forbidden }
-  // A poker round only times the voting; a retrospective timer runs in either stage.
+  // Poker only times the voting; a retrospective timer runs in any stage.
   if (isPokerRoom(room) && room.phase !== PHASE.voting)
     return { ok: false, error: ERROR_CODE.invalidPhase }
   if (!Number.isInteger(seconds) || seconds < MIN_TIMER_SECONDS || seconds > MAX_TIMER_SECONDS) {
@@ -261,7 +260,6 @@ export function stopTimer<Kind extends Room>(room: Kind, participantId: string):
   return { ok: true, value: { ...room, timer: null } }
 }
 
-// Adds time to a timer that is still on the clock; the total stays within the same ceiling as a fresh start.
 export function extendTimer<Kind extends Room>(
   room: Kind,
   participantId: string,
@@ -285,7 +283,7 @@ export function expireTimerIfDue<Kind extends Room>(room: Kind, now: number): Ki
   return { ...room, timer: null }
 }
 
-// The target must be someone present: handing the room to a person who left would leave it without a facilitator.
+// A disconnected target would leave the room without a facilitator.
 export function transferFacilitator<Kind extends Room>(
   room: Kind,
   participantId: string,
@@ -334,7 +332,6 @@ export function setParticipantDrink<Kind extends Room>(
   }
 }
 
-// Locking only stops newcomers: someone already in, or returning with their token, keeps their place.
 export function setRoomLocked<Kind extends Room>(
   room: Kind,
   participantId: string,
@@ -344,7 +341,6 @@ export function setRoomLocked<Kind extends Room>(
   return { ok: true, value: { ...room, locked } }
 }
 
-// The vote goes with the person, so a removed participant can no longer move the round's result.
 export function removeParticipant<Kind extends Room>(
   room: Kind,
   participantId: string,
@@ -362,9 +358,8 @@ export function removeParticipant<Kind extends Room>(
     return { ok: true, value: { ...room, ...common, votes } }
   }
 
-  // Named cards go with the person. An anonymous one stays with its author cut off: deleting it in the same
-  // broadcast that drops the name from the list would tell everyone it was theirs.
-  // Their stickers on other cards get the same cut-off author, so they stay counted but can no longer be linked or removed.
+  // Anonymous cards stay, with the author cut off: deleting them in the same broadcast that drops the
+  // name would reveal they were theirs. Their stickers are cut off too, so they stay counted but unlinkable.
   const orphanStickers = (card: RetroCard): RetroCard => ({
     ...card,
     stickers: card.stickers.map((sticker) =>
@@ -378,7 +373,7 @@ export function removeParticipant<Kind extends Room>(
       : []
   })
   const remainingIds = new Set(remainingCards.map(({ id }) => id))
-  // Their votes stay: dropping them in the same broadcast that drops the name would reveal which cards they voted for.
+  // Their votes stay: dropping them along with the name would reveal which cards they voted for.
   const votes = Object.fromEntries(
     Object.entries(room.votes).map(([id, list]) => [
       id,
@@ -411,7 +406,7 @@ export function promoteFacilitatorIfAbsent<Kind extends Room>(room: Kind, now: n
   return successor ? { ...room, facilitatorId: successor.id } : room
 }
 
-// Keeps the facilitator and anyone who voted or posted: removing them would change the round's result.
+// Contributors are kept: removing them would change the results.
 export function pruneAbsentParticipants<Kind extends Room>(room: Kind, now: number): Kind {
   const kept = Object.entries(room.participants).filter(([id, participant]) => {
     if (participant.connected || participant.disconnectedAt === null) return true
@@ -422,7 +417,7 @@ export function pruneAbsentParticipants<Kind extends Room>(room: Kind, now: numb
 
   const participants = Object.fromEntries(kept)
   if (isPokerRoom(room)) return { ...room, participants }
-  // A draft has no author left to finish or clear it, so it would stay on everyone's screen.
+  // With no author left to clear it, a draft would stay on everyone's screen.
   const drafts = Object.fromEntries(
     Object.entries(room.drafts).filter(([id]) => id in participants),
   )

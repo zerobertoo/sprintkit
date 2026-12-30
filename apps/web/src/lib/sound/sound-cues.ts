@@ -40,21 +40,18 @@ function note(
 
 // Calm spares only the timer end: it is a deadline cue, not decoration.
 export const SOUND_CUE_DEFINITIONS: Record<SoundCue, CueDefinition> = {
-  // Two knocks, like at a door.
   handSignal: {
     notes: [note(330, 0, 0.07, 0.11, 'triangle'), note(330, 0.14, 0.07, 0.11, 'triangle')],
     silencedByCalm: true,
     minGapMs: 600,
     cooldownKey: 'signal',
   },
-  // Rises like a question.
   contextSignal: {
     notes: [note(587.33, 0, 0.14, 0.09), note(880, 0.14, 0.26, 0.09)],
     silencedByCalm: true,
     minGapMs: 600,
     cooldownKey: 'signal',
   },
-  // A clock: tick, tock, tick, tock.
   timeSignal: {
     notes: [
       note(1400, 0, 0.05, 0.06, 'triangle'),

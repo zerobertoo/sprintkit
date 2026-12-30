@@ -1,6 +1,6 @@
 import type { Look } from '../../../lib/table-pov/camera.ts'
 
-/** Where the head points, kept outside React so a drag costs no render. */
+/** Kept outside React so a drag costs no render. */
 export interface PovControls {
   look: Look
   setLook: (look: Look) => void

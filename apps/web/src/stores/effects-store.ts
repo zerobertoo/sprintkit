@@ -10,7 +10,7 @@ export type EffectKind = (typeof EFFECT_KIND)[keyof typeof EFFECT_KIND]
 interface EffectsStore {
   trippedEffects: Record<EffectKind, boolean>
   trip: (kind: EffectKind) => void
-  // Counts the puffs asked for; the felt reacts to each increase.
+  // A counter, so every request registers as a change.
   puffCount: number
   requestPuff: () => void
 }

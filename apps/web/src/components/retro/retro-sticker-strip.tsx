@@ -28,7 +28,7 @@ export function RetroStickerStrip({ stickers, onSet }: RetroStickerStripProps) {
   }, [picking])
 
   return (
-    // "contents" puts the buttons in the card's footer row, which is also what the floating picker is positioned against.
+    // "contents" lays the buttons out in the card's footer row, which also positions the floating picker.
     <div className="contents">
       {stickers.map(({ kind, count, mine }) => (
         <button

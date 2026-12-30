@@ -128,14 +128,12 @@ export interface ClientToServerEvents {
 
 export interface ServerToClientEvents {
   'room:state': (view: RoomView) => void
-  // Ephemeral: never part of the room state, so nobody who joins later receives it.
+  // Throws and reactions are ephemeral: never stored, so late joiners do not get them.
   'retro:thrown': (event: RetroThrownEvent) => void
-  // Ephemeral like a throw: relayed to the room and never stored, so nobody who joins later receives it.
   'reaction:sent': (event: ReactionSentEvent) => void
-  // Ephemeral like a reaction. Its payload never names the sender.
   'throw:thrown': (event: ThrowThrownEvent) => void
-  // Sent to a participant the facilitator removed; the server then closes that connection.
+  // The server closes the connection right after.
   'room:removed': () => void
-  // Sent to everybody on the server: the pictures are not a room's own.
+  // Server-wide: the pictures belong to no room.
   'wall-pictures:changed': (event: { edition: number }) => void
 }

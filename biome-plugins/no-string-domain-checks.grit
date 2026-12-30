@@ -1,6 +1,5 @@
 language js
 
-// Compares a domain field with a string literal. Use the constants from @sprintkit/shared (ROOM_KIND, ERROR_CODE, ROUND_EASTER_EGG, CUSTOM_DECK, PHASE), the type guards (isPokerRoom, isRetroRoom, hasRoomKind, hasPhase) or derived data (calm).
 or {
   `$left === $right`,
   `$left !== $right`,

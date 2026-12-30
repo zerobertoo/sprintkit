@@ -1,7 +1,6 @@
 import type { RetroDraftView } from '@sprintkit/shared'
 import { useCopy } from '../../hooks/use-copy.ts'
 
-// Someone else's card while they are still typing it; your own draft is the input itself.
 export function RetroDraftCard({ draft }: { draft: RetroDraftView }) {
   const copy = useCopy()
   return (

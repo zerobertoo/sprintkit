@@ -7,9 +7,8 @@ export const WINDUP_SECONDS = 0.35
 const ARM_RETURN_SECONDS = 0.35
 const FLINCH_SECONDS = 0.5
 const FADE_SECONDS = 0.7
-// From the hit to lying still on the table.
 export const DROP_SECONDS = 0.55
-// How far out, in table radii, something dropped may come to rest.
+// In table radii.
 const REST_REACH = 0.7
 
 export const THROW_IMPACT = { bounce: 'bounce', burst: 'burst', splat: 'splat' } as const
@@ -18,19 +17,14 @@ export type ThrowImpact = (typeof THROW_IMPACT)[keyof typeof THROW_IMPACT]
 interface PovThrowProfile {
   impact: ThrowImpact
   flightSeconds: number
-  // What happens at the target once it gets there, fade included.
+  // Fade included.
   aftermathSeconds: number
-  // Height of the arc above the straight line, in world units.
   lift: number
-  // Size while still in the hand and on the way.
   scale: number
-  // Turns over in the air, instead of pointing where it goes.
   tumbles: boolean
-  // Above the head of whoever it is aimed at.
   aimAbove: number
-  // Height of its middle above the table while lying on it.
   restHeight: number
-  // Size once lying there: what reads well in the air is too big on the felt.
+  // What reads well in the air can be too big on the felt.
   restScale: number
 }
 
@@ -81,11 +75,11 @@ export const POV_THROWS: Record<ThrowKind, PovThrowProfile> = {
   },
 }
 
-// The throwing arm, in the character's own space: the shoulder it turns on and the hand at rest.
+// In the character's own space.
 export const THROW_SHOULDER: Vector = [-0.15, 1, -0.08]
 const RESTING_HAND: Vector = [-0.157, TABLE_HEIGHT + 0.125, 0.265]
 
-// Radians around the shoulder's x axis, as [seconds, angle]; negative lifts the hand.
+// [seconds, radians around the shoulder's x axis]; negative lifts the hand.
 const ARM_STOPS: readonly (readonly [number, number])[] = [
   [0, 0],
   [0.25, -2.2],
@@ -128,13 +122,11 @@ export function arcPoint(from: Vector, to: Vector, progress: number, lift: numbe
   return [at(0), at(1) + lift * 4 * progress * (1 - progress), at(2)]
 }
 
-/** How hard someone is still shaking, from -1 to 1. */
 export function flinchAt(sinceHit: number): number {
   if (!isFlinching(sinceHit)) return 0
   return Math.sin(sinceHit * Math.PI * 5) * (1 - sinceHit / FLINCH_SECONDS)
 }
 
-/** Seconds since the latest of these moments already reached, or -1 when none has been. */
 export function latestElapsed(moments: readonly number[], nowMs: number): number {
   const past = moments.filter((moment) => moment <= nowMs)
   return past.length === 0 ? -1 : (nowMs - Math.max(...past)) / 1000

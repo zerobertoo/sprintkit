@@ -1,6 +1,3 @@
-// The mirror on the first-person table: it stays away until asked for, shows the viewer's own
-// character, redraws only when that character changes, and leaves the rest of the room where it was.
-// Usage: node e2e/table-pov-mirror.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -84,7 +81,6 @@ async function openRoom({ width, height, language = 'en', theme = 'light', peopl
   return { page, context, sockets }
 }
 
-/** Where the mirror is drawn on the page, projected the way the camera sees it. */
 async function mirrorClip(page, people) {
   const box = await page.locator('[data-pov-stage] canvas').boundingBox()
   const { position, pitch } = povPose(people)
@@ -176,7 +172,7 @@ const drawsOf = async (page) =>
 }
 
 for (const people of [2, 8, 18]) {
-  // Kept to thirteen rooms in all: the server only creates ten a minute.
+  // More rooms here risk the server's limit of ten new rooms a minute.
   for (const [width, height, language, theme] of [
     [1024, 600, 'en', 'light'],
     [1872, 640, 'pt-BR', 'dark'],

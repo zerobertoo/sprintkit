@@ -29,7 +29,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-shell
-      # The cache holds only the browser; the system packages are not cached and are always installed.
+      # Only the browser is cached, so the system packages are installed on every run.
       - name: Install the Playwright browser
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm exec playwright install --with-deps --only-shell chromium

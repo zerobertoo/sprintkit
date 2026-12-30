@@ -10,8 +10,7 @@ interface ArtworkProps {
   className: string
 }
 
-// Phosphor has no crumpled paper, so this one is drawn here. The facets share one color and
-// differ only in opacity, which is what makes the ball read as folded paper instead of a blob.
+// Phosphor has no crumpled paper. Facets differing only in opacity make it read as folded paper.
 function PaperBall({ className }: ArtworkProps) {
   return (
     <svg
@@ -35,8 +34,7 @@ function PaperBall({ className }: ArtworkProps) {
   )
 }
 
-// Phosphor has no tomato either. Body, leaf and stem share one color, so a gap keeps the leaf
-// readable above the body.
+// Phosphor has no tomato. A gap keeps the same-colored leaf readable above the body.
 function Tomato({ className }: ArtworkProps) {
   return (
     <svg

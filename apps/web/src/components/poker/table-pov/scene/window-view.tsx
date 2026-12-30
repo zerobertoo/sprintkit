@@ -33,7 +33,6 @@ interface Sheets {
   moon: Texture
 }
 
-/** Lays out one moment of the day, from 0 (noon) to 1 (night). */
 function paintSky({ night, sun, moon }: Sheets, darkness: number) {
   for (const material of night) material.opacity = MathUtils.smootherstep(darkness, 0, 1)
   // each one has its own half of the way, so one is gone before the other shows up
@@ -46,13 +45,7 @@ interface Dissolve {
   progress: number
 }
 
-/**
- * Takes the room from one theme to the other: a picture of it as it was fades over the room as it
- * is, on the same clock that moves the sky.
- *
- * @param dark - the theme to arrive at
- * @param paint - lays out the sky for a moment between day and night
- */
+/** A picture of the old room fades over the new one, on the same clock that moves the sky. */
 function ThemeTransition({ dark, paint }: { dark: boolean; paint: (darkness: number) => void }) {
   const get = useThree((state) => state.get)
   const invalidate = useThree((state) => state.invalidate)
@@ -153,7 +146,6 @@ function Layer({
   )
 }
 
-/** What shows through the two windows, and the day turning into night when the theme changes. */
 export function WindowViews({
   windowX,
   wall,

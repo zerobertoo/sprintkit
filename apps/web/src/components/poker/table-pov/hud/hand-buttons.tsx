@@ -9,7 +9,6 @@ interface HandButtonsProps {
   cardWidth: number
   selected: string | null
   enabled: boolean
-  // Why the cards cannot be played right now.
   notice: ReactNode
   onVote: (card: string | null) => void
   onRaise: (index: number | null) => void
@@ -17,7 +16,6 @@ interface HandButtonsProps {
   buttons: Map<string, HTMLElement>
 }
 
-/** The clickable and readable side of the hand; the 3D cards only draw it. */
 export function HandButtons({
   cards,
   cardWidth,

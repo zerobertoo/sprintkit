@@ -26,7 +26,6 @@ interface DeckStripProps {
   cards: readonly string[]
   phase: Phase
   turnState: ViewerTurnState
-  // Visible while the viewer cannot vote now (not their turn, no turn open, observer).
   turnNotice: ReactNode
   selected: string | null
   onVote: (card: string | null) => void
@@ -81,7 +80,7 @@ export function DeckStrip({
   const [reopened, setReopened] = useState(false)
   const open = phase === PHASE.voting
   const { cardsVisible, cardsEnabled } = DECK_ACCESS_BY_TURN_STATE[turnState]
-  // On a phone a cast vote folds the deck, so the table gets the screen back; "Change vote" opens it again.
+  // On a phone a cast vote folds the deck, to give the table the screen back.
   const folded = open && narrow && selected !== null && !reopened
   useVoteShortcuts(cards, selected, open && cardsEnabled, onVote)
   useReserveScrollSpace(sectionRef)
@@ -148,7 +147,6 @@ export function DeckStrip({
     </div>
   )
 
-  // After the reveal the cards are no use: they go away and give the room back to the results.
   return (
     <section
       ref={sectionRef}

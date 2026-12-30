@@ -140,7 +140,7 @@ function energy(x: number, y: number, z: number): BufferGeometry[] {
     ),
     disc(0.0352, 0.062, '#b7e238', [x, y + 0.075, z]),
     ...[0.018, 0.132].map((height) => disc(0.0348, 0.006, SILVER, [x, y + height, z])),
-    // a lightning bolt on the side that faces out, whichever way the seat is turned
+    // a bolt on every side, so one faces out whichever way the seat is turned
     ...[0, 1, 2, 3].flatMap((quarter) => {
       const yaw = (quarter * Math.PI) / 2
       const stroke = (dx: number, dy: number) =>
@@ -189,13 +189,6 @@ function mate(x: number, y: number, z: number): BufferGeometry[] {
 
 const SERVINGS = { coffee, tea, water, juice, energy, mate }
 
-/**
- * A drink and what it rests on, standing on a surface.
- *
- * @param drink - what to serve; `none` leaves the spot empty
- * @param position - where on the surface it stands
- * @param mug - the colour of the coffee mug, which follows the theme
- */
 export function drinkParts(drink: DrinkKind, position: Point, mug: string): BufferGeometry[] {
   if (drink === 'none') return []
   const [x, y, z] = position

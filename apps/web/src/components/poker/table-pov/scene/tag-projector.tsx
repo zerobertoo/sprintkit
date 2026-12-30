@@ -14,7 +14,6 @@ import {
 } from '../../../../lib/table-pov/tag-layout.ts'
 import { characterName } from './character.tsx'
 
-// Just above the top of a head.
 const TAG_HEIGHT = 1.6
 
 export interface TaggedSeat {
@@ -22,7 +21,7 @@ export interface TaggedSeat {
   seat: PovSeat
 }
 
-/** Keeps each HTML tag over its character, writing straight to the DOM so no frame costs a render. */
+/** Writes straight to the DOM, so no frame costs a render. */
 export function TagProjector({
   seats,
   elements,

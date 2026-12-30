@@ -61,7 +61,6 @@ export function missingVoterCount(view: CountInput): number {
   return connected - voted
 }
 
-// Ordered: the first rule that matches wins.
 const MOOD_RULES: ReadonlyArray<
   readonly [(view: MoodInput, counts: MoodCounts) => boolean, TableMood]
 > = [

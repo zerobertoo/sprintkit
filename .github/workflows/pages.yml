@@ -35,8 +35,8 @@ jobs:
         with:
           path: _site
 
-  # A separate job on purpose: deploy-pages can fail to see an artifact finalized a moment earlier
-  # in the same job (actions/deploy-pages#451, #458); the new runner gives it time to show up.
+  # A separate job on purpose: deploy-pages can miss an artifact finalized moments earlier in the
+  # same job (actions/deploy-pages#451, #458).
   deploy:
     needs: build
     runs-on: ubuntu-latest

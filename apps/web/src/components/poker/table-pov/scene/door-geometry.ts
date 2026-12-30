@@ -4,7 +4,6 @@ import { box, limb, painted, placed, shade, turned } from './geometry-parts.ts'
 const BRASS = '#c49a3f'
 const AXIS_X = new Vector3(1, 0, 0)
 
-/** A raised panel inside its moulding. */
 function panelParts(x: number, y: number, width: number, height: number, wood: string) {
   const moulding = shade(wood, 1.25)
   const bar = 0.028
@@ -18,7 +17,6 @@ function panelParts(x: number, y: number, width: number, height: number, wood: s
   ]
 }
 
-/** A panelled door facing +z, with its casing, hardware, mat and light switch. */
 export function doorParts(wood: string, trim: string): BufferGeometry[] {
   const leaf = shade(wood, 1.12)
   return [

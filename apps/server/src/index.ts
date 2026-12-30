@@ -14,10 +14,8 @@ function numberFromEnvironment(name: string): number | undefined {
 const port = Number(process.env.PORT ?? 3000)
 const host = process.env.HOST ?? '0.0.0.0'
 
-// In a container WEB_DIST_DIR points at the built frontend; locally it is found next to the monorepo apps.
 const webRoot = resolve(process.env.WEB_DIST_DIR ?? resolve(import.meta.dirname, '../../web/dist'))
 
-// Without DATABASE_PATH teams live in memory and vanish on restart, like rooms.
 const databasePath = process.env.DATABASE_PATH
 if (databasePath) mkdirSync(dirname(resolve(databasePath)), { recursive: true })
 

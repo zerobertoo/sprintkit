@@ -18,7 +18,6 @@ const FLIP_SECONDS = 0.5
 // half of the digital face, the wider of the two
 const HALF_WIDTH = 0.36
 
-/** A tapered hand pointing at twelve, with a short counterweight behind the pin. */
 function handShape(length: number, width: number): Shape {
   const shape = new Shape()
   shape.moveTo(-width * 0.3, 0)
@@ -96,7 +95,6 @@ function DigitalFace({ now, wood }: { now: Date; wood: string }) {
   )
 }
 
-/** The clock above the bookcase, on this computer's time. Clicking it swaps analog and digital. */
 export function WallClock({ position, dark }: { position: Point; dark: boolean }) {
   const invalidate = useThree((state) => state.invalidate)
   const [now, setNow] = useState(() => new Date())

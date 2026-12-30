@@ -263,7 +263,7 @@ describe('addRetroCard', () => {
 
 let draftCounter = 0
 
-// The default id must not be derived from the participant, or the leak assertions would trip on the fixture.
+// An id derived from the participant would trip the leak assertions.
 function withDraft(
   room: RetroRoom,
   participantId: string,
@@ -515,7 +515,7 @@ describe('setRetroCardVisibility', () => {
     let room = withCard(buildRetro(), 'p2', 'c1', 'good', false)
     room = expectOk(setRetroCardVisibility(room, 'p2', 'c1', true)) as RetroRoom
 
-    // The participant list is public by design; what must not leak is the link between card and author.
+    // The participant list is public; only the link between card and author must not leak.
     for (const viewerId of ['p1', 'p2']) {
       const view = toRoomView(room, viewerId, 9000)
       const card = view.kind === 'retro' ? view.cards[0] : undefined

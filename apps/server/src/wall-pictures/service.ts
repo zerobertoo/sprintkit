@@ -262,7 +262,6 @@ export function createWallPictures(options: {
       const cooling =
         current.refreshedAt !== null && at - current.refreshedAt < WALL_PICTURE_REFRESH_COOLDOWN_MS
       if (refreshing || cooling) return { ok: false, error: ERROR_CODE.rateLimited }
-      // A museum that just failed is left alone for a while, as for the weekly download.
       if (refreshFailedAt !== undefined && at - refreshFailedAt < RETRY_DELAY_MS) {
         return { ok: false, error: ERROR_CODE.unavailable }
       }

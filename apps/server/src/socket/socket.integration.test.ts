@@ -315,7 +315,6 @@ describe('validation and errors', () => {
       joinReachedStore = resolve
     })
 
-    // Holds the join inside the store so the socket can drop while the join is still pending.
     class SlowJoinStore extends InMemoryRoomStore {
       armed = false
 

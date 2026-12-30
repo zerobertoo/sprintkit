@@ -409,8 +409,7 @@ describe('retrospective room', () => {
     expect(seenByAna?.authorName).toBeNull()
     expect(seenByAna?.mine).toBe(false)
 
-    // Every frame the other client ever received, not just the latest state. Bia is a public
-    // participant, so her name may appear in the participants list; it must not appear on the card.
+    // Every frame, not just the latest state. Bia's name is public in the participant list, so only cards are checked for it.
     const biaId = bia.session?.participantId ?? 'no-id'
     for (const frame of ana.raw) {
       expect(frame).not.toContain('authorId')

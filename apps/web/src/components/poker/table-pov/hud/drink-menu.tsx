@@ -14,7 +14,6 @@ const DRINK_ICONS = {
   none: Ban,
 } as const
 
-/** What the viewer is drinking, which only the others can see on the table. */
 export function DrinkMenu({
   drink,
   onPick,

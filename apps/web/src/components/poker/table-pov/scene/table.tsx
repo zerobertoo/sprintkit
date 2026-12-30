@@ -23,7 +23,6 @@ function oval(radiusX: number, radiusZ: number): Shape {
   return shape
 }
 
-/** An oval lying in the plane of the table top, to run a padded edge along. */
 class OvalCurve extends Curve<Vector3> {
   readonly radiusX: number
   readonly radiusZ: number
@@ -40,7 +39,7 @@ class OvalCurve extends Curve<Vector3> {
   }
 }
 
-// a turned column on a wide foot, as fractions of the table's depth and height
+// [radius, height] as fractions of the table's depth and height
 const PEDESTAL = [
   [0, 0],
   [0.46, 0],
@@ -123,7 +122,6 @@ export function PovTable({
           <extrudeGeometry args={[rail, RAIL_EXTRUSION]} />
           <meshStandardMaterial map={wood} roughness={0.4} />
         </mesh>
-        {/* brass inlay between the felt and the rail */}
         <mesh position={[0, 0, 0.004]} scale={[rx - 0.015, rz - 0.015, 1]}>
           <ringGeometry args={[0.985, 1, 128]} />
           <meshStandardMaterial color="#c49a3f" metalness={0.35} roughness={0.4} />

@@ -1,5 +1,3 @@
-// Two real browsers against the built app: create, join, vote, reveal, hand over the room.
-// Usage: node e2e/two-browsers.mjs <baseUrl>
 import { chromium } from 'playwright'
 
 const baseUrl = process.argv[2] ?? 'http://127.0.0.1:3000'

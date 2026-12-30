@@ -4,25 +4,22 @@ import { povSeats, TABLE_CARD_WIDTH, tableSizeFor } from './seating.ts'
 import { layoutTags, TAG_SIZE } from './tag-layout.ts'
 import { viewerDrinkSpot } from './viewer-drink-spot.ts'
 
-/** Outer size of the frame at scale 1, in world units. */
 export const MIRROR_SIZE = { width: 0.36, height: 0.432 } as const
 
 const HEIGHT_PX = { min: 70, max: 220, stageShare: 0.2 } as const
-// Tried in this order: full size first, on the left of the hand, standing as low as it can.
+// The three lists are in order of preference.
 const SIZE_SHARES = [1, 0.85, 0.7, 0.6, 0.55]
 const ACROSS_SHARES = [
   0.24, 0.2, 0.28, 0.16, 0.32, 0.12, 0.36, 0.08, 0.4, 0.44, 0.48, 0.52, 0.56, 0.62, 0.68,
 ]
 const RISE_SHARES = [0, 0.06, 0.12, 0.18, 0.24, 0.3, 0.36, 0.42]
 const EDGE_PX = 8
-// The viewer chip rests on the hand's clearance; a lifted card rises above the hand.
 const CHIP = { right: 248, height: 48 } as const
-// The facilitator's panel, on the other side; kept clear even for those who do not see it.
+// The facilitator's panel is kept clear even for those who do not see it.
 const PANEL = { fromRight: 248, height: 180 } as const
 const DRINK = { halfWidth: 0.09, height: 0.25 } as const
 const LIFTED_CARD_PX = 28
 const HEAD = { halfWidth: 0.2, bottom: 1.05, top: 1.5 } as const
-// Where a colleague's name tag is anchored, just above the head.
 const TAG_ANCHOR_HEIGHT = 1.6
 
 type Point = [number, number, number]
@@ -48,7 +45,6 @@ function cameraFor(count: number, { width, height }: Stage) {
   const aspect = width / height
 
   return {
-    /** The screen box of an upright rectangle standing across the view. */
     boxOf([x, , z]: Point, halfWidth: number, bottom: number, top: number): Box {
       const corners = [-halfWidth, halfWidth].flatMap((side) =>
         [bottom, top].map((y) => {
@@ -69,7 +65,6 @@ function cameraFor(count: number, { width, height }: Stage) {
         bottom: Math.max(...corners.map((corner) => corner.y)),
       }
     },
-    /** The mirror drawn with its foot on the felt at a screen point, about `heightPx` tall. */
     standAt(x: number, y: number, heightPx: number): { position: Point; scale: number } {
       const across = ((2 * x) / width - 1) * halfTan * aspect
       const up = (1 - (2 * y) / height) * halfTan
@@ -87,11 +82,9 @@ function cameraFor(count: number, { width, height }: Stage) {
 }
 
 /**
- * Where the mirror stands. The hand and the viewer chip are sized in pixels and painted over the
- * canvas, and the table grows with the room, so spots are tried on screen until one is clear of
- * all of them, of every card on the felt and of every colleague's head.
+ * The HUD is sized in pixels over the canvas while the table grows with the room, so spots are
+ * tried on screen until one is clear.
  *
- * @param deckSize - cards in the hand, which may take a second row
  * @returns the middle of the mirror's foot and the scale to draw it at
  */
 export function mirrorPlacement(
@@ -124,7 +117,7 @@ export function mirrorPlacement(
     return [card, camera.boxOf(seat.body, HEAD.halfWidth, HEAD.bottom, HEAD.top)]
   })
 
-  // The tags lie over the canvas, and they must not move to make room for the mirror.
+  // The tags must not move to make room for the mirror, so it keeps clear of them.
   const anchors = povSeats(count)
     .slice(1)
     .map(({ body }, index) => {

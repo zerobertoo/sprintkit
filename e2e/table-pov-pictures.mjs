@@ -1,8 +1,3 @@
-// The four wall frames of the first-person room, with a fixed picture, with the route failing and with
-// whatever the server has, in captures of the front, left, right and back of the room. A crowded
-// table on a wide window has the widest lens, the one that reaches the back wall. With the server's
-// pictures, the list of credits is also opened by keyboard, at the width under test and narrower ones.
-// Usage: node e2e/table-pov-pictures.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -215,6 +210,7 @@ const scenarios = [
   { name: 'aborted', theme: 'light', handle: aborted, expectedStatus: 'failed' },
   { name: 'server', theme: 'light' },
   { name: 'server', theme: 'dark' },
+  // A crowded table on a wide window has the widest lens, the one that reaches the back wall.
   { name: 'crowd', theme: 'light', guests: 11, width: 1872 },
   { name: 'crowd', theme: 'dark', guests: 11, width: 1872 },
   {

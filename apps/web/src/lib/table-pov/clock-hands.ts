@@ -1,6 +1,5 @@
 const TURN = 2 * Math.PI
 
-/** How far each hand has gone clockwise from twelve, in radians. */
 export function clockHandAngles(date: Date) {
   const minutes = date.getMinutes()
   return {

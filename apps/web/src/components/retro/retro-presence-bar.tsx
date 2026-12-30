@@ -35,7 +35,7 @@ export function RetroPresenceBar({
   const isFacilitator = viewerId === facilitatorId
 
   const connected = participants.filter((person) => person.connected)
-  // The viewer comes first so there is always a face that means "me".
+  // Viewer first, so the visible slice always includes them.
   const ordered = [...connected].sort(
     (first, second) => Number(second.id === viewerId) - Number(first.id === viewerId),
   )

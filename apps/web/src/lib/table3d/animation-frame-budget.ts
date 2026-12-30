@@ -2,20 +2,16 @@ import { createFrameBudget } from '../effects/frame-budget.ts'
 
 // A hidden tab stops the frames mid animation, so the frame that resumes it says nothing about speed.
 const MAX_ANIMATION_GAP_MS = 1000
-// The first frames pay for shader compiles and texture uploads, which every device has to do once.
+// The first frames pay for shader compiles and texture uploads.
 const WARM_UP_FRAMES = 8
 
 export interface AnimationFrameBudget {
-  /** The current frame left something moving, so the gap to the next one is a frame time. */
   markAnimating: () => void
-  /** Called at the start of every frame; returns true once the budget tripped, and stays true. */
+  /** Call at the start of every frame; returns true once the budget tripped, and stays true. */
   record: (gapMs: number) => boolean
 }
 
-/**
- * Feeds the shared frame budget only with frames that belong to an animation. The scene renders on
- * demand, so the gap before any other frame is idle time.
- */
+/** The scene renders on demand, so only the gap after a frame marked as animating is a frame time. */
 export function createAnimationFrameBudget(slowMs?: number): AnimationFrameBudget {
   const budget = createFrameBudget({ slowMs })
   let animating = false

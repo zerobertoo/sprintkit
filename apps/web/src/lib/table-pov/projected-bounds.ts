@@ -11,7 +11,6 @@ export interface ScreenBounds {
   height: number
 }
 
-/** The part of the stage covered by a shape, from its outline projected to the screen; null when none of it shows. */
 export function projectedBounds(
   points: readonly ProjectedPoint[],
   size: { width: number; height: number },

@@ -45,9 +45,7 @@ interface GroupControlsProps extends GroupControlActions {
   view: PokerRoomView
   isFacilitator: boolean
   resetShortcutActive: boolean
-  // False where the step button sits somewhere else: on the felt or in the first-person action box.
   showStepButton: boolean
-  // Queue on the left, what to do about it on the right.
   split?: boolean
 }
 
@@ -195,7 +193,6 @@ function TotalRow({ view }: { view: PokerRoomView }) {
   )
 }
 
-/** The card's script: every group in order, what needs deciding and the next step. */
 export function GroupControls(props: GroupControlsProps) {
   const {
     view,

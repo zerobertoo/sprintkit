@@ -42,13 +42,11 @@ export function isCardOfDeck(cards: readonly string[], card: string): boolean {
   return cards.includes(card)
 }
 
-// Null for cards with no size: the T-shirt sizes, "?" and the coffee break.
 export function cardNumericValue(card: string): number | null {
   if (card === HALF_CARD) return 0.5
   return /^\d+$/.test(card) ? Number(card) : null
 }
 
-// Only decks with numeric cards get an average and a median.
 export function deckIsNumeric(cards: readonly string[]): boolean {
   return cards.some((card) => cardNumericValue(card) !== null)
 }
@@ -58,20 +56,14 @@ export type RoundEasterEgg = (typeof ROUND_EASTER_EGG)[keyof typeof ROUND_EASTER
 
 const MIN_VOTES_FOR_EASTER_EGG = 2
 
-// In a numeric deck any card without a size is a "null" vote; in a text deck (T-shirt sizes,
-// custom words) only "?" is, otherwise every vote would count. The coffee break is a request
-// for a pause, not an admission of not knowing, so it is never a "null" vote.
+// A text deck counts only "?" as null, or every vote would be; coffee asks for a pause, so never is.
 function isNullVote(cards: readonly string[], card: string): boolean {
   if (card === COFFEE_CARD) return false
   if (card === UNSURE_CARD) return true
   return deckIsNumeric(cards) && cardNumericValue(card) === null
 }
 
-/**
- * Detects the round's easter eggs: everybody on the same card, or everybody on a "null" card
- * (nobody knows). Needs at least two votes and a vote from every connected participant, so an
- * early reveal never counts as "everybody"; "nobody knows" wins when the shared card is itself null.
- */
+// Needs a vote from every connected participant, so an early reveal never counts as "everybody".
 export function detectRoundEasterEgg(
   cards: readonly string[],
   votes: Record<string, string>,
@@ -91,11 +83,7 @@ export function easterEggOfRevealedRound(
   return detectRoundEasterEgg(view.cards, view.votes, connectedParticipants)
 }
 
-/**
- * Turns what the facilitator typed into a card list: commas, semicolons, spaces and
- * line breaks separate cards, and repeated cards are dropped. Validation of the limits stays
- * with `customCardsSchema`, so the same rule runs on the client and on the server.
- */
+// Limits are checked by `customCardsSchema`, so client and server share the rule.
 export function parseCustomCards(text: string): string[] {
   const cards = text
     .split(/[\s,;]+/)

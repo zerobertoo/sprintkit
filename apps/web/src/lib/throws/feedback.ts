@@ -12,7 +12,7 @@ interface ThrowFailureTraits {
 
 const UNEXPECTED_FAILURE: ThrowFailureTraits = { notice: 'failed', startsCooldown: false }
 
-// FORBIDDEN has no notice of its own: the tray already shows that throws are switched off, and it goes away when they are back on.
+// FORBIDDEN needs no notice: the tray already shows that throws are switched off.
 const THROW_FAILURE_TRAITS: Partial<Record<ThrowFailure, ThrowFailureTraits>> = {
   [ERROR_CODE.rateLimited]: { notice: 'tooFast', startsCooldown: true },
   [ERROR_CODE.forbidden]: { notice: null, startsCooldown: false },
@@ -28,7 +28,7 @@ export function throwFailureNotice(failure: ThrowFailure): ThrowFailureNotice | 
   return throwFailureTraits(failure).notice
 }
 
-// Silencing drops the animations in flight for good; keeping them would replay old throws when the person unmutes.
+// Released for good, or old throws would replay when the person unmutes.
 export function idsToReleaseWhenSilenced(
   playing: readonly RetroThrownEvent[],
   playback: ThrowPlayback,

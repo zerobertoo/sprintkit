@@ -4,15 +4,13 @@ import { useEffect, useState } from 'react'
 export interface TimerCountdown {
   remainingMs: number
   totalMs: number
-  // True during the last 10 seconds, which is when the room is warned out loud.
   ending: boolean
 }
 
 const TICK_MS = 250
 const ENDING_THRESHOLD_MS = 10_000
 
-// Remaining time as the server sees it: the gap between the server clock and this device's clock is removed once,
-// when the state arrives, so a device with a wrong clock still counts down in step with everyone else.
+// The server/device clock gap is measured once, on arrival, so a wrong device clock still counts down in step.
 export function remainingMsOf(timer: TimerView, localNow: number, localAtArrival: number): number {
   const clockOffset = timer.serverNow - localAtArrival
   return Math.max(0, timer.endsAt - (localNow + clockOffset))

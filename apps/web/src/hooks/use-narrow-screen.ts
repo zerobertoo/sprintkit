@@ -19,12 +19,10 @@ export function useNarrowScreen(): boolean {
   return useMediaQuery(NARROW_QUERY)
 }
 
-// Room for the card panel beside the table.
 export function useSidePanel(): boolean {
   return useMediaQuery('(min-width: 1024px)')
 }
 
-// Width from which the card sheet fits two columns.
 export function useWideSheet(): boolean {
   return useMediaQuery('(min-width: 640px)')
 }

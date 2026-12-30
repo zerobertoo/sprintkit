@@ -4,7 +4,7 @@ import { socket } from '../lib/socket.ts'
 import { landsOnViewer } from '../lib/throws/poker-throws.ts'
 import { useCopy } from './use-copy.ts'
 
-/** The screen-reader line for a throw that lands on the viewer, whether or not it is drawn. */
+// Announced whether or not the throw is drawn.
 export function useIncomingThrowAnnouncement({
   viewerId,
   participants,

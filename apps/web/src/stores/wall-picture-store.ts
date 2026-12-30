@@ -6,7 +6,6 @@ import { socket } from '../lib/socket.ts'
 const REFRESH_TIMEOUT_MS = 60_000
 
 interface WallPictureStore {
-  /** The set the server is showing; null until it says. */
   edition: number | null
   refreshing: boolean
   refresh: () => Promise<Ack>

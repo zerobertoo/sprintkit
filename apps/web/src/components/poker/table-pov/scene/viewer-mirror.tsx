@@ -30,7 +30,6 @@ const BRASS = '#c49a3f'
 const frames = createGpuCache<RoundedBoxGeometry>()
 const trims = createGpuCache<BufferGeometry>()
 
-/** The brass liner around the glass and the knob on top, from the foot of the mirror. */
 const trimShape = () =>
   trims.get('trim', () => {
     const { width, height } = MIRROR_SIZE
@@ -73,10 +72,7 @@ function createPortrait() {
   return { scene, camera, target }
 }
 
-/**
- * A table mirror with the viewer's own bust. It is no reflection: the character is drawn once into a
- * picture, and again only when it changes.
- */
+/** No real reflection: the character is drawn into a picture, again only when it changes. */
 export function ViewerMirror({
   count,
   seed,

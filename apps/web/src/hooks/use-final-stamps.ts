@@ -17,17 +17,13 @@ const STAMP_VISIBLE_MS = 600
 interface FinalStamps {
   groupIds: ReadonlySet<string>
   total: boolean
-  // Changes on every stamp: used as a key, it restarts the animation when a second stamp lands before the first ends.
+  // Used as a key, so a second stamp restarts the animation before the first ends.
   version: number
 }
 
 const NO_STAMPS: FinalStamps = { groupIds: new Set(), total: false, version: 0 }
 
-/**
- * Tells which values were just confirmed so they can drop in, and plays the thud and the dust puff.
- * Calm mode only changes the text: no motion, no puff, and the cue is silenced there. The baseline resets while
- * offline, so catching up after a reconnect never stamps, and neither does joining a room that already has finals.
- */
+// The baseline resets while offline, so catching up after a reconnect never stamps.
 export function useFinalStamps(
   view: Pick<PokerRoomView, 'groups' | 'groupResults' | 'totalEnabled' | 'cards'>,
 ): FinalStamps {

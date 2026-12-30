@@ -13,7 +13,7 @@ import {
   type WebGLRenderer,
 } from 'three'
 
-// the six ways out of the viewer's head, each with the way up that keeps it unambiguous
+// looking straight up or down needs another up vector
 const DIRECTIONS: { toward: [number, number, number]; up: [number, number, number] }[] = [
   { toward: [1, 0, 0], up: [0, 1, 0] },
   { toward: [-1, 0, 0], up: [0, 1, 0] },
@@ -31,8 +31,8 @@ const VERTEX = `
   }
 `
 
-// the pictures were taken from the screen, already tone mapped, so they go back untouched.
-// Whatever the first view saw keeps its sharper picture; the rest comes from the six around.
+// The pictures are already tone mapped, so they go back untouched.
+// The screen picture is drawn last because it is the sharper one.
 const FRAGMENT = `
   uniform sampler2D screen;
   uniform mat4 screenLens;
@@ -56,7 +56,6 @@ const FRAGMENT = `
   }
 `
 
-/** The room as it was: what was on screen, and everything around the viewer's head. */
 export interface RoomPicture {
   screen: FramebufferTexture
   around: FramebufferTexture[]
@@ -103,13 +102,8 @@ function viewThrough(camera: Camera): Matrix4 {
 }
 
 /**
- * Photographs the room through the canvas itself, so that the shaders already compiled are reused.
- * A cover still fading is part of what gets photographed, in every direction.
- *
- * @param gl - its canvas is drawn over, ending with the view on screen
- * @param scene - the room, still in the theme being left
- * @param camera - the viewer's head
- * @returns the textures, to be freed with `disposeRoomPicture`
+ * Renders through the canvas itself, to reuse the compiled shaders, and ends with the view on screen.
+ * A cover still fading gets photographed too.
  */
 export function takeRoomPicture(gl: WebGLRenderer, scene: Scene, camera: Camera): RoomPicture {
   const css = gl.getSize(new Vector2())
@@ -148,7 +142,6 @@ export function showRoomPicture(material: ShaderMaterial, picture: RoomPicture) 
   setUniform(material, 'opacity', 1)
 }
 
-/** Fades the picture away as `progress` goes from 0 to 1. */
 export function fadeRoomPicture(material: ShaderMaterial, progress: number) {
   setUniform(material, 'opacity', 1 - MathUtils.smootherstep(progress, 0, 1))
 }

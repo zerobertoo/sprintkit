@@ -53,8 +53,7 @@ import { TableCenter } from './table-center.tsx'
 const ROOMY_GRID_MIN_WIDTH = 1000
 const ROOMY_GRID_MIN_HEIGHT = 800
 
-// Width in CSS pixels normalized to a 16px root, so it compares with the rem-based seat sizes,
-// and how far down the page the table starts.
+// Width is normalized to a 16px root, to compare with the rem-based seat sizes.
 function useMeasuredBox(): [(element: HTMLElement | null) => void, number | null, number] {
   const [width, setWidth] = useState<number | null>(null)
   const [top, setTop] = useState(0)
@@ -105,7 +104,7 @@ interface RoomTableProps {
   cardStep?: ReactNode
 }
 
-// The direct child of AnimatePresence: a seat that leaves the list fades out instead of vanishing.
+// Must be the direct child of AnimatePresence for the exit to run.
 function SeatSlot({
   id,
   children,
@@ -248,7 +247,7 @@ export function RoomTable({
 
   const splitSeats = narrow ? phoneSeatsBySide : seatsBySide
   const sides = splitSeats(viewerFirst.length)
-  // Alone, the top row is already reserved (holding a ghost seat): the table must not drop when the second person sits there.
+  // Alone, the top row is already reserved, so the table does not drop when a second person sits there.
   const reservesTopRow = viewerFirst.length === 1
   const sidesForFit = reservesTopRow ? splitSeats(2) : sides
   // A short or small desktop shrinks the same table; only a crowd too big for the screen gathers on it.
@@ -319,7 +318,7 @@ export function RoomTable({
       onSetGroups={onSetGroups}
       cardStep={cardStep}
       dense={narrow && fitsAroundTable}
-      // The vote count in the header already says how many are missing.
+      // The header's vote count already says how many are missing.
       moodHint={mood === TABLE_MOOD.waiting ? turnHintOf(view, copy) : moodHint}
     />
   )
@@ -394,7 +393,7 @@ export function RoomTable({
   // The phone's top row may be wider than the table, so it spans the side columns too.
   const topRowColumns = narrow ? 'col-span-3 col-start-1' : 'col-start-2'
 
-  // Same height as one seat with a two-line name on the phone, so a long name up top does not move the table.
+  // Fits a seat with a two-line name, so a long name up top does not move the table.
   const reservedRowHeights = narrow
     ? { plain: 'h-[6rem]', grouped: 'h-[7.125rem]' }
     : { plain: 'h-[5.875rem]', grouped: 'h-[7rem]' }
@@ -416,7 +415,7 @@ export function RoomTable({
           {
             '--table-scale': tableScale,
             zoom: tableScale,
-            // The margin is zoomed too: the desktop space is in page pixels, the phone one already is not.
+            // zoom scales the margin too: only the desktop space, in page pixels, needs dividing.
             marginTop: phoneFit?.topSpace ?? topSpace / tableScale,
           } as CSSProperties
         }

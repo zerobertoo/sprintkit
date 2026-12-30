@@ -112,7 +112,6 @@ afterEach(async () => {
 const TABLE: ThrowAim = { type: 'table' }
 const seat = (client: Client): ThrowAim => ({ type: 'seat', participantId: client.id })
 
-// Ana is the facilitator, Bia throws and Cris only watches.
 async function threePeople(options: Parameters<typeof buildApp>[0] = {}) {
   const server = await startServer(options)
   const ana = await server.connectClient()

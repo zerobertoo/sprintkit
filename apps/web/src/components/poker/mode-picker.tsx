@@ -5,7 +5,7 @@ import { useCopy } from '../../hooks/use-copy.ts'
 interface ModePickerProps {
   value: RoomKind
   onChange: (kind: RoomKind) => void
-  // Unlocks coming-soon modes, e.g. through ?preview=retro for testing.
+  // For testing, through ?preview=retro.
   previewModes?: ReadonlySet<RoomKind>
 }
 
@@ -13,7 +13,7 @@ const MODE_ICONS = { poker: Spade, retro: ClipboardList } as const
 
 export const COMING_SOON_MODES: ReadonlySet<RoomKind> = new Set(['retro'])
 
-// Toggle buttons rather than a native select or radio: same look and behavior on every system.
+// No native select or radio: those look and behave differently on each system.
 export function ModePicker({ value, onChange, previewModes }: ModePickerProps) {
   const copy = useCopy()
   return (

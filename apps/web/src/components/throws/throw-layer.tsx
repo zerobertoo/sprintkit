@@ -14,7 +14,6 @@ interface ThrowLayerProps {
   onLanded?: (event: RetroThrownEvent) => void
 }
 
-// Covers the viewport without catching clicks. Throws only exist here while they play: nothing is kept afterwards.
 export function ThrowLayer({ events, playback, onDone, onLanded }: ThrowLayerProps) {
   const copy = useCopy()
   const [playing, setPlaying] = useState<RetroThrownEvent[]>([])
@@ -41,7 +40,6 @@ export function ThrowLayer({ events, playback, onDone, onLanded }: ThrowLayerPro
         continue
       }
       setPlaying((current) => [...current, event])
-      // Only a named throw says who sent it; an anonymous one is not announced at all.
       if (event.authorName) {
         setAnnouncement(
           copy.retro.throwAnnouncement(event.authorName, copy.retro.throwNames[event.kind]),

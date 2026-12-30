@@ -6,13 +6,13 @@ export interface SpringConfig {
   mass: number
 }
 
-// The 2D seat card's own spring for arriving and leaving.
+// Same spring as the 2D seat card (seat.tsx).
 const PRESENCE_SPRING: SpringConfig = { stiffness: 190, damping: 19, mass: 1 }
 const SETTLE_TOLERANCE = 0.001
 
 export const REVEAL_BOUNCE = { delaySeconds: 0.15, durationSeconds: 0.5, peakScale: 1.08 } as const
 
-// The 2D shake moves the 39px seat card by these pixels; the 3D card shakes by the same share of its width.
+// Pixels of the 2D shake on its 39px card; the 3D card shakes by the same share of its width.
 const SHAKE_KEYFRAME_PIXELS = [0, -3, 3, -3, 3, 0] as const
 const SEAT_CARD_PIXEL_WIDTH = 39
 export const EXTREME_SHAKE = {
@@ -21,7 +21,7 @@ export const EXTREME_SHAKE = {
   amplitude: 3 / SEAT_CARD_PIXEL_WIDTH,
 } as const
 
-// Where a card comes from or goes to, in card depths toward the viewer, and how it looks there.
+// Slides are in card depths.
 const ENTRANCE = { scale: 0.7, slide: 0.15, viewerSlide: 2 } as const
 const EXIT = { scale: 0.5, slide: 1.3, spinRadians: (35 * Math.PI) / 180 } as const
 
@@ -31,11 +31,7 @@ function springShape(spring: SpringConfig) {
   return { naturalFrequency, dampingRatio }
 }
 
-/**
- * Where a spring released at rest from 0 toward 1 is after some time, in closed form, so a frame can
- * ask for any instant without stepping a simulation.
- * @param elapsedSeconds time since release; 0 or less gives 0
- */
+/** A spring from 0 to 1 in closed form, so a frame can ask for any instant without a simulation. */
 export function springProgress(spring: SpringConfig, elapsedSeconds: number): number {
   if (elapsedSeconds <= 0) return 0
   const { naturalFrequency, dampingRatio } = springShape(spring)
@@ -59,7 +55,6 @@ export function springProgress(spring: SpringConfig, elapsedSeconds: number): nu
   return 1 - (fast * Math.exp(slow * time) - slow * Math.exp(fast * time)) / (fast - slow)
 }
 
-/** How long the spring takes to stay within a thousandth of its target. */
 export function springSettleSeconds(spring: SpringConfig): number {
   const { naturalFrequency, dampingRatio } = springShape(spring)
   if (dampingRatio < 1) {
@@ -83,7 +78,7 @@ export function revealBounceScale(elapsedSeconds: number): number {
   )
 }
 
-/** The sideways shake of an extreme card, as a share of the card width. */
+/** As a share of the card width. */
 export function extremeShakeOffset(elapsedSeconds: number): number {
   if (elapsedSeconds <= 0 || elapsedSeconds >= EXTREME_SHAKE.durationSeconds) return 0
   const segments = SHAKE_KEYFRAME_PIXELS.length - 1
@@ -118,7 +113,7 @@ function tweenSettledAt(tween: CardTween, nowSeconds: number): boolean {
   return tween.instant || nowSeconds - tween.startSeconds >= springSettleSeconds(tween.spring)
 }
 
-// Starts from wherever the value is now, so an interrupted turn carries on without a jump.
+// Starts from the current value, so an interrupted turn does not jump.
 function retarget(
   tween: CardTween,
   to: number,
@@ -139,9 +134,7 @@ function retarget(
 }
 
 export interface SeatCardMotion {
-  // 0 face down, 1 face up.
   flip: CardTween
-  // 0 off the table, 1 on it.
   presence: CardTween
   fromViewer: boolean
   bounceAtSeconds: number | null
@@ -150,12 +143,12 @@ export interface SeatCardMotion {
 
 export interface SeatCardPose {
   flipRadians: number
-  // How high the card's centre rises, as a share of the card width (half a width keeps its edge up).
+  // Share of the card width; half a width keeps the turning edge above the felt.
   liftFraction: number
   scale: number
   opacity: number
   shakeFraction: number
-  // Toward the viewer, in card depths.
+  // In card depths.
   slideTowardViewer: number
   spinRadians: number
   settled: boolean
@@ -202,7 +195,7 @@ export function seatCardMotionOnReveal(
   }
 }
 
-/** A card that turns extreme while it already lies face up (a late vote changed the spread). */
+/** For a card already face up, when a late vote changed the spread. */
 export function seatCardMotionOnExtreme(
   motion: SeatCardMotion,
   { extreme, nowSeconds, calm }: { extreme: boolean; nowSeconds: number; calm: boolean },
@@ -223,7 +216,6 @@ export function seatCardMotionOnPresence(
   }
 }
 
-/** The viewer swapped one card for another: the old one is gone and the new one comes in. */
 export function seatCardMotionOnSwap(
   motion: SeatCardMotion,
   { nowSeconds, calm }: { nowSeconds: number; calm: boolean },

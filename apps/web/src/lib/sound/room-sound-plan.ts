@@ -61,11 +61,7 @@ export function signalStep(
   }
 }
 
-/**
- * The signals that anyone, the viewer included, just went to, from nothing or from another one, each kind once.
- * `previous` is null on the first list the screen sees, and a participant missing from it just arrived,
- * so a signal raised before joining stays silent.
- */
+// The viewer's own signals count; ones raised before the screen or their owner arrived stay silent.
 export function raisedSignals(
   previous: ReadonlyMap<string, SignalKind | null> | null,
   participants: readonly SignalHolder[],

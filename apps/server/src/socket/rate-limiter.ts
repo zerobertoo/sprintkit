@@ -1,11 +1,11 @@
-// Fixed-window counter per key. In memory like the rooms: one process, so no shared store is needed.
+// In memory like the rooms: one process, so no shared store is needed.
 export class RateLimiter {
   private readonly windows = new Map<string, { count: number; resetsAt: number }>()
   private readonly limit: number
   private readonly windowMs: number
   private readonly now: () => number
 
-  // Explicit fields: the server runs TypeScript natively, which rejects constructor parameter properties.
+  // The server runs TypeScript natively, which rejects constructor parameter properties.
   constructor(limit: number, windowMs: number, now: () => number) {
     this.limit = limit
     this.windowMs = windowMs
@@ -27,7 +27,6 @@ export class RateLimiter {
     this.windows.delete(key)
   }
 
-  // Called from the maintenance loop so keys from long-gone clients do not pile up.
   sweep(): void {
     const currentTime = this.now()
     for (const [key, window] of this.windows) {

@@ -6,7 +6,6 @@ import { activeGroup } from '../../lib/group-turn.ts'
 import { GroupChoiceList } from './group-choice-list.tsx'
 import { GroupPopover } from './group-popover.tsx'
 
-/** Asks who has no group to pick one, in the line that would say why the cards are off. */
 export function GroupPrompt({
   view,
   onPick,

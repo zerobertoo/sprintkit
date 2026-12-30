@@ -1,5 +1,3 @@
-// Screenshots the remaining retro states: throw tray open, locked room (guest), song form and exhausted votes.
-// Usage: node e2e/retro-extra-states-capture.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 

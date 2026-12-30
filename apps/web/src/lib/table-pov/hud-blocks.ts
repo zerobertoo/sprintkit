@@ -1,10 +1,9 @@
 import { createLazyMeasure } from './lazy-measure.ts'
 import type { BlockedArea } from './tag-layout.ts'
 
-// Controls the tags must not sit on; the second is for what may overlap other controls but not a tag.
+// Tags avoid both; `data-tag-avoid` marks what other controls may still overlap.
 const SELECTOR = '[data-hud-block], [data-tag-avoid]'
 
-/** The areas of the stage taken by controls, measured again only after one of them changed. */
 export function watchHudBlocks(stage: Element, onChange: () => void) {
   const resizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(changed)
   const observed = new WeakSet<Element>()

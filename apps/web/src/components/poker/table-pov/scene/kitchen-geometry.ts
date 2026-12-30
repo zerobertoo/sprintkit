@@ -19,7 +19,6 @@ function cylinder(radius: number, height: number, color: string, position: Point
   return painted(new CylinderGeometry(radius, radius, height, 28), color, placed(position))
 }
 
-/** A hollow mug with coffee in it, its handle toward `side`. */
 function mugParts(x: number, z: number, color: string, side: number): BufferGeometry[] {
   return [
     lathed(
@@ -44,7 +43,6 @@ function mugParts(x: number, z: number, color: string, side: number): BufferGeom
   ]
 }
 
-/** An office bean-to-cup machine: pick a drink on the front, press, take the cup. Faces +z. */
 function coffeeMachineParts(x: number, accent: string): BufferGeometry[] {
   const steel = '#b9bec6'
   const body = '#33353c'
@@ -92,7 +90,6 @@ function coffeeMachineParts(x: number, accent: string): BufferGeometry[] {
   ]
 }
 
-/** What stands on the sideboard: the machine, a tray of mugs, cookies and the sugar jar. */
 export function coffeeParts(accent: string): BufferGeometry[] {
   return [
     ...coffeeMachineParts(0.52, accent),
@@ -145,7 +142,6 @@ export function coffeeParts(accent: string): BufferGeometry[] {
   ]
 }
 
-/** A cupboard on turned legs, facing +z, 1.8 wide. */
 export function sideboardParts(wood: string, panel: string): BufferGeometry[] {
   return [
     box([1.7, 0.6, 0.44], [0, 0.48, 0], wood, 0.02),
@@ -169,7 +165,6 @@ export function sideboardParts(wood: string, panel: string): BufferGeometry[] {
   ]
 }
 
-/** A water cooler with its ribbed bottle, taps and cup tube, facing +z. */
 export function waterCoolerParts(): BufferGeometry[] {
   const shell = '#e4e6e8'
   const water = '#7fb6e0'

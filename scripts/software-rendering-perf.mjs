@@ -1,5 +1,3 @@
-// Measures frame pacing while a unanimous round is revealed (flip stagger, scene overlay, confetti).
-// Usage: node scripts/software-rendering-perf.mjs <baseUrl> [gpu|software] [guestCount]
 import { chromium } from 'playwright'
 
 const baseUrl = process.argv[2] ?? 'http://127.0.0.1:3000'

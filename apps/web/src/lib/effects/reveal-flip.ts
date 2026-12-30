@@ -1,7 +1,7 @@
 const STAGGER_PER_SEAT_SECONDS = 0.08
 const MAX_STAGGER_SECONDS = 0.6
 
-// Underdamped on purpose: the card overshoots a little and settles, which reads as inertia and a small bounce.
+// Underdamped on purpose: the card overshoots and settles, like a small bounce.
 export const REVEAL_FLIP_SPRING = {
   type: 'spring',
   stiffness: 170,

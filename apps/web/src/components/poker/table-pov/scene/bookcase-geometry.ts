@@ -15,7 +15,6 @@ function sequence(seed: number): () => number {
   }
 }
 
-/** Books standing from `left` to `right`, each with bands on its spine. */
 function rowOfBooks(
   random: () => number,
   left: number,
@@ -144,7 +143,7 @@ function trophy(x: number, floor: number, z: number): BufferGeometry[] {
   ]
 }
 
-/** A cupboard with its open shelves on top, as one piece low enough for the clock above. */
+/** Must stay low enough for the clock above. */
 export function bookcaseParts(wall: number, dark: boolean): BufferGeometry[] {
   const wood = dark ? '#6b4a32' : '#80583a'
   const top = dark ? '#8d6442' : '#a5754b'

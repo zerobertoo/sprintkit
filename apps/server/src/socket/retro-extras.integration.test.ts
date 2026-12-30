@@ -133,7 +133,7 @@ describe('stickers over the wire', () => {
     expect(ana.latest.cards[0]?.stickers).toEqual([{ kind: 'agree', count: 1, mine: false }])
     expect(bia.latest.cards[0]?.stickers).toEqual([{ kind: 'agree', count: 1, mine: true }])
 
-    // Every raw state Ana received, not just the stickers: the public participant list holds Bia's name, so only her id, token and an author field are checked.
+    // Bia's name and id are public in the participant list, so only the stickers are checked for them.
     const everythingAnaReceived = ana.rawStates.join('')
     expect(everythingAnaReceived).not.toContain(bia.session?.token ?? 'no-token')
     expect(everythingAnaReceived).not.toContain('authorId')

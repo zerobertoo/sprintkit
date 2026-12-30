@@ -13,7 +13,7 @@ export function isSoftwareRenderer(renderer: string | null): boolean {
 }
 
 // A missing context says nothing about the GPU (privacy settings, blocklists and context limits all cause it),
-// so only a renderer name can flag software rendering; felt dust still has its own frame budget as a safety net.
+// so only a renderer name can flag software rendering.
 export function isSoftwareReading(reading: RendererReading): boolean {
   return reading.kind === RENDERER_READING.renderer && isSoftwareRenderer(reading.name)
 }
@@ -28,9 +28,8 @@ export function confettiParticleCount(particleCount: number, software: boolean):
 
 let cachedSoftwareRendering: boolean | null = null
 
-// With hardware acceleration off, canvas, blur and large shadows run on the CPU; the renderer string is the only
-// signal available before the first slow frame. A missing WebGL context is not cached: it can be a passing
-// failure (context limit reached), so the next call reads again.
+// The renderer name is the only sign of software rendering before the first slow frame. A missing context is
+// not cached: it can be a passing failure (context limit reached).
 export function isSoftwareRendering(): boolean {
   if (cachedSoftwareRendering !== null) return cachedSoftwareRendering
   const reading = readRenderer('webgl')
@@ -41,7 +40,7 @@ export function isSoftwareRendering(): boolean {
 
 let cachedWebglSupport = false
 
-// Only a positive answer is cached, for the same reason as above: a missing context can be passing.
+// Only a positive answer is cached: a missing context can be passing.
 export function hasWebglSupport(): boolean {
   if (cachedWebglSupport) return true
   // WebGL 2 because three creates nothing else.

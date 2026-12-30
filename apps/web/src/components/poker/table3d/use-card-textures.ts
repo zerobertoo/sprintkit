@@ -13,7 +13,7 @@ export interface CardTextures {
 function cardTexture(canvas: HTMLCanvasElement, anisotropy: number): Texture {
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
-  // The cards lie flat under a tilted camera; anisotropic filtering keeps the value sharp at that angle.
+  // Keeps the value sharp on a flat card under a tilted camera.
   texture.anisotropy = anisotropy
   return texture
 }
@@ -36,10 +36,7 @@ function useCardFontReady(): boolean {
   return ready
 }
 
-/**
- * Card faces and the back for one theme, drawn once per value and kept until the theme changes, the
- * card font finishes loading (the faces are drawn again in DM Mono) or the scene goes away.
- */
+/** Faces are drawn again once the card font (DM Mono) loads. */
 export function useCardTextures(dark: boolean, deckValues: readonly string[]): CardTextures {
   const fontReady = useCardFontReady()
   const anisotropy = useThree((state) =>

@@ -5,7 +5,7 @@ const WATCHDOG_GRACE_MS = 1000
 
 const rounded = (value: number) => String(Math.round(value * 10_000) / 10_000)
 
-/** Only `transform` and `opacity` change, so the browser can run the flight on the compositor. */
+/** Only `transform` and `opacity`, so the browser can run the flight on the compositor. */
 export function toKeyframes(frames: readonly FlightFrame[]): Keyframe[] {
   return frames.map(({ offset, x, y, rotate, scale, scaleY, opacity }) => ({
     offset,
@@ -15,8 +15,8 @@ export function toKeyframes(frames: readonly FlightFrame[]): Keyframe[] {
 }
 
 /**
- * Plays the frames once and calls `onEnd` exactly once when the flight finishes or the browser
- * cancels it. The returned function stops the flight without calling `onEnd`.
+ * Calls `onEnd` exactly once, when the flight finishes or the browser cancels it. The returned
+ * function stops the flight without calling `onEnd`.
  */
 export function playFlight(
   element: Element,

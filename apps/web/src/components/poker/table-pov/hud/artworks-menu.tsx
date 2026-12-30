@@ -18,7 +18,6 @@ async function fetchListing(signal: AbortSignal): Promise<Listing> {
   return { ...listing, refreshAvailableAt: listing.refreshAvailableAt + skew }
 }
 
-/** Who painted the pictures on the walls, which change every week. */
 export function ArtworksMenu({ isFacilitator }: { isFacilitator: boolean }) {
   const language = useLanguage()
   const edition = useWallPictureStore((state) => state.edition)

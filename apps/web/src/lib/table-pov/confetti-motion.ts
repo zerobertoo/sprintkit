@@ -9,7 +9,6 @@ const UPWARD_PUSH = 0.9
 const FLUTTER_REACH = 0.035
 const DRIFT = { min: 0.3, range: 0.8 } as const
 
-/** The height something offers to a piece above the spot (x, z), or null where it is not. */
 export type ConfettiSurface = (x: number, z: number) => number | null
 
 export const roomFloor: ConfettiSurface = () => 0
@@ -46,19 +45,18 @@ export function landingHeight(
   return landed
 }
 
-// A fixed scatter per piece, so a burst looks the same on every screen.
+// Deterministic, so a burst looks the same on every screen.
 function noise(index: number, salt: number): number {
   const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453
   return value - Math.floor(value)
 }
 
 export interface ConfettiPiece {
-  // From where the ball broke, in world units.
   offset: Vector
   turn: Vector
 }
 
-/** `towards` is a unit direction on the floor plane that the whole burst also drifts in. */
+/** `towards` is a unit [x, z] direction the whole burst drifts in. */
 export function confettiPieceAt(
   index: number,
   seconds: number,
@@ -70,7 +68,6 @@ export function confettiPieceAt(
   const speed = BURST_SPEED.min + BURST_SPEED.range * noise(index, 1)
   const coasted = (1 - Math.exp(-AIR_DRAG * seconds)) / AIR_DRAG
   const fall = (FALL_SPEED.min + FALL_SPEED.range * noise(index, 2)) * (seconds - coasted)
-  // Flutter grows as the piece slows down and starts to float.
   const sway =
     FLUTTER_REACH * Math.min(1, seconds) * Math.sin(seconds * (6 + 5 * noise(index, 3)) + index)
   const drift = (DRIFT.min + DRIFT.range * noise(index, 6)) * coasted * AIR_DRAG

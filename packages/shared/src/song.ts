@@ -18,13 +18,12 @@ export interface RetroSong {
   // Only YouTube links can be played inside the page; the rest stay as an external link.
   videoId: string | null
   playing: boolean
-  // Where the song is right now, already advanced by the server clock when playing.
+  // Already advanced by the server clock when playing.
   positionMs: number
 }
 
 const YOUTUBE_VIDEO_ID = /^[\w-]{1,32}$/
 
-/** Extracts the video id of an already validated YouTube link, or null for anything else. */
 export function youtubeVideoIdOf(url: string): string | null {
   let parsed: URL
   try {
@@ -46,10 +45,6 @@ export function youtubeVideoIdOf(url: string): string | null {
 
 export type SongUrlResult = { ok: true; url: string; host: string } | { ok: false }
 
-/**
- * Accepts only https links from a short list of music sites. The query string and fragment are
- * dropped: they carry tracking and session data, and the link opens in a new tab, never embedded.
- */
 export function parseSongUrl(raw: string): SongUrlResult {
   if (raw.length > MAX_SONG_URL_LENGTH) return { ok: false }
   let parsed: URL
@@ -63,7 +58,7 @@ export function parseSongUrl(raw: string): SongUrlResult {
   }
   const host = parsed.hostname.toLowerCase().replace(/^www\./, '')
   if (!(ALLOWED_SONG_HOSTS as readonly string[]).includes(host)) return { ok: false }
-  // YouTube watch links keep the video in the query string, so only that one parameter survives.
+  // Query and fragment carry tracking and session data; only a watch link's `v` survives.
   const video = parsed.pathname === '/watch' ? parsed.searchParams.get('v') : null
   const base = `https://${host}${parsed.pathname}`
   if (video !== null) {

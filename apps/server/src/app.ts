@@ -42,31 +42,23 @@ import { createWallPictures } from './wall-pictures/service.ts'
 
 export interface AppOptions {
   store?: RoomStore
-  // Teams and their song rotation; in memory unless the server is given a database.
   teamStore?: TeamStore
   now?: () => number
   revealHoldMs?: number
-  // Zero disables the timer; tests call runMaintenance directly.
   maintenanceIntervalMs?: number
   logger?: boolean
-  // Built frontend to serve. Omitted in development, where Vite serves the web app.
   webRoot?: string
-  // Public origin of this deployment (for example https://poker.example.com), used in the link preview tags.
   publicUrl?: string
-  // When set, creating a room requires this code (joining by link stays open).
+  // Gates creating rooms and teams; joining by link stays open.
   accessCode?: string
   maxRooms?: number
-  // Room creations per client address per minute.
   createRoomsPerMinute?: number
-  // Socket events per socket per 10 seconds.
   eventsPerTenSeconds?: number
-  // Retro draft updates per socket per 10 seconds, counted apart from the other events.
   draftUpdatesPerTenSeconds?: number
   personThrowsPerMinute?: number
   roomThrowsPerMinute?: number
   personReactionsPerMinute?: number
   roomReactionsPerMinute?: number
-  // Where the weekly wall pictures are kept; in memory only when omitted.
   wallPicturesDirectory?: string
   fetch?: typeof fetch
 }
@@ -74,7 +66,7 @@ export interface AppOptions {
 const DEFAULT_MAX_ROOMS = 1_000
 const DEFAULT_CREATE_ROOMS_PER_MINUTE = 10
 const DEFAULT_EVENTS_PER_TEN_SECONDS = 60
-// Payloads are a name, a card or a token: a few hundred bytes. The default (1 MB) only helps an attacker.
+// Real payloads are a few hundred bytes; the 1 MB default only helps an attacker.
 const MAX_SOCKET_PAYLOAD_BYTES = 4_096
 
 const DEFAULT_MAINTENANCE_INTERVAL_MS = 5_000
@@ -83,7 +75,7 @@ const PUBLIC_URL_PLACEHOLDER = '__PUBLIC_URL__'
 // Room and team links are secrets: they must never show up in search results.
 const PRIVATE_PATH_PREFIXES = ['/r/', '/t/', '/a/']
 
-// Without a public URL the tags fall back to root-relative paths, which still work for the page itself.
+// Empty leaves the link preview tags root-relative, which still works for the page itself.
 function normalizePublicUrl(publicUrl: string | undefined): string {
   return (publicUrl ?? '').trim().replace(/\/+$/, '')
 }
@@ -176,7 +168,7 @@ export function buildApp(options: AppOptions = {}) {
     accessCode: options.accessCode || undefined,
   })
 
-  // 'unsafe-inline' for styles only: Tailwind output is a file, but motion sets inline style attributes.
+  // 'unsafe-inline' for styles only: motion sets inline style attributes.
   const contentSecurityPolicy = [
     "default-src 'self'",
     "script-src 'self'",
@@ -220,7 +212,7 @@ export function buildApp(options: AppOptions = {}) {
     // An older picture is only a stand-in, so browsers ask again soon.
     if (picture.stale)
       return reply.header('cache-control', 'public, max-age=300').send(picture.body)
-    // Asked about every time, since a refresh can change it at any moment.
+    // Revalidated every time: a refresh can change the picture at any moment.
     const tag = `"${edition}-${slot}"`
     reply.header('cache-control', 'public, no-cache').header('etag', tag)
     if (request.headers['if-none-match'] === tag) return reply.code(304).send()
@@ -231,7 +223,6 @@ export function buildApp(options: AppOptions = {}) {
     if (!existsSync(join(options.webRoot, 'index.html'))) {
       throw new Error(`No built web app found in ${options.webRoot}. Run "pnpm build" first.`)
     }
-    // Read once: the shell is the same for every request, only the public URL is filled in.
     const indexHtml = readFileSync(join(options.webRoot, 'index.html'), 'utf8').replaceAll(
       PUBLIC_URL_PLACEHOLDER,
       normalizePublicUrl(options.publicUrl),
@@ -250,14 +241,12 @@ export function buildApp(options: AppOptions = {}) {
     })
     const sendAppShell = (path: string, reply: FastifyReply) => {
       reply.type('text/html; charset=utf-8').header('cache-control', 'no-cache')
-      // Rooms are private by link: they must never show up in search results.
       if (PRIVATE_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)))
         reply.header('x-robots-tag', 'noindex, nofollow')
       return reply.send(indexHtml)
     }
     // fastify-static would answer 403 for the bare directory, so the root is served here.
     app.get('/', (_request, reply) => sendAppShell('/', reply))
-    // Room links like /r/abc are client routes: anything that is not a file falls back to the SPA.
     app.setNotFoundHandler((request, reply) => {
       const path = request.url.split('?')[0] ?? ''
       const looksLikeFile = /\.[a-z0-9]+$/i.test(path)

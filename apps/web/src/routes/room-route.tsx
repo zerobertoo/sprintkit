@@ -211,7 +211,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
 
   const extremes = revealedView ? findExtremeCards(view.cards, revealedView.votes) : null
   const isFacilitator = view.viewerId === view.facilitatorId
-  // Leaving the room or handing over the role drops an editor left open.
+  // The store outlives the room and the role: an editor left open must not survive either.
   useEffect(() => {
     if (!isFacilitator) return
     return () => useGroupsEditorStore.getState().setOpen(false)

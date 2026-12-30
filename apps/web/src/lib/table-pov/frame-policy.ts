@@ -10,7 +10,7 @@ export type FrameRate = (typeof FRAME_RATE)[keyof typeof FRAME_RATE]
 
 export const IDLE_FRAMES_PER_SECOND = 30
 
-// Frames can be seconds apart on a still stage; an animation that took that as its step would jump.
+// Frames can be seconds apart on a still stage; an animation stepping by that would jump.
 export const MAX_ANIMATION_STEP_SECONDS = 1 / IDLE_FRAMES_PER_SECOND
 
 export function frameRateFor({
@@ -27,7 +27,7 @@ export function frameRateFor({
   return idle && !calm ? FRAME_RATE.idle : FRAME_RATE.demand
 }
 
-// Up to 30 fps a slow cadence can be the browser saving energy; past that it is not forgiven.
+// Down to about 30 fps a slow cadence can be the browser saving energy; slower is not forgiven.
 const MAX_DISPLAY_FRAME_MS = 34
 const SLOW_FRAME_RATIO = 1.45
 const MIN_SLOW_FRAME_MS = 24
@@ -35,10 +35,7 @@ const MIN_SLOW_FRAME_MS = 24
 export const POV_BUDGET_LEVEL = { ok: 'ok', reduced: 'reduced', off: 'off' } as const
 export type PovBudgetLevel = (typeof POV_BUDGET_LEVEL)[keyof typeof POV_BUDGET_LEVEL]
 
-/**
- * Judges the stage in two steps: slow frames first ask for a lighter scene, and if that one is still
- * slow, for no scene at all. Only full-rate frames say anything about speed.
- */
+/** Only full-rate frames say anything about speed. */
 export function createPovBudget(displayFrame: () => number = () => 1000 / 60): {
   record: (gapMs: number, rate: FrameRate) => PovBudgetLevel
 } {

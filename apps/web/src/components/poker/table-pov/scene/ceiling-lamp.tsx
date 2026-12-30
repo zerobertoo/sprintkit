@@ -4,7 +4,6 @@ import { lampGlowTexture, lampShadeTexture } from './textures.ts'
 
 const BRASS = '#c49a3f'
 
-// half the outline of the glass, from its tip up to the neck
 const BULB_PROFILE = new SplineCurve(
   [
     [0, -0.335],
@@ -31,7 +30,6 @@ const FILAMENT = new CatmullRomCurve3(
   ].map(([x = 0, y = 0]) => new Vector3(x, y, 0)),
 )
 
-/** A pendant shade with a filament bulb that hangs just below its rim, `drop` under the ceiling. */
 export function CeilingLamp({
   position,
   drop,

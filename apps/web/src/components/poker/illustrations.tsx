@@ -4,7 +4,6 @@ interface IllustrationProps {
   className?: string
 }
 
-// Colors come from the theme tokens, so both illustrations follow light and dark.
 function TableWithCard({
   className,
   children,

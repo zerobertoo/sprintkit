@@ -1,4 +1,3 @@
-// Starts the built server on a free port, runs the browser test against it and always stops the server.
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:net'

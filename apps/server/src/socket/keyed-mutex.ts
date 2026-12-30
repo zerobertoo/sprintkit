@@ -1,4 +1,4 @@
-// Serializes read-modify-write cycles per room: the store is async, so two events could otherwise interleave and lose an update.
+// The store is async: without this, two events in one room could interleave and lose an update.
 export class KeyedMutex {
   private readonly tails = new Map<string, Promise<unknown>>()
 

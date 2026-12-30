@@ -2,7 +2,6 @@ import { thumbs } from '@dicebear/collection'
 import { createAvatar } from '@dicebear/core'
 
 const BACKGROUND_COLORS = ['a3d9c0', 'f6c6ab', 'd3cdf0', 'ced299', 'b4d4e7', 'f5cbcd']
-// Brand green, terracotta, mustard, denim, plum and violet: one family, as a team.
 const BODY_COLORS = ['2f6f5e', 'c4643f', 'd79e2e', '4f7596', '8d506c', '6f66a8']
 
 export const AVATAR_ACCESSORY = {
@@ -20,7 +19,7 @@ export interface AvatarLook {
   accessory: AvatarAccessory
 }
 
-// Drawn by position, so the slot the cap had stays, or everyone else would change looks.
+// Picked by position: removing the repeated 'none' would change everyone's look.
 const ACCESSORIES: AvatarAccessory[] = ['none', 'headphones', 'glasses', 'none', 'hair']
 
 function cached<Value>(build: (seed: string) => Value): (seed: string) => Value {
@@ -42,15 +41,9 @@ const avatarOf = (seed: string) =>
     radius: 50,
   })
 
-/**
- * Draws the avatar locally, so a person's seed never leaves the browser to be fetched as an image.
- *
- * @param seed - the participant's avatar seed; the same seed always gives the same face
- * @returns a `data:` URI ready to be used as an image source
- */
+// Drawn locally, so a person's seed never leaves the browser.
 export const avatarDataUriOf = cached((seed) => avatarOf(seed).toDataUri())
 
-/** The eyes and mouth of the same avatar, to paint over a character's head. */
 export const avatarFaceUriOf = cached((seed) => {
   // Thumbs picks the ink by contrast with the body, so with no body it has to be told.
   const { eyesColor, mouthColor } = avatarOf(seed).toJson().extra

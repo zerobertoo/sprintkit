@@ -18,7 +18,6 @@ const TIE = 1.85
 const PLEATS = 5
 const AXIS_Y = new Vector3(0, 1, 0)
 
-/** One side of the curtain: pleated, and gathered toward the wall by its tie. */
 function curtain(center: number, outward: number, depth: number, cloth: string): BufferGeometry {
   const base = new Color(cloth)
   const at = (v: number) => {
@@ -41,7 +40,6 @@ function curtain(center: number, outward: number, depth: number, cloth: string):
   )
 }
 
-/** A strap around the gathered cloth, buttoned and hooked to the wall. */
 function tieback(x: number, outward: number, depth: number, wall: number): BufferGeometry[] {
   const hook: Point = [x + outward * 0.19, TIE + 0.03, wall]
   return [
@@ -52,7 +50,6 @@ function tieback(x: number, outward: number, depth: number, wall: number): Buffe
   ]
 }
 
-/** Casing, mullions, sill, rod and curtains of one window on the wall ahead. */
 function oneWindow(center: number, wall: number, trim: string, cloth: string): BufferGeometry[] {
   const { width, height } = GLASS
   const depth = wall + 0.25

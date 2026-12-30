@@ -19,7 +19,6 @@ export function moveAim(aim: RetroThrowPoint, key: string): RetroThrowPoint {
   return { x: clampToUnit(aim.x + step.x), y: clampToUnit(aim.y + step.y) }
 }
 
-// A tap or a key press has no drag, so it gets a default origin: the plane flies in from the nearer side edge, the rest from the bottom.
 export function resolveThrowPath(
   kind: RetroThrowKind,
   dragStart: RetroThrowPoint,
@@ -30,7 +29,7 @@ export function resolveThrowPath(
   return isValidRetroThrowPath(from, dragEnd) ? { from, to: dragEnd } : null
 }
 
-// The plane enters from a side edge, higher up than where it is aimed, so a tap never gives a flat horizontal line.
+// Enters above the aim, so a tapped plane comes in diagonally rather than as a flat line.
 const PLANE_ENTRY_RISE = 0.25
 
 function defaultOrigin(kind: RetroThrowKind, aim: RetroThrowPoint): RetroThrowPoint {

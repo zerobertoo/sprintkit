@@ -1,8 +1,4 @@
-// Four real browsers (facilitator, Dev, QA, observer) run a poker room with groups: define the groups, pick them,
-// run Dev's turn, reveal, run QA's turn, reveal. Screenshots every state in en/pt-BR x light/dark x 390/800/1872 px
-// and asserts that the table and hint boxes keep their size between states and that no group text is under 12 px.
 // One room per run: the server limits how many rooms one address may create.
-// Usage: node e2e/groups-capture.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -13,7 +9,6 @@ const outputDir = process.argv[3] ?? join(tmpdir(), 'sprintkit-group-shots')
 mkdirSync(outputDir, { recursive: true })
 
 const MIN_FONT_PX = 12
-// Every viewer (host, member in turn, member waiting, observer) must see the same deck height in every turn state.
 const DECK_COMPARED_STATES = new Set([
   '3-groups-no-turn',
   '6-first-turn',
@@ -140,7 +135,6 @@ async function smallestGroupFontPx(page) {
   }, MIN_FONT_PX)
 }
 
-/** Every box measured per viewer and viewport; the first one measured after the groups exist is the reference. */
 function createLayoutLedger() {
   const references = new Map()
   const deckReferences = new Map()
@@ -218,7 +212,6 @@ const callGroup = (page, copy, group) =>
     .getByRole('button', { name: copy.call(group), exact: true })
     .click()
 
-/** Presses the step button and waits for it to offer something else. */
 async function pressStep(page) {
   await page.locator(`${STEP_BUTTON}[aria-disabled="false"]`).waitFor()
   const before = await page.locator(STEP_BUTTON).textContent()
@@ -289,7 +282,7 @@ async function runOne({ locale, scheme, label, groups, extraSeats = 0 }, browser
     await page.setViewportSize({ width: 1440, height: 900 })
   }
 
-  // The first group is a one-time configuration event: the "Add groups" entry on the felt becomes the controls row.
+  // The first group changes the felt once, so layout references start after it exists.
   await shoot(host, 'host', '0-no-groups', { skipLayout: true })
   await shoot(host, 'host', '1-editor-first-group', {
     skipLayout: true,

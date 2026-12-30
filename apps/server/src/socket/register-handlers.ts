@@ -117,7 +117,7 @@ import type { PokerSocket, SocketDependencies } from './types.ts'
 
 const fail = (error: ErrorCode) => ({ ok: false, error }) as const
 
-// Only for clients that send no titles (tests, old clients); the web app always sends its own, translated.
+// Fallback for clients that send no columns; the web app always sends translated ones.
 const DEFAULT_RETRO_COLUMNS: { title: string; tone: RetroColumnTone }[] = [
   { title: 'Went well', tone: 'positive' },
   { title: 'Could improve', tone: 'negative' },
@@ -198,7 +198,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     if (limits.accessCode && !isAccessCodeValid(limits.accessCode, parsed.data.accessCode)) {
       return fail(ERROR_CODE.unauthorized)
     }
-    // Counted after the rate check on purpose: a flood must not be able to read the room total from the error.
+    // Rooms are counted only after the rate check, so a flood cannot probe whether the server is full.
     if ((await store.list()).length >= limits.maxRooms) return fail(ERROR_CODE.rateLimited)
 
     return enterOnce(socket, () => createAndAttach(socket, parsed.data))
@@ -307,7 +307,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
 
       const result = rule(room, session.participantId)
       if (!result.ok) return fail(result.error)
-      // A rule that changed nothing must not make the whole room receive the same state again.
+      // A no-op rule must not re-send the same state to the whole room.
       if (result.value === room) return { ok: true }
 
       await store.save(result.value)
@@ -357,7 +357,7 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
         to: payload.to,
         authorName: resolved.value.authorName,
       }
-      // Like the room state, only to connections that still belong to a participant (a removed one may linger for a moment).
+      // A removed participant may still be connected for a moment; it must not receive this.
       for (const other of await io.in(room.id).fetchSockets()) {
         const otherSession = other.data.session
         if (otherSession && room.participants[otherSession.participantId]) {
@@ -368,7 +368,6 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     })
   }
 
-  // A reaction is only relayed: nothing is saved or logged, and a late joiner never sees it.
   async function relayReaction(socket: PokerSocket, payload: SendReactionPayload): Promise<Ack> {
     const session = socket.data.session
     if (!session) return fail(ERROR_CODE.forbidden)
@@ -402,7 +401,6 @@ export function registerSocketHandlers(dependencies: SocketDependencies): void {
     })
   }
 
-  // A poker throw is only relayed: nothing is saved or logged, and a late joiner never sees it.
   async function relayPokerThrow(socket: PokerSocket, payload: SendThrowPayload): Promise<Ack> {
     const session = socket.data.session
     if (!session) return fail(ERROR_CODE.forbidden)

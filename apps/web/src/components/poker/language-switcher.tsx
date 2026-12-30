@@ -5,8 +5,8 @@ import { useLanguageStore } from '../../stores/language-store.ts'
 const SHORT_LABELS: Record<Language, string> = { en: 'EN', 'pt-BR': 'BR' }
 const FULL_NAMES: Record<Language, string> = { en: 'English', 'pt-BR': 'Português (Brasil)' }
 
-// Two languages fit in a segmented control, which stays in the page's own style and needs no native dropdown.
-// Under 480px a single button shows the current language and switches to the next, to keep the header on one row.
+// No native dropdown: it would not follow the page's style.
+// Under 480px a single button cycles the languages, to keep the header on one row.
 export function LanguageSwitcher() {
   const copy = useCopy()
   const language = useLanguage()

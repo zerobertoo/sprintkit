@@ -16,7 +16,7 @@ import {
   type SignalKind,
 } from '@sprintkit/shared'
 
-// The room keeps where the song was at `positionUpdatedAt`; the view advances it with the server clock.
+// `positionMs` is as of `positionUpdatedAt`; the view advances it with the server clock.
 export interface StoredRetroSong extends RetroSong {
   positionUpdatedAt: number
 }
@@ -27,24 +27,20 @@ export interface Participant {
   name: string
   connected: boolean
   joinedAt: number
-  // Drives the generated avatar. It starts as the id and changes only when the person asks for another face.
   avatarSeed: string
-  // Poker only; absent until the person picks one.
+  // Poker only.
   drink?: DrinkKind
-  // Needed to apply the 60 s facilitator absence rule.
   disconnectedAt: number | null
-  // Poker only; always null in a retro room. Cleared when the round is reset.
+  // Poker only.
   signal: SignalKind | null
-  // Poker only; null while the person belongs to no group.
+  // Poker only.
   groupId: string | null
 }
 
-// Kept when a group's turn is revealed, so the table can show every group's result side by side.
 export interface StoredGroupResult {
   results: RoundResults
-  // The proposal: null when the votes had no numeric median (only coffee or non-numeric cards).
+  // The proposal; null without a numeric median.
   value: string | null
-  // Confirmed by the facilitator; a new reveal of the group clears it.
   final: string | null
 }
 
@@ -56,7 +52,7 @@ export interface RoundTimer {
 interface RoomCore {
   id: string
   locked: boolean
-  // Tokens of removed participants: a returning tab with one of them is refused instead of silently rejoining.
+  // Tokens of removed participants, so their tab cannot silently rejoin.
   bannedTokens: string[]
   facilitatorId: string
   participants: Record<string, Participant>
@@ -67,7 +63,7 @@ interface RoomCore {
 export interface PokerRoom extends RoomCore {
   kind: typeof ROOM_KIND.poker
   deck: Deck
-  // The cards in play, fixed at creation: a preset's list or the facilitator's own.
+  // Fixed at creation.
   cards: string[]
   phase: Phase
   revealsAt: number | null
@@ -78,7 +74,7 @@ export interface PokerRoom extends RoomCore {
   // Lives on the room, not the round: the same card can be estimated twice, so a reset keeps it.
   cardNote: CardNote | null
   groups: RoomGroup[]
-  // The group whose turn it is; null means everyone votes together.
+  // Null while no group has the turn; if groups exist, nobody can vote then.
   activeGroupId: string | null
   groupResults: Record<string, StoredGroupResult>
   totalEnabled: boolean
@@ -89,12 +85,12 @@ export interface RetroCard {
   id: string
   column: string
   text: string
-  // Kept so people can edit and delete their own cards; never sent to a client for an anonymous card.
+  // Server only: never sent to a client.
   authorId: string
-  // Null for an anonymous card, so even the stored name cannot leak it.
+  // Null for an anonymous card, so even the stored room cannot leak the name.
   authorName: string | null
   createdAt: number
-  // Server only: enforces one sticker per kind per person. Stickers are always anonymous, so no name is kept.
+  // Server only. Stickers are anonymous, so no name is kept.
   stickers: { kind: RetroStickerKind; authorId: string }[]
 }
 
@@ -104,11 +100,10 @@ export interface RetroActionItem {
   action: string
   ownerId: string | null
   done: boolean
-  // Server only: lets the creator delete their own item.
+  // Server only.
   creatorId: string
 }
 
-// What a participant is typing before sending it. Never persisted and never a card, so it has no author fields.
 export interface RetroDraft {
   id: string
   column: string
@@ -122,11 +117,11 @@ export interface RetroRoom extends RoomCore {
   columns: RetroColumnDef[]
   cards: RetroCard[]
   actionItems: RetroActionItem[]
-  // Participant id to their single draft in progress.
+  // Keyed by participant id.
   drafts: Record<string, RetroDraft>
   throwsEnabled: boolean
   song: StoredRetroSong | null
-  // Participant id to the card ids they voted for, at most RETRO_VOTE_LIMIT and one per card.
+  // Participant id to voted card ids.
   votes: Record<string, string[]>
 }
 

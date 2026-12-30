@@ -14,14 +14,12 @@ export interface MotionFlag {
   moving: boolean
 }
 
-/** Asks for the frames the stage needs by itself, and judges how fast the moving ones come. */
 export function FrameDriver({
   rate,
   motion,
   onReduce,
 }: {
   rate: FrameRate
-  // Set by whatever moved in the last frame.
   motion: MotionFlag
   onReduce: () => void
 }) {

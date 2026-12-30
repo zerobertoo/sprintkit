@@ -4,10 +4,7 @@ interface FrameBudgetOptions {
   slowShare?: number
 }
 
-/**
- * Judges frame times over a window. `record` returns true once the window is full and enough frames were slow;
- * from then on it stays true, so a decorative effect that tripped it stays off.
- */
+/** `record` latches: once tripped it stays true, so the effect that tripped it stays off. */
 export function createFrameBudget({
   windowSize = 60,
   slowMs = 24,

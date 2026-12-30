@@ -3,9 +3,8 @@ import { CROWDED_TABLE_FROM, povFramingSeats, tableSizeFor } from './seating.ts'
 export const TABLE_HEIGHT = 0.75
 export const EYE_HEIGHT = 1.7
 const SEAT_BACK = 0.95
-// wider than this, a crowded table stretches the room and shows too much above it
+// Wider than the max, a crowded table stretches the room and shows too much above it.
 const FOV_RANGE = { min: 48, max: 66 } as const
-// Room kept beside the outermost colleague, in world units.
 const BODY_MARGIN = 0.55
 
 export const LOOK_LIMIT = { yaw: 1.92, pitchUp: 0.45, pitchDown: 0.55 } as const
@@ -30,7 +29,7 @@ export function povPose(count: number): PovPose {
   }
 }
 
-/** Vertical field of view fitted to the people across the table; past the limit, turn the head. */
+/** Vertical, in degrees; whoever does not fit is reached by turning the head. */
 export function povFov(count: number, aspect: number): number {
   const depth = povPose(count).position[2]
   const colleagues = povFramingSeats(count).slice(1)
@@ -61,7 +60,6 @@ const DRAG_RADIANS_PER_PIXEL = { yaw: 0.004, pitch: 0.003 } as const
 
 export const RECENTRE_KEY = 'Home'
 
-/** The head after a key press, or null when the key does not move it. */
 export function lookAfterKey(look: Look, key: string): Look | null {
   if (key === RECENTRE_KEY) return { yaw: 0, pitch: 0 }
   const step = KEY_STEPS[key]

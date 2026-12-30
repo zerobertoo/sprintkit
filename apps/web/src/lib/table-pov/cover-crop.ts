@@ -1,4 +1,3 @@
-/** The centred part of the source that fills the target without stretching, like CSS `cover`. */
 export function coverCrop(
   sourceWidth: number,
   sourceHeight: number,

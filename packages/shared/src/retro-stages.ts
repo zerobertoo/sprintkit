@@ -1,17 +1,14 @@
 import type { RetroStage } from './views.ts'
 
-/** What a retrospective stage allows and shows. Every stage-dependent decision reads this table instead of comparing stage names. */
+// Stage-dependent decisions read this table instead of comparing stage names.
 export interface RetroStageRules {
-  // Cards, drafts and columns can be written, edited or removed.
+  // Also gates drafts and column edits.
   canAuthorCards: boolean
   canVote: boolean
-  // Vote counts are visible on the cards.
   showsVotes: boolean
-  // Cards are listed from the most to the least voted.
   ranksByVotes: boolean
   showsSummary: boolean
   showsActionItems: boolean
-  // Moving past this stage makes no sense on an empty board.
   requiresCardsToAdvance: boolean
 }
 

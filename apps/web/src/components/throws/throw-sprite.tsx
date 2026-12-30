@@ -25,13 +25,10 @@ function toPixels(point: { x: number; y: number }, viewport: Viewport): PixelPoi
   return { x: point.x * viewport.width, y: point.y * viewport.height }
 }
 
-/**
- * Owns its own animation: it starts once per throw and a re-render of the layer never restarts it.
- * The sprite is anchored at the layer's corner and moved only by `transform`.
- */
 export function ThrowSprite({ event, playback, onFinished }: ThrowSpriteProps) {
   const { kind, from, to, authorName } = event
   const spriteRef = useRef<HTMLDivElement>(null)
+  // A ref, so a re-render of the layer never restarts the flight.
   const finishedRef = useRef(onFinished)
   useEffect(() => {
     finishedRef.current = onFinished

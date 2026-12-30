@@ -6,11 +6,9 @@ const CHAIR = {
   light: { wood: '#83593a', cushion: '#9c4f48' },
   dark: { wood: '#4a3222', cushion: '#5b2f30' },
 } as const
-// The back leans away from the person.
 const BACK_TILT = -0.16
 const BRASS = '#c49a3f'
 
-/** A brass tack on the face of the leaning back, which looks away from the table. */
 function tack(x: number, y: number): BufferGeometry {
   const z = -0.335 - 0.037 + (y - 0.93) * BACK_TILT
   return painted(new SphereGeometry(0.011, 8, 6), BRASS, placed([x, y, z]))

@@ -1,6 +1,3 @@
-// The first-person stage: it fills the window, only turns the head when the
-// stage has the focus, and is never offered on a phone.
-// Usage: node e2e/table-pov.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

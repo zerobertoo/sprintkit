@@ -20,7 +20,6 @@ import { SignalBadge } from '../../signal-badge.tsx'
 interface SeatTagsProps {
   view: PokerRoomView
   colleagues: ParticipantView[]
-  // Null until the cards are turned over.
   votes: Record<string, string> | null
   actions: SeatActionHandlers
   register: (participantId: string, element: HTMLLIElement | null) => void

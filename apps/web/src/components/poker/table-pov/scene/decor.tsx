@@ -48,7 +48,6 @@ function skirtingParts({ wall, halfWidth, dark }: DecorProps): BufferGeometry[] 
   })
 }
 
-/** A moulded frame with a brass liner, around a picture facing +z. */
 function pictureFrameParts(width: number, height: number, wood: string): BufferGeometry[] {
   const bars = (inset: number, bar: number, depth: number, z: number, color: string) => [
     ...[-1, 1].map((end) =>
@@ -91,12 +90,10 @@ function frameParts(props: DecorProps): BufferGeometry[] {
     ...wallFramesFor(props).flatMap(({ x, z, yaw, width, height }) =>
       stood(pictureFrameParts(width, height, wood), [x, PICTURE_HEIGHT, z], yaw),
     ),
-    // the brass cap of the lamp
     painted(new CylinderGeometry(0.07, 0.1, 0.09, 24), BRASS, placed([0, 3.06, -rz * 0.15])),
   ]
 }
 
-/** The part of the room behind the viewer that turning the head all the way shows. */
 function rearParts({ rz, wall, halfWidth, dark }: DecorProps): BufferGeometry[] {
   const wood = dark ? '#6b4a32' : '#80583a'
   const panel = dark ? '#946a46' : '#a5754b'
@@ -125,7 +122,6 @@ function rearParts({ rz, wall, halfWidth, dark }: DecorProps): BufferGeometry[] 
   ]
 }
 
-/** Furniture and wall pieces, merged into one mesh besides the printed surfaces. */
 export function Decor(props: DecorProps) {
   const { rx, rz, wall, halfWidth, windowX, dark } = props
   const solid = useMemo(() => {

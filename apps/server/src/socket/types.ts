@@ -41,27 +41,22 @@ export interface SocketDependencies {
 }
 
 export interface ServerLimits {
-  // Total rooms alive at once; protects memory on an open instance.
+  // Protects memory on an open instance.
   maxRooms: number
-  // Room creations per client address per window.
   createRoomLimiter: RateLimiter
-  // Any event, per socket, per window.
   eventLimiter: RateLimiter
-  // Live draft updates only, per socket, so typing never spends the budget of sending the card.
   draftLimiter: RateLimiter
-  // Thrown objects. The two per-person ones are keyed by room and participant, not socket, so reconnecting does not refill them.
+  // Per-person limiters are keyed by room and participant, not socket, so reconnecting does not refill them.
   throwCooldownLimiter: RateLimiter
   throwMinuteLimiter: RateLimiter
-  // Keyed by room: many people together cannot flood one screen.
+  // Per room: many people together cannot flood one screen.
   roomThrowLimiter: RateLimiter
-  // Keyed by room and target: one person cannot be pelted by the whole room, even if every thrower is within their own limits.
+  // Per room and target: one person cannot be pelted by the whole room.
   seatThrowTargetLimiter: RateLimiter
-  // Reactions follow the same shape as throws: two per-person limiters (room and participant, so reconnecting does not refill them) and one per room.
   reactionCooldownLimiter: RateLimiter
   reactionMinuteLimiter: RateLimiter
   roomReactionLimiter: RateLimiter
-  // Signal changes, keyed like the per-person reaction limiters; each one re-sends the room state to everybody.
+  // Each signal change re-sends the room state to everybody.
   signalCooldownLimiter: RateLimiter
-  // When set, creating a room requires this code. Joining by link stays open.
   accessCode: string | undefined
 }

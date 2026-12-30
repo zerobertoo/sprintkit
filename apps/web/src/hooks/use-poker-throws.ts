@@ -7,7 +7,7 @@ interface PokerThrows {
   release: (eventId: string) => void
 }
 
-/** When it stops accepting, what is already in the air still plays out. */
+// When it stops accepting, what is already in the air still plays out.
 export function usePokerThrows(accepting: boolean): PokerThrows {
   const [live, setLive] = useState<ThrowThrownEvent[]>([])
 

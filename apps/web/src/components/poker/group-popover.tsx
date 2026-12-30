@@ -23,9 +23,9 @@ interface GroupPopoverProps {
   panelLabel: string
   panelClassName?: string
   initialFocusSelector?: string
-  // Runs on a click that would open the panel; returning false keeps it closed (the action was handled directly).
+  // Returning false keeps the panel closed.
   onBeforeOpen?: () => boolean
-  // False when a click does its action directly, so the trigger does not announce a panel that never opens.
+  // False when the click acts directly, so the trigger does not announce a panel.
   opensPanel?: boolean
   // Pass both to keep the panel open across a remount of the popover.
   open?: boolean
@@ -101,7 +101,7 @@ export function GroupPopover({
     setPosition({ top: Math.max(VIEWPORT_MARGIN, Math.min(wanted, lowest)), left })
   }, [])
 
-  // Re-measured when the panel grows (more rows, an error line) or the window changes, so it never ends off screen.
+  // The panel can grow while open (more rows, an error line) and must not end off screen.
   useLayoutEffect(() => {
     if (!open || !panelRef.current) return
     place()

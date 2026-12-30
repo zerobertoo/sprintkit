@@ -54,7 +54,6 @@ export function limb(from: Point, to: Point, radius: number, color: string): Buf
   )
 }
 
-// A tapered cylinder running from one point to another.
 export function rod(
   from: Point,
   to: Point,
@@ -82,7 +81,6 @@ export function lathed(
   return painted(new LatheGeometry(points, 36), color, placed(position))
 }
 
-/** A box with soft edges, which is what most of the furniture is made of. */
 export function box(
   size: Point,
   position: Point,
@@ -104,21 +102,14 @@ export function shade(color: string, factor: number): string {
   return `#${new Color(color).multiplyScalar(factor).getHexString()}`
 }
 
-/** Moves a model built facing +z to its place in the room. */
+/** For models built facing +z. */
 export function stood(parts: BufferGeometry[], position: Point, yaw: number): BufferGeometry[] {
   const matrix = new Matrix4().makeRotationY(yaw).setPosition(...position)
   for (const part of parts) part.applyMatrix4(matrix)
   return parts
 }
 
-/**
- * A surface sampled over a grid, facing +z when u grows to the right and v grows downwards.
- *
- * @param columns - cells along u
- * @param rows - cells along v
- * @param pointAt - position for u and v, both from 0 to 1
- * @param colorAt - colour for u and v
- */
+/** Faces +z when u grows to the right and v grows downwards. */
 export function surface(
   columns: number,
   rows: number,

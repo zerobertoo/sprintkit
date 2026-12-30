@@ -17,7 +17,6 @@ function isMotionLevel(value: unknown): value is MotionLevel {
   return MOTION_LEVELS.includes(value as MotionLevel)
 }
 
-// A stored choice wins over the system, so someone who opted into full motion keeps it.
 export function resolveMotionLevel(
   stored: MotionLevel | null,
   systemReduced: boolean,

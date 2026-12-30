@@ -1,6 +1,3 @@
-// Two real browsers in a poker room: one throws at the table and at a seat, the other sees it fly.
-// Also checks the facilitator switch.
-// Usage: node e2e/poker-throws.mjs <baseUrl> [screenshotDir]
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 

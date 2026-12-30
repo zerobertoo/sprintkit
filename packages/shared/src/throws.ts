@@ -23,7 +23,7 @@ export const MAX_SEAT_THROWS_PER_TARGET_PER_MINUTE = 6
 export interface ThrowThrownEvent {
   id: string
   kind: ThrowKind
-  // Taken from the sender's session, never from what the client sent.
+  // From the sender's session, never from the payload.
   throwerId: string
   aim: ThrowAim
 }

@@ -1,5 +1,3 @@
-// Two real browsers: one throws a tomato at the board and the other sees it fly.
-// Usage: node e2e/retro-throws.mjs <baseUrl> [screenshotDir]
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 

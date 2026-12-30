@@ -15,7 +15,7 @@ interface StickerIconProps {
   className?: string
 }
 
-// One theme token per sticker; mixing several tones inside one icon read as noise.
+// One color per icon: several tones inside one read as noise.
 const ARTWORK: Record<RetroStickerKind, { icon: Icon; color: string }> = {
   agree: { icon: ThumbsUp, color: 'var(--primary)' },
   important: { icon: WarningCircle, color: 'var(--danger)' },

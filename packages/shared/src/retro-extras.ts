@@ -24,7 +24,7 @@ export interface RetroThrowPoint {
   y: number
 }
 
-// Carries no participant id, socket id or token: an anonymous throw is not traceable.
+// No participant id, socket id or token, so an anonymous throw cannot be traced.
 export interface RetroThrownEvent {
   id: string
   kind: RetroThrowKind

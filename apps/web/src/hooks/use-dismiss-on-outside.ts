@@ -1,6 +1,5 @@
 import { type RefObject, useEffect } from 'react'
 
-/** Closes a popover on Escape or on a press anywhere outside the elements that hold it. */
 export function useDismissOnOutside(
   open: boolean,
   onDismiss: () => void,

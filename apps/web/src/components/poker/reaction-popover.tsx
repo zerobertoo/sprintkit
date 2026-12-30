@@ -32,7 +32,7 @@ interface ReactionPopoverProps {
   onSignal: (signal: SignalKind | null) => void
   onToggleReactions: (enabled: boolean) => void
   onToggleThrows: (enabled: boolean) => void
-  /** For a trigger whose own reaction bubble the panel would cover. */
+  // For a trigger whose own reaction bubble the panel would cover.
   closeOnReact?: boolean
 }
 
@@ -94,7 +94,7 @@ export function ReactionPopover({
   const panelRef = useRef<HTMLDivElement>(null)
   const openingRef = useRef(0)
 
-  // The deck strip scrolls and sits in its own stacking context, so the panel lives in the body, fixed above the trigger.
+  // The deck strip scrolls and has its own stacking context, so the panel lives in the body.
   const [anchor, setAnchor] = useState({ bottom: 0, right: 0, maxHeight: 0 })
 
   const measureAnchor = useCallback(() => {
@@ -140,7 +140,7 @@ export function ReactionPopover({
     if (open) panelRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
   }, [open])
 
-  // The panel sits at the end of the body, so Tab would wander off the page; at its edges Tab goes back to the trigger instead.
+  // The panel sits at the end of the body, so Tab past its edges would wander off the page.
   function keepTabInside(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'Tab') return
     const controls = panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled)')
@@ -173,7 +173,7 @@ export function ReactionPopover({
   function pickThrow(kind: ThrowKind) {
     dispatch({ type: 'pick', kind })
     setOpen(false)
-    // The overlays only exist after the next render; focus the first one so the keyboard can carry on.
+    // The overlays only exist after the next render.
     // preventScroll: a pointer user aiming on a tall page must not see it jump.
     requestAnimationFrame(() =>
       [...document.querySelectorAll<HTMLElement>('[data-aim-target]:not(:disabled)')]

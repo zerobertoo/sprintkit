@@ -1,6 +1,3 @@
-// Colleagues around the first-person table, in rooms of 2, 8 and 18: each one is drawn, and the frame
-// stays within its draw-call budget.
-// Usage: node e2e/table-pov-people.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -146,7 +143,6 @@ for (const people of [2, 8, 18]) {
       await page.waitForTimeout(800)
     }
 
-    // The signal's text shows on focus, not only as an icon.
     await sockets[0].timeout(5000).emitWithAck('signal:set', { signal: 'hand' })
     await page.waitForTimeout(800)
     const details = tags.filter({ hasText: 'Bia' }).locator('[data-seat-details]')
@@ -154,7 +150,7 @@ for (const people of [2, 8, 18]) {
     await page.getByRole('button', { name: 'Options for Bia' }).focus()
     check(`${label}: details shown on focus`, await details.isVisible())
 
-    // Somebody arriving, or leaving a full table, must not close the menu the facilitator has open.
+    // 18 fills the table, so there somebody leaves instead of arriving.
     await page.getByRole('button', { name: 'Options for Bia' }).click()
     if (people < 18) sockets.push(await join_(roomId, 'Zeca'))
     else sockets[5].disconnect()
