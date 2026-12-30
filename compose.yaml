@@ -12,6 +12,9 @@ services:
       PORT: "3000"
       DATABASE_PATH: /data/sprintkit.db
       WALL_PICTURES_PATH: /data/wall-pictures
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      ACCESS_CODE: ${ACCESS_CODE:-}
+      MAX_ROOMS: ${MAX_ROOMS:-}
     volumes:
       - sprintkit-data:/data
 
