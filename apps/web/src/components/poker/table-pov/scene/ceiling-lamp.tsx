@@ -32,11 +32,11 @@ const FILAMENT = new CatmullRomCurve3(
 
 export function CeilingLamp({
   position,
-  drop,
+  dropFromCeiling,
   dark,
 }: {
   position: Point
-  drop: number
+  dropFromCeiling: number
   dark: boolean
 }) {
   return (
@@ -93,11 +93,11 @@ export function CeilingLamp({
           toneMapped={false}
         />
       </sprite>
-      <mesh position={[0, (drop + 0.1) / 2, 0]}>
-        <cylinderGeometry args={[0.01, 0.01, drop - 0.1, 6]} />
+      <mesh position={[0, (dropFromCeiling + 0.1) / 2, 0]}>
+        <cylinderGeometry args={[0.01, 0.01, dropFromCeiling - 0.1, 6]} />
         <meshBasicMaterial color="#222222" />
       </mesh>
-      <mesh position={[0, drop - 0.04, 0]}>
+      <mesh position={[0, dropFromCeiling - 0.04, 0]}>
         <cylinderGeometry args={[0.16, 0.09, 0.08, 32]} />
         <meshStandardMaterial color={BRASS} emissive="#3d2c0c" />
       </mesh>

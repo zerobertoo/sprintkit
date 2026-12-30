@@ -103,7 +103,11 @@ export function shade(color: string, factor: number): string {
 }
 
 /** For models built facing +z. */
-export function stood(parts: BufferGeometry[], position: Point, yaw: number): BufferGeometry[] {
+export function placeFacingYaw(
+  parts: BufferGeometry[],
+  position: Point,
+  yaw: number,
+): BufferGeometry[] {
   const matrix = new Matrix4().makeRotationY(yaw).setPosition(...position)
   for (const part of parts) part.applyMatrix4(matrix)
   return parts

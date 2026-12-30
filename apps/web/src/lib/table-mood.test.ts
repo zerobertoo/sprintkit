@@ -149,7 +149,7 @@ describe('turnVoteCounts', () => {
       person('b'),
       person('c', { connected: false, hasVoted: true }),
     ])
-    expect(turnVoteCounts(view)).toEqual({ voted: 1, connected: 2 })
+    expect(turnVoteCounts(view)).toEqual({ voted: 1, voters: 2 })
   })
 
   it('counts only the connected members of the group in turn', () => {
@@ -166,8 +166,8 @@ describe('turnVoteCounts', () => {
       ],
       activeGroupId: 'dev',
     }
-    expect(turnVoteCounts(view)).toEqual({ voted: 1, connected: 2 })
-    expect(turnVoteCounts({ ...view, activeGroupId: null })).toEqual({ voted: 0, connected: 0 })
+    expect(turnVoteCounts(view)).toEqual({ voted: 1, voters: 2 })
+    expect(turnVoteCounts({ ...view, activeGroupId: null })).toEqual({ voted: 0, voters: 0 })
   })
 
   it('does not count a vote from outside the turn, so nobody has voted in it', () => {

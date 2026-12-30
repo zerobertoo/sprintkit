@@ -14,17 +14,16 @@ export const IDLE_FRAMES_PER_SECOND = 30
 export const MAX_ANIMATION_STEP_SECONDS = 1 / IDLE_FRAMES_PER_SECOND
 
 export function frameRateFor({
-  idle,
+  hasIdleMotion,
   calm,
   tabVisible,
 }: {
-  // Something sways in place.
-  idle: boolean
+  hasIdleMotion: boolean
   calm: boolean
   tabVisible: boolean
 }): FrameRate {
   if (!tabVisible) return FRAME_RATE.paused
-  return idle && !calm ? FRAME_RATE.idle : FRAME_RATE.demand
+  return hasIdleMotion && !calm ? FRAME_RATE.idle : FRAME_RATE.demand
 }
 
 // Down to about 30 fps a slow cadence can be the browser saving energy; slower is not forgiven.

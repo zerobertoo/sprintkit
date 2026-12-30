@@ -40,7 +40,7 @@ export function Cards({ view, players, seats, votes, extremes, calm, motion, han
               key={participant.id}
               position={{ x: seat.card[0], z: seat.card[2] }}
               width={TABLE_CARD_WIDTH}
-              present={participant.hasVoted && isParticipantInTurn(view, participant)}
+              hasCardOnTable={participant.hasVoted && isParticipantInTurn(view, participant)}
               vote={vote}
               revealed={votes !== null}
               index={index}

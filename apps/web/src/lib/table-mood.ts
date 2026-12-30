@@ -20,8 +20,7 @@ type MoodInput = Pick<PokerRoomView, 'phase' | 'round'> & CountInput
 interface MoodCounts {
   // Everyone connected: decides whether the table is alone.
   seated: number
-  // Those who can vote now: the group in turn when groups are in use (nobody without a turn), else everyone.
-  connected: number
+  voters: number
   voted: number
 }
 
@@ -37,14 +36,14 @@ function countConnected({
   )
   return {
     seated: seated.length,
-    connected: voters.length,
+    voters: voters.length,
     voted: voters.filter(({ hasVoted }) => hasVoted).length,
   }
 }
 
-export function turnVoteCounts(view: CountInput): { voted: number; connected: number } {
-  const { voted, connected } = countConnected(view)
-  return { voted, connected }
+export function turnVoteCounts(view: CountInput): { voted: number; voters: number } {
+  const { voted, voters } = countConnected(view)
+  return { voted, voters }
 }
 
 // Disconnected voters still count: their vote is in the round and Reveal has to stay available.
@@ -57,8 +56,8 @@ export function nobodyVotedInTurn(view: CountInput): boolean {
 }
 
 export function missingVoterCount(view: CountInput): number {
-  const { connected, voted } = countConnected(view)
-  return connected - voted
+  const { voters, voted } = countConnected(view)
+  return voters - voted
 }
 
 const MOOD_RULES: ReadonlyArray<
@@ -66,7 +65,7 @@ const MOOD_RULES: ReadonlyArray<
 > = [
   [(view) => hasPhase(view, PHASE.revealed), TABLE_MOOD.revealed],
   [(_view, counts) => counts.seated <= 1, TABLE_MOOD.alone],
-  [(_view, counts) => counts.voted > 0 && counts.voted >= counts.connected, TABLE_MOOD.allVoted],
+  [(_view, counts) => counts.voted > 0 && counts.voted >= counts.voters, TABLE_MOOD.allVoted],
   [(_view, counts) => counts.voted > 0, TABLE_MOOD.waiting],
   [(view) => view.round === 1, TABLE_MOOD.gathering],
 ]

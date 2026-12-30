@@ -1,19 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { createPovBudget, FRAME_RATE, frameRateFor, POV_BUDGET_LEVEL } from './frame-policy.ts'
 
-const still = { idle: false, calm: false, tabVisible: true }
+const still = { hasIdleMotion: false, calm: false, tabVisible: true }
 
 describe('frameRateFor', () => {
   it('pauses a hidden tab whatever is going on', () => {
-    expect(frameRateFor({ ...still, idle: true, tabVisible: false })).toBe(FRAME_RATE.paused)
+    expect(frameRateFor({ ...still, hasIdleMotion: true, tabVisible: false })).toBe(
+      FRAME_RATE.paused,
+    )
   })
 
   it('runs idle motion at the idle rate', () => {
-    expect(frameRateFor({ ...still, idle: true })).toBe(FRAME_RATE.idle)
+    expect(frameRateFor({ ...still, hasIdleMotion: true })).toBe(FRAME_RATE.idle)
   })
 
   it('renders on demand when calm or when nothing animates', () => {
-    expect(frameRateFor({ ...still, calm: true, idle: true })).toBe(FRAME_RATE.demand)
+    expect(frameRateFor({ ...still, calm: true, hasIdleMotion: true })).toBe(FRAME_RATE.demand)
     expect(frameRateFor(still)).toBe(FRAME_RATE.demand)
   })
 })
