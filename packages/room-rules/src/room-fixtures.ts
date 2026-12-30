@@ -32,7 +32,6 @@ export function groupIdGenerator(): () => string {
   return () => `g${++counter}`
 }
 
-// Creates the groups g1 (Dev) and g2 (QA); nobody is a member yet.
 export function withGroups(room: PokerRoom): PokerRoom {
   return expectOk(
     setGroups(
@@ -47,14 +46,13 @@ export function withGroups(room: PokerRoom): PokerRoom {
   )
 }
 
-// Bia is in g1 and Caio in g2; the facilitator has no group.
 export function buildGroupRoomWithIds(deck: PresetDeck = 'fibonacci'): PokerRoom {
   let room = withGroups(buildTable(deck))
   room = expectOk(setParticipantGroup(room, 'p1', 'p2', 'g1'))
   return expectOk(setParticipantGroup(room, 'p1', 'p3', 'g2'))
 }
 
-// Walks forward one stage at a time, like the facilitator does, because jumping stages is refused.
+// One stage at a time, because jumping stages is refused.
 export function walkToRetroStage(
   room: Room,
   facilitatorId: string,

@@ -16,7 +16,7 @@ export interface GroupEntry {
   name: string
 }
 
-// Lives here, not in room-rules.ts, which imports it: the other direction would be an import cycle.
+// Not in room-rules.ts, which imports from this file: that would be an import cycle.
 export function startVotingRound<Kind extends PokerRoom>(room: Kind): Kind {
   const participants = Object.fromEntries(
     Object.entries(room.participants).map(([id, participant]) => [
@@ -174,7 +174,7 @@ export function setGroupFinal<Kind extends Room>(
   return { ok: true, value: { ...room, groupResults } as Kind }
 }
 
-// The view hides the result of the group in turn until it is revealed, so the history must not record it either.
+// The view hides an unrevealed group result, so the history must not record it either.
 function shownResultOf(room: PokerRoom, groupId: string) {
   const hidden = groupId === room.activeGroupId && room.phase !== PHASE.revealed
   return hidden ? undefined : room.groupResults[groupId]

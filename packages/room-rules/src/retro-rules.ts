@@ -63,7 +63,6 @@ export interface AddRetroCardInput {
 }
 
 export interface UpdateRetroDraftInput {
-  // Used only when the participant has no draft yet; an existing draft keeps its own id.
   draftId: string
   column: string
   text: string
@@ -110,7 +109,6 @@ function isValidColumnTitle(title: string): boolean {
   return title.length > 0 && title.length <= MAX_RETRO_COLUMN_TITLE_LENGTH
 }
 
-// Column edits are the facilitator's, and only while people are still writing.
 function checkColumnEditor(room: Room, participantId: string) {
   if (!isRetroRoom(room)) return failure(ERROR_CODE.wrongMode)
   if (participantId !== room.facilitatorId) return failure(ERROR_CODE.forbidden)
@@ -190,7 +188,6 @@ export function moveRetroColumn(
   }
 }
 
-// The cards in the column and the votes on them go with it; the last column cannot be removed.
 export function removeRetroColumn(
   room: Room,
   participantId: string,
@@ -249,7 +246,7 @@ export function addRetroCard(
     return failure(ERROR_CODE.roomFull)
   }
 
-  // Only a draft in the same column is the card being sent; one typed elsewhere is left alone.
+  // A draft typed in another column is not the card being sent.
   const draft = room.drafts[participantId]
   const sentDraft = draft?.column === input.column ? draft : undefined
   const anonymous = input.anonymous ?? sentDraft?.anonymous ?? true
@@ -267,7 +264,7 @@ export function addRetroCard(
   return { ok: true, value: { ...room, cards: [...room.cards, card], drafts } }
 }
 
-// Blank text clears the draft, so a person who deletes what they typed stops showing as writing.
+// Blank text clears the draft, so someone who erases it stops showing as writing.
 export function updateRetroDraft(
   room: Room,
   participantId: string,
@@ -283,7 +280,7 @@ export function updateRetroDraft(
   if (text.length === 0) return clearRetroDraft(room, participantId, input.column)
 
   const existing = room.drafts[participantId]
-  // The id changes with the name choice or the column: a draft that showed a name must not stay recognizable once it is anonymous.
+  // New id on a name-choice or column change, so a once-named draft is not recognizable when anonymous.
   const keepsIdentity =
     existing !== undefined &&
     existing.anonymous === input.anonymous &&
@@ -299,7 +296,7 @@ export function updateRetroDraft(
   return { ok: true, value: { ...room, drafts: { ...room.drafts, [participantId]: draft } } }
 }
 
-// A person has one draft but one composer per column, so clearing names the column and leaves a draft typed elsewhere.
+// One draft per person but one composer per column: clearing must not drop another column's draft.
 export function clearRetroDraft(
   room: Room,
   participantId: string,
@@ -313,7 +310,6 @@ export function clearRetroDraft(
   return { ok: true, value: { ...room, drafts } }
 }
 
-// Only the author edits, and only while people are still writing.
 export function editRetroCard(
   room: Room,
   participantId: string,
@@ -339,7 +335,7 @@ export function editRetroCard(
   }
 }
 
-// Hiding sets the name back to null instead of keeping it aside, so an anonymous card never stores one.
+// Hiding drops the name instead of keeping it aside, so an anonymous card never stores one.
 export function setRetroCardVisibility(
   room: Room,
   participantId: string,
@@ -365,7 +361,7 @@ export function setRetroCardVisibility(
   }
 }
 
-// Stickers are anonymous and allowed in both stages; one per kind per person, pasting again changes nothing.
+// No stage check: stickers are allowed in every stage.
 export function setRetroSticker(
   room: Room,
   participantId: string,
@@ -408,7 +404,7 @@ export function setRetroThrowsEnabled(
   return { ok: true, value: { ...room, throwsEnabled: enabled } }
 }
 
-// A throw is never stored: this only decides whether it may go out and what name, if any, it carries.
+// Never stored: this only decides whether it may go out, and under what name.
 export function resolveRetroThrow(
   room: Room,
   participantId: string,
@@ -420,7 +416,6 @@ export function resolveRetroThrow(
   return { ok: true, value: { authorName: named ? thrower.name : null } }
 }
 
-// The facilitator can also delete any card, as moderation; the votes on it go away with it.
 export function deleteRetroCard(
   room: Room,
   participantId: string,
@@ -457,12 +452,10 @@ export function setRetroStage(
   if (stage === room.stage) return { ok: true, value: room }
   const distance = Math.abs(RETRO_STAGES.indexOf(stage) - RETRO_STAGES.indexOf(room.stage))
   if (distance !== 1) return failure(ERROR_CODE.invalidPhase)
-  // Nobody is writing once the meeting leaves the writing stage, so what was half typed is dropped.
   const keepsDrafts = RETRO_STAGE_RULES[stage].canAuthorCards
   return { ok: true, value: { ...room, stage, drafts: keepsDrafts ? room.drafts : {} } }
 }
 
-// Any participant can set the song (the chosen person pastes it); the facilitator can clear or replace it.
 export function setRetroSong(
   room: Room,
   participantId: string,
@@ -491,7 +484,6 @@ export function setRetroSong(
   }
 }
 
-// Only the facilitator drives playback, and only for a song that can be embedded.
 export function setRetroSongPlayback(
   room: Room,
   participantId: string,
@@ -530,7 +522,6 @@ function isValidActionText(text: string): boolean {
   return text.length <= MAX_RETRO_ACTION_TEXT_LENGTH
 }
 
-// An action item needs at least a problem or an action; the owner, when set, must be in the room.
 export function addRetroActionItem(
   room: Room,
   participantId: string,
@@ -602,7 +593,6 @@ export function deleteRetroActionItem(
   }
 }
 
-// At most RETRO_VOTE_LIMIT votes per person and one per card; retracting always works while voting is open.
 export function voteRetroCard(
   room: Room,
   participantId: string,
@@ -621,7 +611,6 @@ export function voteRetroCard(
   return { ok: true, value: { ...room, votes: { ...room.votes, [participantId]: next } } }
 }
 
-// Tone is only a label for the summary, so it follows the same rule as the other column edits.
 export function setRetroColumnTone(
   room: Room,
   participantId: string,

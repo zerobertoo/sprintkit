@@ -33,7 +33,7 @@ describe('toRoomView', () => {
   })
 
   it('never serializes another participant vote or any token while voting', () => {
-    // The deck's card list is public by design, so only the rest of the view is searched for vote values.
+    // The deck is public, so it is left out of the search for vote values.
     const { cards: _publicCards, ...view } = toRoomView(roomWithVotes(), 'p1', 5000)
     const serialized = JSON.stringify(view)
     expect(serialized).not.toContain('"5"')

@@ -43,7 +43,7 @@ export function setCardNote<Kind extends Room>(
   return { ok: true, value: { ...room, cardNote: note } }
 }
 
-// A reaction is never stored: this only decides whether it may go out.
+// Never stored: this only decides whether it may go out.
 export function resolveReaction(
   room: Room,
   participantId: string,
@@ -66,7 +66,7 @@ export function setThrowsEnabled<Kind extends Room>(
   return { ok: true, value: { ...room, throwsEnabled: enabled } }
 }
 
-// A throw is never stored: this only decides whether it may go out.
+// Never stored: this only decides whether it may go out.
 export function resolveThrow(
   room: Room,
   participantId: string,
@@ -78,7 +78,7 @@ export function resolveThrow(
 
   const { aim } = request
   if (aim.type === THROW_AIM.seat) {
-    // A disconnected person still has a seat on the table, so they can be targeted; a removed one cannot.
+    // A disconnected person keeps a seat, so they can still be targeted.
     if (
       aim.participantId === participantId ||
       !Object.hasOwn(room.participants, aim.participantId)

@@ -42,7 +42,7 @@ function timerViewOf(room: Room, now: number): TimerView | null {
   return room.timer ? { ...room.timer, serverNow: now } : null
 }
 
-// The group in turn only shows a result once revealed: while voting or held, an old value must not look current and the hold must not leak.
+// The group in turn shows a result only once revealed: an old value must not look current, nor the held one leak.
 function shownGroupResultsOf(room: PokerRoom, revealed: boolean): GroupResultView[] {
   return room.groups.flatMap(({ id }) => {
     const stored = room.groupResults[id]
@@ -116,7 +116,7 @@ function toPokerRoomView(room: PokerRoom, viewerId: string, now: number): PokerR
   }
 }
 
-// authorId is never copied: an anonymous card carries no trace of who wrote it, only the viewer's own "mine" flag.
+// Never copy authorId: an anonymous card must carry no trace of its author beyond the viewer's own "mine".
 function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroRoomView {
   const voteCounts = new Map<string, number>()
   for (const voted of Object.values(room.votes)) {
@@ -149,7 +149,7 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
       }),
     }))
 
-  // A draft is only shown once it has text, and only for a column that still exists; the participant id never leaves.
+  // Drafts are keyed by participant id, which must not travel with them.
   const columnIds = new Set(room.columns.map(({ id }) => id))
   const drafts = Object.entries(room.drafts)
     .filter(([, draft]) => draft.text.trim().length > 0 && columnIds.has(draft.column))
@@ -187,7 +187,7 @@ function toRetroRoomView(room: RetroRoom, viewerId: string, now: number): RetroR
   }
 }
 
-// The only place a Room becomes something a client may see: no tokens, no vote values before the reveal, no anonymous authors.
+// The only path from a Room to a client: no tokens, no votes before the reveal, no anonymous authors.
 export function toRoomView(room: PokerRoom, viewerId: string, now: number): PokerRoomView
 export function toRoomView(room: RetroRoom, viewerId: string, now: number): RetroRoomView
 export function toRoomView(room: Room, viewerId: string, now: number): RoomView

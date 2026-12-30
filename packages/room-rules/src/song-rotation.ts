@@ -1,6 +1,5 @@
 export interface SongRotation {
   roster: string[]
-  // Names that already chose in the current cycle.
   chosenThisCycle: string[]
   lastChooser: string | null
 }
@@ -47,7 +46,6 @@ export function removeRosterName(rotation: SongRotation, name: string): SongRota
   }
 }
 
-// Closes the cycle once everyone has chosen, so the next draw starts a new one.
 function normalizeCycle(rotation: SongRotation): SongRotation {
   const everyoneChose =
     rotation.roster.length > 0 &&
@@ -65,12 +63,7 @@ function registerChoice(rotation: SongRotation, chooser: string): SongRotation {
   }
 }
 
-/**
- * Draws who picks the next song. Nobody repeats inside a cycle; the person who closed
- * the previous cycle cannot open the next one (unless they are the only name left).
- *
- * @param random returns a number in [0, 1), injectable for tests.
- */
+// Whoever closed a cycle cannot open the next one, unless they are the only candidate.
 export function drawNextChooser(
   rotation: SongRotation,
   random: () => number = Math.random,
@@ -89,7 +82,6 @@ export function drawNextChooser(
   return { ok: true, chooser, rotation: normalizeCycle(registerChoice(current, chooser)) }
 }
 
-// The facilitator may pick someone by hand; that still counts for the cycle.
 export function chooseChooserManually(rotation: SongRotation, name: string): RotationResult {
   const match = rotation.roster.find((existing) => sameName(existing, name))
   if (!match) return { ok: false, error: 'UNKNOWN_NAME' }
