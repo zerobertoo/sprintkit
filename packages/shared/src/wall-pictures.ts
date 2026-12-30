@@ -7,10 +7,10 @@ export const WALL_PICTURE_REFRESH_COOLDOWN_MS = 60 * 60 * 1000
 
 export interface WallPictureListing {
   pictures: WallPictureCredit[]
-  /** Which set is up; it changes weekly and on a refresh. */
+  // Changes weekly and on a refresh.
   edition: number
   nextChangeAt: number
-  /** Zero when nobody has refreshed yet. */
+  // Zero when nobody has refreshed yet.
   refreshAvailableAt: number
 }
 

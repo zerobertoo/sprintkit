@@ -58,12 +58,11 @@ export const retroColumnInputSchema = z.object({
 export const createRoomPayloadSchema = z
   .object({
     name: participantNameSchema,
-    // Absent means poker, the only kind before the retrospective existed.
+    // Absent means poker.
     kind: roomKindSchema.optional(),
-    // A retrospective has no deck.
     deck: deckSchema.optional(),
     customCards: customCardsSchema.optional(),
-    // Titles and tones for a retrospective's columns; the server falls back to two defaults when absent.
+    // Retro only; the server has defaults when absent.
     columns: z
       .array(retroColumnInputSchema)
       .min(MIN_RETRO_COLUMNS)
@@ -113,7 +112,6 @@ const retroCardIdSchema = z.string().min(1).max(64)
 export const addRetroCardPayloadSchema = z.object({
   column: retroCardIdSchema,
   text: retroCardTextSchema,
-  // Absent means anonymous, the default for every card.
   anonymous: z.boolean().optional(),
 })
 
@@ -148,7 +146,7 @@ const throwAimSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal(THROW_AIM.seat), participantId: z.string().min(1).max(64) }),
 ])
 
-// Nothing here says where the item starts or who sends it: the server never learns an origin.
+// No sender or start point: the server takes the sender from the session.
 export const sendThrowPayloadSchema = z.object({
   kind: z.enum(THROW_KINDS),
   aim: throwAimSchema,
@@ -247,7 +245,7 @@ export const voteRetroCardPayloadSchema = z.object({
 })
 
 export const setRetroSongPayloadSchema = z.object({
-  // Null clears the song. The rules re-check the link; the schema only bounds its size.
+  // Null clears the song. Only the size is bounded here; the rules check the link.
   url: z.string().max(MAX_SONG_URL_LENGTH).nullable(),
   title: z.string().trim().max(MAX_SONG_TEXT_LENGTH).optional(),
   artist: z.string().trim().max(MAX_SONG_TEXT_LENGTH).optional(),

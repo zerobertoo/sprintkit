@@ -13,7 +13,7 @@ export const SIGNAL_COOLDOWN_MS = 500
 export const MAX_REACTIONS_PER_PERSON_PER_MINUTE = 20
 export const MAX_REACTIONS_PER_ROOM_PER_MINUTE = 80
 
-// The participant id is already public in the room view, and a reaction is named by nature: it rises from a seat.
+// Naming the sender is fine: the id is already public and a reaction rises from their seat.
 export interface ReactionSentEvent {
   id: string
   participantId: string
