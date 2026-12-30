@@ -46,7 +46,7 @@ export function GroupsDisclosure({
       <div
         id={id}
         data-hud-block
-        className={`overflow-y-auto rounded-2xl border border-border bg-surface px-2 py-1 ${
+        className={`scroll-cue overflow-y-auto rounded-2xl border border-border bg-surface px-2 py-1 ${
           split
             ? `mt-1 w-[33.5rem] max-w-full max-h-[calc(var(--stage-height)-var(--hand-clearance)-10.5rem)] ${expanded ? '' : 'hidden'}`
             : `max-h-[calc(var(--stage-height)-var(--hand-clearance)-13.5rem)] @max-[75rem]:max-h-[calc(var(--stage-height)-var(--hand-clearance)-10.5rem)] @max-[75rem]:mt-1 @max-[75rem]:w-[22rem] @max-[75rem]:[&>section]:justify-center @min-[75rem]:w-[19rem] ${expanded ? '' : '@max-[75rem]:hidden'}`

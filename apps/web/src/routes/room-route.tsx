@@ -33,7 +33,7 @@ import {
   useFacilitatorShortcuts,
 } from '../hooks/use-facilitator-shortcuts.ts'
 import { useMotionLevel } from '../hooks/use-motion-level.ts'
-import { useSidePanel, useWideSheet } from '../hooks/use-narrow-screen.ts'
+import { useSidePanel, useSideSheet, useWideSheet } from '../hooks/use-narrow-screen.ts'
 import { usePovStageHeight } from '../hooks/use-pov-stage-height.ts'
 import { usePresenceAnnouncement } from '../hooks/use-presence-announcement.ts'
 import { useRevealSequence } from '../hooks/use-reveal-sequence.ts'
@@ -217,7 +217,8 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
     return () => useGroupsEditorStore.getState().setOpen(false)
   }, [isFacilitator])
   const panelBeside = useSidePanel()
-  const sheetIsWide = useWideSheet()
+  const sheetAtSide = useSideSheet()
+  const sheetIsWide = useWideSheet() && !sheetAtSide
   const step = useCardStep(view)
   // A pick or a pending question belongs to the round it was made in, and to whoever facilitates.
   useEffect(() => {
@@ -244,7 +245,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
     newCard: startNextCard,
   }
   const hasPanel = view.groups.length > 0 || view.history.length > 0
-  const controlsWith = (split: boolean) => (
+  const controlsWith = (split: boolean, inSheet = false) => (
     <GroupControls
       view={view}
       isFacilitator={isFacilitator}
@@ -253,6 +254,7 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
       }
       showStepButton={panelBeside}
       split={split}
+      inSheet={inSheet}
       onSetGroups={(groups) => void setGroups(groups)}
       onPickOwnGroup={(groupId) => void setParticipantGroup(groupId)}
       onAssignParticipant={(participantId, groupId) =>
@@ -383,9 +385,10 @@ function PokerRoomScreen({ view }: { view: PokerRoomView }) {
       </div>
       {!panelBeside && hasPanel && (
         <CardSheet
+          atSide={sheetAtSide}
           needsValue={isFacilitator && step.kind === CARD_STEP.confirm && step.value === null}
         >
-          {controlsWith(sheetIsWide)}
+          {controlsWith(sheetIsWide, true)}
         </CardSheet>
       )}
     </>
