@@ -22,14 +22,12 @@ export interface Artwork {
   credit?: Credit
 }
 
-/** Which set is up, and since when the weeks are counted. */
 export interface Rotation {
   edition: number
   startedAt: number
   refreshedAt: number | null
 }
 
-// Until someone refreshes, weeks are the calendar ones and the edition counts them.
 export const CALENDAR_ROTATION: Rotation = {
   edition: 0,
   startedAt: -MONDAY_OFFSET_MS,

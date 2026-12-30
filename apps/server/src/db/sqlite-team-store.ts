@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import type { SongRotation, TeamRecord, TeamStore } from '@sprintkit/room-rules'
 
-// Each entry runs once, in order; PRAGMA user_version remembers how many were applied.
+// Append only: PRAGMA user_version counts the entries already applied.
 const MIGRATIONS = [
   `CREATE TABLE teams (
      id TEXT PRIMARY KEY,

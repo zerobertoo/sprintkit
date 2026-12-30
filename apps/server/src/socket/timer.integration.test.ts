@@ -127,7 +127,7 @@ describe('round timer', () => {
   })
 
   it('announces the end on time, without waiting for the maintenance run', async () => {
-    // The clock is real here: the shortest allowed timer is 10 s, so the end is forced through a stub clock instead.
+    // The shortest allowed timer is 10 s, so a stub clock and a manual maintenance run force the end.
     let time = 1_000_000
     const url = await startServer(() => time)
     const ana = await enter(url)

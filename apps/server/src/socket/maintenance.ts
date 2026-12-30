@@ -8,7 +8,7 @@ import {
 import { broadcastRoomState } from './broadcast.ts'
 import type { SocketDependencies } from './types.ts'
 
-// Time-driven rules (facilitator handover, room expiration) run here because the pure rules only receive a clock.
+// The rules are pure and only receive a clock, so time-driven ones need this loop.
 export async function runMaintenance(dependencies: SocketDependencies): Promise<void> {
   const { io, store, mutex, timers, logger, now, limits } = dependencies
   const currentTime = now()
@@ -36,7 +36,7 @@ export async function runMaintenance(dependencies: SocketDependencies): Promise<
         return
       }
 
-      // A safety net for the per-room timeout, which is the normal way a timer ends.
+      // Expiry and reveal are only a safety net here: the per-room timeout normally handles them.
       const updated = releaseRevealIfDue(
         expireTimerIfDue(
           pruneAbsentParticipants(promoteFacilitatorIfAbsent(room, currentTime), currentTime),

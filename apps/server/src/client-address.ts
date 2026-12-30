@@ -14,12 +14,7 @@ function isProxyAddress(address: string): boolean {
   return version !== 0 && proxyNetworks.check(address, version === 6 ? 'ipv6' : 'ipv4')
 }
 
-/**
- * The address the per-client limits count. Only a proxy on a private network is believed, and only for
- * the last X-Forwarded-For entry: that one it appended itself, the ones before came from the client.
- * @param peerAddress address of the connection itself
- * @param forwardedFor raw X-Forwarded-For header
- */
+// Only a private-network proxy is believed, and only its last X-Forwarded-For entry: earlier ones come from the client.
 export function clientAddressFrom(
   peerAddress: string,
   forwardedFor: string | string[] | undefined,

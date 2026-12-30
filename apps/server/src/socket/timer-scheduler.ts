@@ -1,4 +1,4 @@
-// One pending timeout per room, so the end of a round timer is announced on time instead of on the next 5 s maintenance run.
+// One pending timeout per room, so timer and reveal deadlines don't wait for the next maintenance run.
 export class TimerScheduler {
   private readonly pending = new Map<string, NodeJS.Timeout>()
 

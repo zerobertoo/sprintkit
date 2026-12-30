@@ -9,7 +9,6 @@ const CDN = 'https://openaccess-cdn.clevelandart.org'
 const WEEK = 7 * 24 * 60 * 60 * 1000
 const IMAGE = Buffer.from([0xff, 0xd8, 1, 2, 3])
 
-// One artwork for each slot: landscape, portrait, square and panorama.
 const sizes = [
   ['900', '600'],
   ['600', '900'],
