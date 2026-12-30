@@ -35,6 +35,7 @@ export function CardSheet({ needsValue, children }: { needsValue: boolean; child
         <div className="sticky top-0 z-10 h-0">
           <Button
             variant="outline"
+            size="icon"
             className="absolute right-0 bg-surface"
             aria-label={copy.groups.closeCurrentCard}
             onClick={close}
@@ -42,7 +43,9 @@ export function CardSheet({ needsValue, children }: { needsValue: boolean; child
             <X className="size-4" aria-hidden="true" />
           </Button>
         </div>
-        <div className="[&>section>div:first-child]:pr-14">{children}</div>
+        <div className="[&>section>div:first-child]:flex-wrap [&>section>div:first-child]:pr-14">
+          {children}
+        </div>
       </div>
     </div>
   )
