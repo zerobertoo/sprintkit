@@ -179,7 +179,8 @@ describe('thrown objects', () => {
     expect(Object.keys(event ?? {}).sort()).toEqual(['authorName', 'from', 'id', 'kind', 'to'])
 
     const raw = ana.rawThrown[0] ?? ''
-    expect(raw).not.toContain('Bia')
+    // the random id can spell the name by chance
+    expect(raw.replace(event?.id ?? '', '')).not.toContain('Bia')
     expect(raw).not.toContain(bia.session?.participantId ?? 'no-id')
     expect(raw).not.toContain(bia.session?.token ?? 'no-token')
   })
