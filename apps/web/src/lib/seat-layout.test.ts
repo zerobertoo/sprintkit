@@ -88,6 +88,13 @@ describe('requiredTableLayoutWidth', () => {
 })
 
 describe('requiredTableLayoutHeight', () => {
+  it('counts the top row even when the third person leaves it empty', () => {
+    expect(seatsBySide(3).top).toEqual([])
+    expect(requiredTableLayoutHeight(seatsBySide(3))).toBe(
+      requiredTableLayoutHeight(seatsBySide(2)),
+    )
+  })
+
   it('asks for more height when groups add a badge row to every seat', () => {
     const sides = seatsBySide(7)
     expect(requiredTableLayoutHeight(sides, true)).toBeGreaterThan(requiredTableLayoutHeight(sides))

@@ -247,9 +247,6 @@ export function RoomTable({
 
   const splitSeats = narrow ? phoneSeatsBySide : seatsBySide
   const sides = splitSeats(viewerFirst.length)
-  // Alone, the top row is already reserved, so the table does not drop when a second person sits there.
-  const reservesTopRow = viewerFirst.length === 1
-  const sidesForFit = reservesTopRow ? splitSeats(2) : sides
   // A short or small desktop shrinks the same table; only a crowd too big for the screen gathers on it.
   const fitsAroundTable = narrow
     ? viewerFirst.length <= MAX_SEATS_AROUND_TABLE_ON_PHONE &&
@@ -276,7 +273,7 @@ export function RoomTable({
   } = narrow || layoutWidth === null
     ? { scale: narrow ? phoneScale : 1, topSpace: 0, wide: false }
     : fitTableToScreen({
-        sides: sidesForFit,
+        sides,
         layoutWidth,
         availableHeight: tableAreaHeight({
           viewportHeight,
@@ -431,7 +428,7 @@ export function RoomTable({
           <FeltDust mood={mood} active={dustOn} />
           {center}
         </div>
-        {reservesTopRow ? (
+        {viewerFirst.length === 1 ? (
           <div
             aria-hidden="true"
             className={`${topRowColumns} row-start-1 grid place-items-center ${reservedRowHeight}`}
@@ -441,10 +438,10 @@ export function RoomTable({
             )}
           </div>
         ) : (
-          // With one seat or none the row keeps the reserved height, so the table does not move as people join.
+          // Fixed even when empty, so the table does not move as people join.
           renderSide(
             'top',
-            `${topRowColumns} row-start-1 items-end justify-evenly ${narrow || viewerFirst.length === 2 ? reservedRowHeight : ''}`,
+            `${topRowColumns} row-start-1 items-end justify-evenly ${reservedRowHeight}`,
           )
         )}
         {renderSide('left', 'col-start-1 row-start-2 flex-col items-end justify-center')}
