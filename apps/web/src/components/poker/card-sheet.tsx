@@ -38,8 +38,9 @@ export function CardSheet({
   useEffect(() => {
     const node = sheet.current
     if (!expanded || !node) return
-    const opener = trigger.current
-    if (opener && document.activeElement === opener && isHiddenBehind(opener, node)) {
+    // It can open by itself over whatever already has the focus.
+    const focused = document.activeElement
+    if (focused && focused !== document.body && isHiddenBehind(focused, node)) {
       closeButton.current?.focus()
     }
     const giveWay = (event: FocusEvent) => {
@@ -47,7 +48,7 @@ export function CardSheet({
     }
     document.addEventListener('focusin', giveWay)
     return () => document.removeEventListener('focusin', giveWay)
-  }, [expanded, dismiss, trigger])
+  }, [expanded, dismiss])
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape from anywhere inside closes the sheet
