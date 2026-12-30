@@ -51,6 +51,7 @@ const latest = (client: Client): PokerRoomView => {
 }
 
 afterEach(async () => {
+  vi.useRealTimers()
   for (const socket of openSockets.splice(0)) socket.disconnect()
   for (const server of openApps.splice(0)) await server.app.close()
 })
@@ -124,6 +125,22 @@ describe('round timer', () => {
     await ana.socket.emitWithAck('round:reveal')
     await vi.waitFor(() => expect(latest(ana).phase).toBe('revealed'))
     expect(latest(ana).timer).toBeNull()
+  })
+
+  it('schedules another wake-up when the first one fires early', async () => {
+    let time = 1_000_000
+    const url = await startServer(() => time)
+    const ana = await enter(url)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await ana.socket.emitWithAck('timer:start', { seconds: 10 })
+    await vi.waitFor(() => expect(latest(ana).timer).not.toBeNull())
+
+    time = 1_009_999
+    await vi.advanceTimersByTimeAsync(10_000)
+    time = 1_010_000
+    await vi.advanceTimersByTimeAsync(1)
+
+    await vi.waitFor(() => expect(latest(ana).timer).toBeNull())
   })
 
   it('announces the end on time, without waiting for the maintenance run', async () => {

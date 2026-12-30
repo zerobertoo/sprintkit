@@ -1,4 +1,4 @@
-import { InMemoryRoomStore } from '@sprintkit/room-rules'
+import { ABSENT_PARTICIPANT_TTL_MS, InMemoryRoomStore } from '@sprintkit/room-rules'
 import {
   type Ack,
   type ClientToServerEvents,
@@ -482,5 +482,31 @@ describe('the reveal release', () => {
     time += 60_000
     await runMaintenance()
     await vi.waitFor(() => expect(ana.latest.phase).toBe(PHASE.revealed))
+  })
+
+  it('keeps the wake-up when maintenance changes the room during the countdown', async () => {
+    let time = 1_000_000
+    const { connectClient, runMaintenance } = await startServer({
+      revealHoldMs: 300,
+      now: () => time,
+    })
+    const ana = await connectClient()
+    await ana.createRoom('Ana')
+    const bia = await connectClient()
+    await bia.joinRoom(ana.session?.roomId ?? '', 'Bia')
+    bia.disconnect()
+    await vi.waitFor(() =>
+      expect(ana.latest.participants.some(({ connected }) => !connected)).toBe(true),
+    )
+
+    time += ABSENT_PARTICIPANT_TTL_MS
+    await ana.vote('13')
+    await ana.reveal()
+    await runMaintenance()
+    await vi.waitFor(() => expect(ana.latest.participants).toHaveLength(1))
+    expect(ana.latest.phase).toBe(PHASE.revealing)
+
+    time += 300
+    await vi.waitFor(() => expect(ana.latest.phase).toBe(PHASE.revealed), { timeout: 2000 })
   })
 })

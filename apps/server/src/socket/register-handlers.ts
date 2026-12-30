@@ -10,7 +10,6 @@ import {
   deleteRetroCard,
   disconnectParticipant,
   editRetroCard,
-  expireTimerIfDue,
   extendTimer,
   isPokerRoom,
   joinRoom,
@@ -19,7 +18,6 @@ import {
   type Room,
   type RuleResult,
   regenerateAvatar,
-  releaseRevealIfDue,
   removeParticipant,
   removeRetroColumn,
   renameRetroColumn,
@@ -112,7 +110,7 @@ import {
 } from '@sprintkit/shared'
 import { isAccessCodeValid } from '../access-code.ts'
 import { clientAddressFrom } from '../client-address.ts'
-import { broadcastRoomState } from './broadcast.ts'
+import { createRoomPublisher } from './room-publisher.ts'
 import type { PokerSocket, SocketDependencies } from './types.ts'
 
 const fail = (error: ErrorCode) => ({ ok: false, error }) as const
@@ -128,52 +126,11 @@ function clientAddressOf({ handshake }: PokerSocket): string {
 }
 
 export function registerSocketHandlers(dependencies: SocketDependencies): void {
-  const { io, store, mutex, timers, logger, now, limits, revealHoldMs, wallPictures } = dependencies
+  const { io, store, mutex, logger, now, limits, revealHoldMs, wallPictures } = dependencies
   // The session is only set after async work, so a second create/join on the same socket must be refused meanwhile.
   const socketsEntering = new WeakSet<PokerSocket>()
 
-  // Every state change goes through here, so the room's end-of-timer wake-up always matches what clients were told.
-  async function publish(room: Room): Promise<void> {
-    if (room.timer) {
-      const delay = Math.max(0, room.timer.endsAt - now())
-      timers.schedule(room.id, delay, () => {
-        expireTimer(room.id).catch((error: unknown) => {
-          logger.error({ err: error }, 'Failed to expire the round timer')
-        })
-      })
-    } else if (isPokerRoom(room) && room.revealsAt !== null && room.revealsAt > now()) {
-      timers.schedule(room.id, room.revealsAt - now(), () => {
-        releaseHeldVotes(room.id).catch((error: unknown) => {
-          logger.error({ err: error }, 'Failed to release the votes after the reveal countdown')
-        })
-      })
-    } else {
-      timers.cancel(room.id)
-    }
-    await broadcastRoomState(io, room, now)
-  }
-
-  async function releaseHeldVotes(roomId: string): Promise<void> {
-    await mutex.run(roomId, async () => {
-      const room = await store.get(roomId)
-      if (!room) return
-      const released = releaseRevealIfDue(room, now())
-      if (released !== room) await store.save(released)
-      // Still held when the wake-up fired early: publishing schedules the next one.
-      await publish(released)
-    })
-  }
-
-  async function expireTimer(roomId: string): Promise<void> {
-    await mutex.run(roomId, async () => {
-      const room = await store.get(roomId)
-      if (!room) return
-      const updated = expireTimerIfDue(room, now())
-      if (updated === room) return
-      await store.save(updated)
-      await publish(updated)
-    })
-  }
+  const publish = createRoomPublisher(dependencies)
 
   async function enterOnce(
     socket: PokerSocket,
