@@ -292,7 +292,7 @@ A badge with 4px radius, a status dot and text ("Voting", "Revealing…", "Cards
 
 ## Motion
 
-Motion has two levels, chosen per browser. **Full** is the default. **Calm** is the reduced-motion equivalent: transforms become a short fade and all ambient motion stops. If the system asks for reduced motion the page starts in calm and says so in the toggle's label; an explicit choice, stored in the browser, always wins over the system. Both levels use the tokens in `lib/motion/tokens.ts`.
+Motion has two levels, chosen per browser. **Full** is the default. **Calm** is the reduced-motion equivalent: transforms become a short fade and all ambient motion stops. If the system asks for reduced motion the page starts in calm and says so in the toggle's label; an explicit choice, stored in the browser, always wins over the system. Both levels use the tokens in `apps/web/src/lib/motion/tokens.ts`.
 
 | Role | Behavior |
 | --- | --- |
