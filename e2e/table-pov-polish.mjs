@@ -1,6 +1,3 @@
-// Details of the first-person table: tags and menus that follow people, the hand at its edges, the
-// throw target and a reveal that moves nothing in Portuguese either.
-// Usage: node e2e/table-pov-polish.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -259,7 +256,7 @@ async function heightLimit() {
   await page.context().close()
 }
 
-// As an energy saver does: every frame callback waits for the next 33 ms beat.
+// Mimics an energy saver: every frame callback waits for the next 33 ms beat.
 const capFramesAt30 = (context) =>
   context.addInitScript(() => {
     window.requestAnimationFrame = (callback) =>

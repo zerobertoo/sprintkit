@@ -1,7 +1,3 @@
-// A facilitator and three more browsers take one card through two groups: assign, call, vote, reveal, confirm,
-// ask before anything is thrown away, next card and history. Also people coming and going in the middle of a
-// turn, the role changing hands and a keyboard-only pass. The panel and the table keep their size on the way.
-// Usage: node e2e/group-card-flow.mjs <baseUrl> [screenshotDir]
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 
@@ -47,7 +43,6 @@ async function waitForStep(page, label) {
   }
 }
 
-// The accessible name of what has the focus, once it settles.
 async function focusIsOn(page, name) {
   try {
     await page.waitForFunction(
@@ -123,7 +118,6 @@ try {
   check('reveal waits for a vote', await stepOf(host).isDisabled())
   await measure(host, '03-voting')
 
-  // Calling another group with a vote on the table asks first, and keeping changes nothing.
   await vote(davi, 5)
   await panelOf(host).getByRole('button', { name: 'Call QA' }).click()
   await host.getByRole('alert').filter({ hasText: 'votes of Dev' }).waitFor()
@@ -142,7 +136,6 @@ try {
       'Confirm 5 and call QA',
   )
 
-  // Without room beside the table the panel is a sheet over the deck, leaving the step button in sight.
   for (const viewport of [
     { width: 800, height: 900 },
     { width: 390, height: 844 },
@@ -180,7 +173,6 @@ try {
   check('Dev keeps the confirmed value', (await groupValueOf(host, 'Dev').textContent()) === '8')
   check('the member sees it too', (await groupValueOf(davi, 'Dev').textContent()) === '8')
 
-  // A late joiner has no group until somebody gives them one, then votes in the turn under way.
   const late = await open('Lia', host.url())
   await panelOf(host).getByRole('button', { name: 'People' }).click()
   await assign(host, 'Lia', 'QA')
@@ -189,7 +181,6 @@ try {
   await vote(quenia, 3)
   await late.context().close()
   await press(host, 'Reveal QA')
-  // A double click takes one step only: the second one would close the card.
   await waitForStep(host, 'Confirm 3 for QA')
   await stepOf(host).dblclick()
   await waitForStep(host, 'Next card')
@@ -232,7 +223,6 @@ try {
     await focusIsOn(host, 'Reveal QA'),
   )
 
-  // Keyboard only: the step button keeps the focus from one step to the next.
   await panelOf(host).getByRole('button', { name: 'New card' }).click()
   await waitForStep(host, 'Call Dev')
   await stepOf(host).focus()
@@ -251,7 +241,6 @@ try {
     await host.evaluate(() => document.activeElement?.id === 'card-step-button'),
   )
 
-  // The member only follows: no step button and no row actions.
   check('member has no step button', (await stepOf(davi).count()) === 0)
   check(
     'member cannot call groups',
@@ -260,7 +249,6 @@ try {
       .count()) === 0,
   )
 
-  // Narrow: the step button moves to the felt.
   await host.setViewportSize({ width: 390, height: 844 })
   await host.locator('.table-surface #card-step-button').waitFor()
   check('step button on the felt on a phone', true)
@@ -270,7 +258,6 @@ try {
   )
   await host.setViewportSize(WIDE)
 
-  // The role changes hands in the middle of the turn.
   // Crossing the breakpoint animates the seats between lists, so two can exist for a moment, starting late.
   await host.waitForTimeout(1000)
   await host.waitForFunction(

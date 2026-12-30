@@ -1,5 +1,3 @@
-// Renders the repository social preview (1280x640) from scripts/social-preview.html.
-// Usage: node scripts/render-social-preview.mjs [output.png] [width] [height]
 // The GitHub image is 1280x640; the Open Graph image served by the app is 1200x630.
 import { mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'

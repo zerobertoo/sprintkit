@@ -1,6 +1,3 @@
-// Poker room with 3, 9 and 18 people: captures the table before aiming, while aiming and while a throw flies,
-// in en/pt-BR x light/dark x 390/800/1872 px, and asserts that no seat, the deck strip or the page height moves.
-// Usage: node e2e/poker-throws-capture.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -44,8 +41,8 @@ const check = (label, ok) => {
   if (!ok) failures.push(label)
 }
 
-// Seats are measured on the page (scroll-independent) and the pinned deck by its size: a click that scrolls
-// the page is not a layout shift, but a seat that slides on the page or a deck that grows is.
+// A click may scroll the page without any layout shift, so seats use page coordinates and the pinned
+// deck only its size.
 const layoutOf = (page) =>
   page.evaluate(() => {
     const onPage = (element) => {
@@ -77,7 +74,6 @@ const isSameLayout = (before, after) => {
     )
   )
 }
-// Names what moved, so a failure points at a box instead of just saying "something".
 const describeShift = (before, after) => {
   const first = JSON.parse(before)
   const second = JSON.parse(after)

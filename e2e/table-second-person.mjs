@@ -1,6 +1,4 @@
-// The table must not move when the second person sits down: the top row of seats is reserved while the viewer is alone.
-// Checks the table box with one person and with two, with and without groups, from 390 to 1872 px wide.
-// Usage: node e2e/table-second-person.mjs <baseUrl> <outputDir>
+// The top row of seats is reserved while the viewer is alone, so a second person must not move the table.
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

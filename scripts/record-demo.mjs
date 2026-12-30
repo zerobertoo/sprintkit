@@ -1,5 +1,4 @@
-// Records the README demo: two browsers side by side playing one full round.
-// Usage: pnpm build && node scripts/record-demo.mjs [output.gif]
+// Needs `pnpm build` first.
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'

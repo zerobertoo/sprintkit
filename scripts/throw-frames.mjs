@@ -1,7 +1,5 @@
-// Measures how smoothly a thrown item crosses the screen of the person who receives it.
-// Usage: node scripts/throw-frames.mjs <baseUrl> [gpu|software] [throttle] [retro|poker]
-// Prints one JSON line per item kind. rAF numbers show the main thread; compositor numbers (from a
-// DevTools trace) show what the person actually sees, so a flight can look choppy in one and not the other.
+// rAF numbers show only the main thread; compositor numbers (from a DevTools trace) show what the
+// person sees, so a flight can look choppy in one and not the other.
 import { chromium } from 'playwright'
 
 const baseUrl = process.argv[2] ?? 'http://127.0.0.1:3000'
@@ -29,9 +27,7 @@ function gapsFrom(stamps) {
   return gaps
 }
 
-// A flight can be drawn at a perfect 60 fps and still look choppy if its speed keeps restarting, so this
-// follows the sprite's own speed: frames moving below a quarter of the median speed are stalls, and the
-// biggest frame-to-frame speed swing shows an abrupt change.
+// 60 fps can still look choppy if the speed keeps restarting, so this follows the sprite's speed.
 function motionSmoothness(positions) {
   const speeds = []
   for (let index = 1; index < positions.length; index++) {

@@ -1,6 +1,3 @@
-// The hand of cards of the first-person table: voting by click and by key, the reveal on the tags, and
-// the hand locked while it is not the viewer's turn.
-// Usage: node e2e/table-pov-hand.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -76,7 +73,7 @@ for (const [theme, width, height, people] of [
   await stage.getByRole('button', { name: 'Remove vote 8' }).waitFor({ timeout: 3000 })
   check(`${label}: a key votes`, true)
 
-  // Every card can be hit where it shows: the point at its left part belongs to it.
+  // Cards overlap, so only the left part of each is sure to show.
   const hittable = await stage.locator('[data-hand-card]').evaluateAll((buttons) =>
     buttons.every((button) => {
       const box = button.getBoundingClientRect()
@@ -95,7 +92,6 @@ for (const [theme, width, height, people] of [
       (await eight.locator('[data-chosen-mark]').count()) === 1,
   )
 
-  // Focusing a card with the head turned away must not scroll the stage to reach it.
   await stage.focus()
   for (let turn = 0; turn < 8; turn += 1) await page.keyboard.press('ArrowLeft')
   await page.waitForTimeout(1500)
@@ -136,7 +132,6 @@ for (const [theme, width, height, people] of [
   await context.close()
 }
 
-// A room with groups and no turn open: the hand is shown but cannot be played.
 {
   const host = io(baseUrl, { transports: ['websocket'] })
   await new Promise((resolve) => host.on('connect', resolve))

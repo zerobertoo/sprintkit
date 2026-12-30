@@ -1,7 +1,3 @@
-// Two real browsers: one reacts and raises a signal, the other watches. Asserts that a reaction shows as a bubble over the
-// avatar (never a canvas burst), that no seat, button or heading on the table moves, and that the bubble icon is 20 px or more.
-// Screenshots in en/pt-BR x light/dark x 390/800/1872 px.
-// Usage: node e2e/reactions-capture.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

@@ -1,6 +1,3 @@
-// Throws across the first-person table: two browsers, one aims by the tag and at the felt, both see it
-// play inside the room. Also checks aiming ends with the throws switch.
-// Usage: node e2e/table-pov-throws.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -135,7 +132,6 @@ async function lookingAwayAndNarrow() {
   await bia.context().close()
 }
 
-// Mid round, with a vote cast and a throw aimed, the window shrinks below the stage and comes back.
 async function shrinkAndRestore() {
   const ana = await seat('light')
   await ana.goto(baseUrl)
