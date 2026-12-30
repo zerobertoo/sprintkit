@@ -5,12 +5,13 @@ import {
   pruneAbsentParticipants,
   releaseRevealIfDue,
 } from '@sprintkit/room-rules'
-import { broadcastRoomState } from './broadcast.ts'
+import { createRoomPublisher } from './room-publisher.ts'
 import type { SocketDependencies } from './types.ts'
 
 // The rules are pure and only receive a clock, so time-driven ones need this loop.
 export async function runMaintenance(dependencies: SocketDependencies): Promise<void> {
-  const { io, store, mutex, timers, logger, now, limits } = dependencies
+  const { store, mutex, timers, logger, now, limits } = dependencies
+  const publish = createRoomPublisher(dependencies)
   const currentTime = now()
   limits.createRoomLimiter.sweep()
   limits.eventLimiter.sweep()
@@ -46,8 +47,7 @@ export async function runMaintenance(dependencies: SocketDependencies): Promise<
       )
       if (updated === room) return
       await store.save(updated)
-      if (!updated.timer) timers.cancel(updated.id)
-      await broadcastRoomState(io, updated, now)
+      await publish(updated)
     })
   }
 }
