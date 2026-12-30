@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { type RefObject, useEffect, useMemo } from 'react'
+import { type RefObject, useEffect, useMemo, useRef } from 'react'
 import { Vector3 } from 'three'
 import { TABLE_HEIGHT } from '../../../../lib/table-pov/camera.ts'
 import { clipNearPlane } from '../../../../lib/table-pov/clip-near-plane.ts'
@@ -8,6 +8,8 @@ import { projectedBounds } from '../../../../lib/table-pov/projected-bounds.ts'
 import { tableSizeFor } from '../../../../lib/table-pov/seating.ts'
 
 const OUTLINE_POINTS = 96
+// Clear of the rail's cushion, which would hide the outline against the wood.
+const EDGE_INSET = 0.05
 
 export function FeltProjector({
   count,
@@ -24,15 +26,27 @@ export function FeltProjector({
     const { rx, rz } = tableSizeFor(count)
     return Array.from({ length: OUTLINE_POINTS }, (_, index) => {
       const angle = (index / OUTLINE_POINTS) * Math.PI * 2
-      return [Math.cos(angle) * rx, Math.sin(angle) * rz] as const
+      return [Math.cos(angle) * (rx - EDGE_INSET), Math.sin(angle) * (rz - EDGE_INSET)] as const
     })
   }, [count])
   useEffect(() => invalidate(), [outline, bottomInset, invalidate])
+  const drawn = useRef('')
 
   useFrame(({ camera, size }) => {
     const element = target.current
     if (!element) return
     camera.updateMatrixWorld()
+    // Frames are also drawn for things that move on a still camera.
+    const view = [
+      ...camera.matrixWorld.elements,
+      ...camera.projectionMatrix.elements,
+      size.width,
+      size.height,
+      bottomInset,
+      count,
+    ].join()
+    if (view === drawn.current) return
+    drawn.current = view
     const seen = clipNearPlane(
       outline.map(([x, z]) =>
         new Vector3(x, TABLE_HEIGHT, z).applyMatrix4(camera.matrixWorldInverse),

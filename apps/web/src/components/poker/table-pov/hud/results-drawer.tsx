@@ -36,7 +36,10 @@ export function ResultsDrawer({
         ref={trigger}
         variant="outline"
         className={`h-11 rounded-2xl bg-surface ${compact ? '' : 'w-full'}`}
-        aria-label={copy.results.distribution}
+        // The name has to start with the words on the button, for voice control.
+        aria-label={
+          compact ? `${copy.results.distributionShort}: ${copy.results.distribution}` : undefined
+        }
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
