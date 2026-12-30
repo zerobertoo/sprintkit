@@ -126,7 +126,7 @@ async function threePeople(options: Parameters<typeof buildApp>[0] = {}) {
 }
 
 describe('throws at the table', () => {
-  it('reaches everyone in the room, the thrower included, and says nothing about who threw', async () => {
+  it('reaches everyone in the room, the thrower included, and says who threw', async () => {
     const { ana, bia, cris } = await threePeople()
 
     expect((await bia.throwItem('tomato', TABLE)).ok).toBe(true)
@@ -135,26 +135,24 @@ describe('throws at the table', () => {
     }
 
     expect(cris.throws[0]).toMatchObject({ kind: 'tomato', aim: TABLE })
-    expect(Object.keys(cris.throws[0] ?? {}).sort()).toEqual(['aim', 'id', 'kind'])
+    expect(cris.throws[0]?.throwerId).toBe(bia.id)
+    expect(Object.keys(cris.throws[0] ?? {}).sort()).toEqual(['aim', 'id', 'kind', 'throwerId'])
   })
 
-  it('never carries the thrower in the bytes an observer receives', async () => {
+  it('never carries the token of the thrower', async () => {
     const { bia, cris } = await threePeople()
     await bia.throwItem('paper-plane', TABLE)
     await vi.waitFor(() => expect(cris.throws).toHaveLength(1))
 
     const raw = cris.rawThrows[0] ?? ''
-    expect(raw).not.toContain(bia.id)
     expect(raw).not.toContain(bia.session?.token ?? 'no-token')
-    expect(raw).not.toContain('Bia')
   })
 
-  it('stays anonymous even when a client asks to be named', async () => {
-    const { bia, cris } = await threePeople()
-    await bia.throwItem('confetti', TABLE, { named: true })
+  it('takes the thrower from the session, not from what the client says', async () => {
+    const { ana, bia, cris } = await threePeople()
+    await bia.throwItem('confetti', TABLE, { throwerId: ana.id })
     await vi.waitFor(() => expect(cris.throws).toHaveLength(1))
-    expect(cris.throws[0]).not.toHaveProperty('authorName')
-    expect(cris.rawThrows[0]).not.toContain('Bia')
+    expect(cris.throws[0]?.throwerId).toBe(bia.id)
   })
 
   it('is never part of the room state and a late joiner never sees it', async () => {
@@ -173,14 +171,14 @@ describe('throws at the table', () => {
 })
 
 describe('throws at a seat', () => {
-  it('reaches everyone with the target, and still not the thrower', async () => {
+  it('reaches everyone with the target and the thrower', async () => {
     const { ana, bia, cris } = await threePeople()
 
     expect((await bia.throwItem('confetti', seat(ana))).ok).toBe(true)
     await vi.waitFor(() => expect(cris.throws).toHaveLength(1))
 
     expect(cris.throws[0]).toMatchObject({ kind: 'confetti', aim: seat(ana) })
-    expect(cris.rawThrows[0]).not.toContain(bia.id)
+    expect(cris.throws[0]?.throwerId).toBe(bia.id)
     expect(cris.rawThrows[0]).not.toContain(bia.session?.token ?? 'no-token')
   })
 

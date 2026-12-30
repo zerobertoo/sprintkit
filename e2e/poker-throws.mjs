@@ -58,7 +58,7 @@ try {
   await flying.first().waitFor({ timeout: 5000 })
   check('a throw at a seat flies on the other screen', (await flying.count()) > 0)
   check(
-    'an anonymous throw at a seat tells its target',
+    'a throw at a seat tells its target',
     (await guest.getByText(/threw this at you/i).count()) > 0,
   )
   await guest.waitForTimeout(2500)

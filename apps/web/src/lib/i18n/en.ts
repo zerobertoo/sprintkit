@@ -283,7 +283,7 @@ export const en = {
     atTable: 'Throw at the table',
     atSeat: (name: string) => `Throw at ${name}`,
     noTomatoAtSeat: (name: string) => `${name}: tomatoes only fly at the table`,
-    toYou: (objectName: string) => `Someone threw this at you: ${objectName}`,
+    toYou: (thrower: string, objectName: string) => `${thrower} threw this at you: ${objectName}`,
     tooFast: 'Easy there, wait a moment.',
     failed: 'The throw did not go through. Try again.',
   },

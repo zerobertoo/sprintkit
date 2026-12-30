@@ -1,17 +1,17 @@
 import {
+  type PokerRoomView,
   type RetroThrownEvent,
   THROW_AIM,
   type ThrowAim,
   type ThrowThrownEvent,
 } from '@sprintkit/shared'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useCopy } from '../../hooks/use-copy.ts'
+import { useCallback, useMemo, useRef } from 'react'
+import { useIncomingThrowAnnouncement } from '../../hooks/use-incoming-throw-announcement.ts'
 import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { usePokerThrows } from '../../hooks/use-poker-throws.ts'
 import { useThrowPlayback } from '../../hooks/use-throw-playback.ts'
 import type { PixelPoint } from '../../lib/throws/flight.ts'
 import { THROW_PLAYBACK } from '../../lib/throws/motion-preference.ts'
-import { landsOnViewer } from '../../lib/throws/poker-throws.ts'
 import { type LandingLookup, resolveLanding } from '../../lib/throws/resolve-landing.ts'
 import { ThrowLayer } from '../throws/throw-layer.tsx'
 
@@ -62,7 +62,7 @@ interface Flight {
 
 function toFlight(thrown: ThrowThrownEvent): Flight {
   const lookup = readLandingLookup()
-  const { from, to } = resolveLanding(thrown.aim, lookup, Math.random)
+  const { from, to } = resolveLanding(thrown.aim, lookup, Math.random, thrown.throwerId)
   const { width, height } = lookup.viewport
   return {
     aim: thrown.aim,
@@ -76,24 +76,12 @@ function toFlight(thrown: ThrowThrownEvent): Flight {
   }
 }
 
-export function PokerThrowLayer({ viewerId }: { viewerId: string }) {
-  const copy = useCopy()
-  const [toYou, setToYou] = useState('')
+export function PokerThrowLayer({ view }: { view: PokerRoomView }) {
   const { calm } = useMotionLevel()
   const { playback } = useThrowPlayback({ calm })
   const { live, release } = usePokerThrows()
   const flights = useRef(new Map<string, Flight>())
-  const announced = useRef(new Set<string>())
-
-  useEffect(() => {
-    for (const thrown of live) {
-      if (announced.current.has(thrown.id)) continue
-      announced.current.add(thrown.id)
-      if (landsOnViewer(thrown, viewerId)) {
-        setToYou(copy.throws.toYou(copy.throws.names[thrown.kind]))
-      }
-    }
-  }, [live, viewerId, copy])
+  const toYou = useIncomingThrowAnnouncement(view)
 
   // Resolved once per throw, the first time it is seen: a re-render must not move where it lands.
   const events = useMemo(

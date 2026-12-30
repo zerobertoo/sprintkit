@@ -287,7 +287,7 @@ export const ptBR: Copy = {
     atTable: 'Jogar na mesa',
     atSeat: (name: string) => `Jogar em ${name}`,
     noTomatoAtSeat: (name: string) => `${name}: tomate só voa na mesa`,
-    toYou: (objectName: string) => `Jogaram isto em você: ${objectName}`,
+    toYou: (thrower: string, objectName: string) => `${thrower} jogou isto em você: ${objectName}`,
     tooFast: 'Calma, espere um instante.',
     failed: 'O arremesso não foi. Tente de novo.',
   },

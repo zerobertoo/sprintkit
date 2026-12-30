@@ -26,20 +26,25 @@ const seatAim = (participantId: string) => ({ type: THROW_AIM.seat, participantI
 const diagonal = Math.hypot(viewport.width, viewport.height)
 
 describe('resolveLanding', () => {
+  it("starts from the thrower's seat", () => {
+    const { from } = resolveLanding(seatAim('ana'), lookup, Math.random, 'bia')
+    expect(from).toEqual(seatCenters.bia)
+  })
+
   it('lands a seat throw on the centre of that seat', () => {
-    const { to } = resolveLanding(seatAim('ana'), lookup, Math.random)
+    const { to } = resolveLanding(seatAim('ana'), lookup, Math.random, 'nobody')
     expect(to).toEqual(seatCenters.ana)
   })
 
   it('falls back to the centre of the table when the seat is not on screen', () => {
-    const { to } = resolveLanding(seatAim('ghost'), lookup, Math.random)
+    const { to } = resolveLanding(seatAim('ghost'), lookup, Math.random, 'nobody')
     expect(to).toEqual({ x: 600, y: 400 })
   })
 
   it('lands a table throw inside the table, clear of every seat', () => {
     const random = seededRandom(7)
     for (let draw = 0; draw < 200; draw += 1) {
-      const { to } = resolveLanding({ type: THROW_AIM.table }, lookup, random)
+      const { to } = resolveLanding({ type: THROW_AIM.table }, lookup, random, 'nobody')
       expect(to.x).toBeGreaterThanOrEqual(tableBox.left)
       expect(to.x).toBeLessThanOrEqual(tableBox.left + tableBox.width)
       expect(to.y).toBeGreaterThanOrEqual(tableBox.top)
@@ -57,7 +62,7 @@ describe('resolveLanding', () => {
     const aims = [{ type: THROW_AIM.table } as const, seatAim('ana'), seatAim('bia')]
     for (let draw = 0; draw < 200; draw += 1) {
       for (const aim of aims) {
-        const { from, to } = resolveLanding(aim, lookup, random)
+        const { from, to } = resolveLanding(aim, lookup, random, 'nobody')
         expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeGreaterThanOrEqual(
           MIN_THROW_DISTANCE_RATIO * diagonal,
         )
@@ -70,6 +75,7 @@ describe('resolveLanding', () => {
       { type: THROW_AIM.table },
       { ...lookup, tableBox: null, seatCenters: [] },
       Math.random,
+      'nobody',
     )
     expect(to).toEqual({ x: 600, y: 400 })
   })

@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { landsOnViewer } from './poker-throws.ts'
 
 function throwEvent(overrides: Partial<ThrowThrownEvent>): ThrowThrownEvent {
-  return { id: 'evt', kind: 'confetti', aim: { type: THROW_AIM.table }, ...overrides }
+  return {
+    id: 'evt',
+    kind: 'confetti',
+    aim: { type: THROW_AIM.table },
+    throwerId: 'someone',
+    ...overrides,
+  }
 }
 
 describe('landsOnViewer', () => {

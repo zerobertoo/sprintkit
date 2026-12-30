@@ -16,8 +16,11 @@ import {
 import { useAimThrow } from '../../../hooks/use-aim-throw.ts'
 import { useCopy } from '../../../hooks/use-copy.ts'
 import { useEndAimingWithTable } from '../../../hooks/use-end-aiming-with-table.ts'
+import { useIncomingThrowAnnouncement } from '../../../hooks/use-incoming-throw-announcement.ts'
 import { useMotionLevel } from '../../../hooks/use-motion-level.ts'
+import { type PovThrow, usePovThrows } from '../../../hooks/use-pov-throws.ts'
 import { useTabVisible } from '../../../hooks/use-tab-visible.ts'
+import { useThrowPlayback } from '../../../hooks/use-throw-playback.ts'
 import { useVoteShortcuts } from '../../../hooks/use-vote-shortcuts.ts'
 import { MAX_AMBIENT_SEATS } from '../../../lib/ambient-life.ts'
 import { drinkOf } from '../../../lib/drink.ts'
@@ -41,7 +44,9 @@ import { disposeGpuCaches } from '../../../lib/table-pov/gpu-cache.ts'
 import { HAND_CARD_ASPECT, handLayout } from '../../../lib/table-pov/hand-layout.ts'
 import { createOffscreenChannel } from '../../../lib/table-pov/offscreen-channel.ts'
 import { type PovSeat, povSeats } from '../../../lib/table-pov/seating.ts'
+import { impactSecondsOf } from '../../../lib/table-pov/throw-motion.ts'
 import { isAiming } from '../../../lib/throws/aiming.ts'
+import { THROW_PLAYBACK } from '../../../lib/throws/motion-preference.ts'
 import { useAimingStore } from '../../../stores/aiming-store.ts'
 import { useThemeStore } from '../../../stores/theme-store.ts'
 import { Button } from '../../ui/button.tsx'
@@ -58,6 +63,7 @@ import { CameraRig } from './scene/camera-rig.tsx'
 import { Cards } from './scene/cards.tsx'
 import { Character } from './scene/character.tsx'
 import { FeltProjector } from './scene/felt-projector.tsx'
+import { FlyingThrows } from './scene/flying-throws.tsx'
 import { FrameDriver, type MotionFlag } from './scene/frame-driver.tsx'
 import { PovRoom } from './scene/room.tsx'
 import { SceneWarmup } from './scene/scene-warmup.tsx'
@@ -100,6 +106,18 @@ function Lights({ dark, shadows }: { dark: boolean; shadows: boolean }) {
     </>
   )
 }
+
+const throwStartsOf = (flights: readonly PovThrow[], participantId: string) =>
+  flights
+    .filter((flight) => flight.event.throwerId === participantId)
+    .map((flight) => flight.startedAt)
+
+const hitMomentsOf = (flights: readonly PovThrow[], participantId: string) =>
+  flights
+    .filter(
+      ({ event }) => event.aim.type === THROW_AIM.seat && event.aim.participantId === participantId,
+    )
+    .map(({ event, startedAt }) => startedAt + impactSecondsOf(event.kind) * 1000)
 
 // The browser test reads the cost of a frame from here.
 function DrawCallProbe({ stage }: { stage: RefObject<HTMLElement | null> }) {
@@ -172,6 +190,14 @@ export default function PovStage({
   const markCompiled = useCallback(() => setCompiled(true), [])
   const markShown = useCallback(() => setShown(true), [])
   const [motion] = useState<MotionFlag>(() => ({ moving: false }))
+  // Calm and muted viewers keep the flat layer, which fades or shows nothing.
+  const { playback } = useThrowPlayback({ calm })
+  const throwsIn3d = playback === THROW_PLAYBACK.full
+  const { flights, release } = usePovThrows(throwsIn3d && shown && tabVisible)
+  const toYou = useIncomingThrowAnnouncement(view)
+  const colleagueSeats = new Map(
+    colleagues.map(({ id }, index) => [id, seats[index + 1] as PovSeat]),
+  )
   const idle = !calm && !reduced && count <= MAX_AMBIENT_SEATS
   const frameRate = frameRateFor({ idle, calm, tabVisible })
   const dragFrom = useRef<{ x: number; y: number } | null>(null)
@@ -218,12 +244,20 @@ export default function PovStage({
   return (
     <>
       {/* Outside the stage: inside a size container, "fixed" would measure from it, not the screen. */}
-      <PokerThrowLayer viewerId={view.viewerId} />
+      {/* The flat layer also plays what arrives while the room is still loading. */}
+      {throwsIn3d && shown ? (
+        <p className="sr-only" role="status" aria-live="polite">
+          {toYou}
+        </p>
+      ) : (
+        <PokerThrowLayer view={view} />
+      )}
       <section
         ref={stage}
         data-pov-stage
         data-consensus={(revealed && consensus) || undefined}
         data-look-yaw="0.00"
+        data-throws={flights.length}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the stage takes the arrow keys, so it has to be focusable
         tabIndex={0}
         aria-label={copy.pov.stage}
@@ -260,7 +294,13 @@ export default function PovStage({
             >
               <ContextLossWatch />
               <FrameDriver rate={frameRate} motion={motion} onReduce={() => setReduced(true)} />
-              <CameraRig count={count} controls={controls} calm={calm} motion={motion} />
+              <CameraRig
+                count={count}
+                controls={controls}
+                calm={calm}
+                motion={motion}
+                hitsAt={hitMomentsOf(flights, view.viewerId)}
+              />
               <Lights dark={dark} shadows={!reduced} />
               <PovRoom count={count} dark={dark} />
               <PovTable
@@ -288,8 +328,18 @@ export default function PovStage({
                   calm={calm}
                   dark={dark}
                   motion={motion}
+                  throwsAt={throwStartsOf(flights, participant.id)}
+                  hitsAt={hitMomentsOf(flights, participant.id)}
                 />
               ))}
+              <FlyingThrows
+                flights={flights}
+                count={count}
+                viewerId={view.viewerId}
+                seats={colleagueSeats}
+                motion={motion}
+                onDone={release}
+              />
               {viewer && <ViewerDrink count={count} drink={drinkOf(viewer)} dark={dark} />}
               {viewer && cardsVisible && stageWidth > 0 && (
                 <Cards
