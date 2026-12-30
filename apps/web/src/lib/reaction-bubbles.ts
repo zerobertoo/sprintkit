@@ -1,6 +1,5 @@
 import type { ReactionKind, ReactionSentEvent } from '@sprintkit/shared'
 
-// A burst of reactions must not pile up on screen without limit.
 export const MAX_LIVE_BUBBLES = 12
 const MAX_OFFSET_PX = 12
 

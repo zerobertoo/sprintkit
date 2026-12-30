@@ -2,7 +2,6 @@ import type { RetroThrowKind, RetroThrowPoint } from '@sprintkit/shared'
 import { THROW_PROFILES } from '../throws/profiles.ts'
 import { confettiLauncher, readCssColors } from './confetti-burst.ts'
 
-/** Loads the library ahead of the first landing. */
 export function preloadThrowConfetti(): void {
   void confettiLauncher.preload()
 }

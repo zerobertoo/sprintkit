@@ -3,13 +3,10 @@ import { useEffect, useState } from 'react'
 import { remainingRevealMs, revealCountdownStep } from '../lib/reveal-countdown.ts'
 
 const TICK_MS = 100
-// Shown while the server has not yet sent the votes, so the table never falls back to the voting layout in between.
+// Held until the votes arrive, so the table never falls back to the voting layout.
 const LAST_STEP = 1
 
-/**
- * The 3-2-1 follows the server: votes only arrive when it ends, so no setting can skip it.
- * Joining a round that is already revealed shows the cards at once; joining during the countdown shows what is left of it.
- */
+// The 3-2-1 follows the server: votes only arrive when it ends, so no setting can skip it.
 export function useRevealSequence(view: PokerRoomView): {
   countdown: number | null
   revealed: boolean

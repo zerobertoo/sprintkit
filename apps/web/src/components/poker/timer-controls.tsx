@@ -79,8 +79,8 @@ function labelFor(seconds: number, copy: ReturnType<typeof useCopy>): string {
   return seconds < 60 ? copy.timer.seconds(seconds) : copy.timer.minutes(seconds / 60)
 }
 
-// A group of toggle buttons rather than a native select: same look and behavior on every system.
-// The trigger keeps its size and place whatever the state, and the options float over the page, so nothing around it moves.
+// No native select: it looks and behaves differently on each system.
+// The trigger keeps its size and the options float, so nothing around it moves.
 export function TimerPicker({
   running,
   disabled = false,

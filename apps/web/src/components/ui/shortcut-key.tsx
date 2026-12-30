@@ -1,4 +1,3 @@
-// The key is shown only where there is a keyboard to press it.
 export function ShortcutKey({ children }: { children: string }) {
   return (
     <span

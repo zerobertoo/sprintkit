@@ -184,7 +184,7 @@ function EditorForm({ view, onSave, onDone, onDirtyChange }: EditorFormProps) {
   )
 }
 
-// Mutually exclusive in the page (the felt while there are no groups, the controls row after), so one id is enough.
+// One id is enough: the felt and the controls row never render the editor at the same time.
 export const GROUPS_EDITOR_TRIGGER_ID = 'groups-editor-trigger'
 
 export function GroupsEditor({

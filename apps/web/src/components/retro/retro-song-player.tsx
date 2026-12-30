@@ -53,7 +53,6 @@ export function RetroSongPlayer({ song, isFacilitator, onPlayback }: RetroSongPl
     return () => window.removeEventListener('message', onMessage)
   }, [])
 
-  // Asks the player to keep reporting, then nudges it toward the room's state.
   useEffect(() => {
     if (!listening) return
     const ticker = setInterval(() => {

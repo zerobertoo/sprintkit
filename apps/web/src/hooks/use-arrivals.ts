@@ -5,7 +5,6 @@ import { ARRIVAL_PRESENCE_KINDS, presenceChanges, settleReturns } from '../lib/p
 const ARRIVAL_MS = 1200
 const NOBODY: ReadonlySet<string> = new Set()
 
-// Who just arrived or came back, for a moment, so their seat can wave once.
 export function useArrivals(
   participants: readonly BaseParticipantView[],
   viewerId: string,

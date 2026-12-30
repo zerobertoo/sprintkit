@@ -4,7 +4,7 @@ import { useMotionLevel } from '../../hooks/use-motion-level.ts'
 import { MOTION } from '../../lib/motion/tokens.ts'
 import { PRESENCE_KIND_TRAITS, type PresenceChange } from '../../lib/presence-changes.ts'
 
-// A floating line under the header, like the offline notice: it takes no space, so nothing shifts when it appears.
+// Floats so nothing shifts when it appears.
 // The live region stays mounted so screen readers pick up each announcement.
 export function PresenceLine({ announcement }: { announcement: PresenceChange | null }) {
   const copy = useCopy()

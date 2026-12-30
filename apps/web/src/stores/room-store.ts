@@ -171,12 +171,10 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     await accepted(send)
   }
 
-  // For an action whose refusal must stop the one that would follow it.
   async function accepted(send: () => Promise<Ack>): Promise<boolean> {
     try {
       const result = await send()
       if (result.ok) return true
-      // The room is gone, or this participant is no longer allowed: the next room:state cannot fix it.
       const refusal = joinRefusalOf(result.error)
       if (refusal?.roomIsGone) set({ status: refusal.status })
     } catch {

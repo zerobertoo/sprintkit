@@ -22,14 +22,12 @@ export type CardStep =
   | {
       kind: typeof CARD_STEP.confirm
       group: RoomGroup
-      // Null when there is no proposal and no card was picked yet.
       value: string | null
       next: RoomGroup | null
     }
   // `open` is the group whose turn was never revealed, so closing the card would drop its value.
   | { kind: typeof CARD_STEP.nextCard; open: RoomGroup | null }
 
-// What the facilitator chose on screen and has not sent yet.
 export interface CardChoice {
   picked: { groupId: string; card: string } | null
   editingGroupId: string | null
@@ -141,7 +139,6 @@ export function groupRowsOf(view: CardScriptView): GroupRow[] {
   })
 }
 
-/** What giving the turn to `targetGroupId` (again or anew) would throw away. */
 export function discardRisksOf(view: CardScriptView, targetGroupId: string | null): DiscardRisk[] {
   const risks: DiscardRisk[] = []
   const turn = activeGroup(view)

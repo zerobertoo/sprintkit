@@ -19,7 +19,7 @@ function CardLabel({ card }: { card: string }) {
   return card === COFFEE_CARD ? <Coffee className="size-4" aria-hidden="true" /> : card
 }
 
-// Cards become chips as soon as a separator is typed or pasted, so the list on screen is always the list that will be sent.
+// Chips form as soon as a separator is typed or pasted, so the list on screen is the list that gets sent.
 export function CardListField({
   label,
   cards,
@@ -38,7 +38,6 @@ export function CardListField({
   const messageId = `${fieldId}-message`
   const message = notice ?? error ?? null
 
-  // Returns the tokens that could not be added, so they can go back to the draft to be fixed.
   function addTokens(tokens: readonly string[]): string[] {
     const next = [...cards]
     const rejected: string[] = []

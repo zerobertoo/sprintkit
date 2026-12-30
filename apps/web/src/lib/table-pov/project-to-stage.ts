@@ -1,7 +1,7 @@
 import type { Camera, Vector3 } from 'three'
 import type { ProjectedPoint } from './projected-bounds.ts'
 
-/** Where a world point is drawn on the stage, in pixels. Writes over the given vector. */
+/** Mutates `world`. */
 export function projectToStage(
   world: Vector3,
   camera: Camera,

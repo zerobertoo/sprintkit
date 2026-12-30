@@ -8,11 +8,10 @@ const MAX_THROWS_IN_THE_ROOM = 12
 
 export interface PovThrow {
   event: ThrowThrownEvent
-  // performance.now() when it arrived, which every part of the animation counts from.
+  // performance.now() at arrival.
   startedAt: number
 }
 
-/** Throws being played in the 3D room. While inactive they are dropped, never saved for later. */
 export function usePovThrows(active: boolean) {
   const [flights, setFlights] = useState<PovThrow[]>([])
 

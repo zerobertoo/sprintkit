@@ -19,8 +19,8 @@ interface PaintOperation {
   clipped: boolean
 }
 
-// The vitest run has no DOM and no canvas, so a recording context stands in for one: it keeps every
-// call with the style in force, and measures text as DM Mono does (0.6em advance, 0.7em digits).
+// No DOM or canvas in this run: the recording context measures text as DM Mono does (0.6em advance,
+// 0.7em digits).
 function recordingTarget() {
   const operations: PaintOperation[] = []
   const state = {
@@ -177,7 +177,6 @@ describe('paintCardFace', () => {
       expect(text[0]?.font).toContain('"DM Mono"')
       expect(text[0]?.font).toContain('500 ')
       expect(x).toBeCloseTo(CARD_UNITS.width / 2)
-      // A 0.7em tall glyph on the baseline: its middle sits on the middle of the card.
       const fontPixels = Number(/(\d+(?:\.\d+)?)px/.exec(text[0]?.font ?? '')?.[1])
       expect((y as number) - (0.7 * fontPixels) / 2).toBeCloseTo(CARD_UNITS.height / 2)
     }
@@ -200,7 +199,7 @@ describe('paintCardFace', () => {
     expect(sizeOf('100')).toBeLessThanOrEqual(sizeOf('13'))
     const longest = '12345678'
     expect(longest.length * 0.6 * sizeOf(longest)).toBeLessThanOrEqual(CARD_UNITS.width - 8)
-    // Wide enough to read on a small card: at least the 24px DESIGN.md card value.
+    // 24 is the DESIGN.md card value: the least that reads on a small card.
     expect(sizeOf('XL')).toBeGreaterThanOrEqual(24)
   })
 
@@ -237,7 +236,6 @@ describe('paintCardBack', () => {
     )
     expect(frame?.args.slice(2, 4)).toEqual([CARD_UNITS.width - 16, CARD_UNITS.height - 16])
     const clippedLines = operations.filter(({ name, clipped }) => name === 'lineTo' && clipped)
-    // Two families of diagonals, 7 units apart, cross the 47 x 75 frame.
     expect(clippedLines.length).toBeGreaterThan(20)
   })
 

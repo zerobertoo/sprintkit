@@ -16,7 +16,6 @@ const STAGES = [
   [1280, 836],
   [1872, 937],
   [2560, 1300],
-  // short stages, where the hand and the chip climb
   [768, 480],
   [800, 480],
   [1024, 480],
@@ -30,7 +29,6 @@ const STAGES = [
   [1920, 800],
   [2560, 600],
   [2560, 1000],
-  // and tall ones
   [900, 1100],
   [864, 1040],
   [800, 660],
@@ -38,7 +36,6 @@ const STAGES = [
 const COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 18]
 const DECKS = [6, 10, 16]
 
-/** The screen box of a flat upright rectangle, or of a card lying on the felt. */
 function screenBox(
   [x, , z]: Vector,
   halfWidth: number,

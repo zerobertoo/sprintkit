@@ -16,7 +16,7 @@ export interface RoomPreferences {
 
 const DEFAULT_PREFERENCES: RoomPreferences = { deck: DEFAULT_DECK, name: '', customCards: [] }
 
-// Older versions stored the text the facilitator had typed, so a string is still read.
+// A plain string is still read: older versions saved the typed text.
 function customCardsOf(stored: unknown): string[] {
   const text = Array.isArray(stored)
     ? stored.filter((card) => typeof card === 'string').join(' ')

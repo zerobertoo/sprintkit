@@ -19,7 +19,6 @@ function greenOf(index: number): Color {
   return new Color(LEAF_GREENS[index % LEAF_GREENS.length] ?? '#3f7a4c')
 }
 
-/** A wide leaf along +z, cupped at the midrib, with a pale vein and a drooping tip. */
 function broadLeaf(length: number, width: number, tone: Color): BufferGeometry {
   const vein = tone.clone().lerp(new Color('#c4d98f'), 0.55)
   return surface(
@@ -69,7 +68,6 @@ function broadParts(): BufferGeometry[] {
   }).flat()
 }
 
-/** Stiff pointed blades with yellow edges, standing straight out of the soil. */
 function uprightParts(): BufferGeometry[] {
   const count = 15
   return Array.from({ length: count }, (_unused, blade) => {
@@ -149,7 +147,6 @@ const FOLIAGE: Record<PlantKind, () => BufferGeometry[]> = {
   upright: uprightParts,
 }
 
-/** A potted plant standing on the floor, drawn in one call. */
 export function plantGeometry(kind: PlantKind): BufferGeometry {
   return merged([...potParts(), ...FOLIAGE[kind]()])
 }

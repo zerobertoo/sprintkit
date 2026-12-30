@@ -84,7 +84,6 @@ function splat(): BufferGeometry {
   ])
 }
 
-// A wad of coloured paper, which bursts into the pieces on arrival.
 function confetti(): BufferGeometry {
   const ball = new IcosahedronGeometry(0.075, 1)
   const faces = ball.getAttribute('position').count / 3
@@ -110,7 +109,6 @@ const PIECE_HALF = { width: 0.03, height: 0.018 } as const
 const piece = new Euler()
 const corner = new Vector3()
 
-/** All the pieces of one burst as a single mesh, whose corners are moved every frame. */
 export function confettiCloudGeometry(): BufferGeometry {
   const corners = CONFETTI_PIECES * PIECE_CORNERS.length
   const colors = new Float32Array(corners * 3)
@@ -128,11 +126,10 @@ export function confettiCloudGeometry(): BufferGeometry {
 
 interface ConfettiMemory {
   height: number
-  // Where it came to rest, from the burst.
+  // Relative to the burst.
   rest: Vector | null
 }
 
-/** Poses the cloud `seconds` after it burst at `origin`; a piece stays on whatever it lands on. */
 export function poseConfettiCloud(
   geometry: BufferGeometry,
   seconds: number,

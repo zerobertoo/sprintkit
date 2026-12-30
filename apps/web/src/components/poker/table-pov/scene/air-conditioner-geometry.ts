@@ -3,16 +3,13 @@ import { box, painted } from './geometry-parts.ts'
 
 const SHELL = '#eef0ee'
 const SHADOW = '#3a3d44'
-// the room is drawn roomier than life, and a unit at true size looked like a toy beside the pictures
+// the room is roomier than life: at true size the unit looks like a toy
 const SIZE = 1.6
 const WIDTH = 1.18
 const BEVEL = 0.014
-// how far the slanted underside, where the air comes out, leans back
 const MOUTH_TILT = 0.66
 
-/** The unit seen from the side, extruded across its width: flat on top, round in front. */
 function shellPart(): BufferGeometry {
-  // across is how far from the wall, up is height
   const side = new Shape()
   side.moveTo(0, 0.162)
   side.lineTo(0.17, 0.162)
@@ -31,7 +28,6 @@ function shellPart(): BufferGeometry {
   return painted(shell.translate(0, 0, -WIDTH / 2).rotateY(-Math.PI / 2), SHELL)
 }
 
-/** A wall split unit facing +z, centred on its back. The piping runs inside the wall. */
 export function airConditionerParts(): BufferGeometry[] {
   return [
     shellPart(),

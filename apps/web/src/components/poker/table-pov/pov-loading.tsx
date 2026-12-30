@@ -3,12 +3,6 @@ import { useMotionLevel } from '../../../hooks/use-motion-level.ts'
 
 const CARD_DELAYS = ['0ms', '160ms', '320ms']
 
-/**
- * Stands where the room will be until its first frame is up.
- *
- * @param leaving - the room is ready underneath, so fade away
- * @param onGone - the fade is over
- */
 export function PovLoading({
   leaving = false,
   onGone,

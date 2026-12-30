@@ -37,7 +37,7 @@ export function Stat({ label, value }: { label: string; value: number | null }) 
   )
 }
 
-// The status node stays mounted while empty: screen readers announce changes to a live region, not one that appears already filled.
+// Stays mounted while empty: screen readers miss a live region that appears already filled.
 export function VerdictAnnouncement({ view }: { view: RevealedRoomView | null }) {
   const copy = useCopy()
   const verdict = view ? describeVerdict(view, copy) : null
@@ -111,8 +111,7 @@ export function ResultDistribution({
   )
 }
 
-// Shown only after the reveal, under the table: before that there is nothing to say, so it takes no room.
-// The verdict itself (title and sentence) is on the table; here are only the numbers behind it.
+// The verdict text is already on the table: only the numbers go here.
 export function ResultsPanel({ view, revealed }: ResultsPanelProps) {
   const copy = useCopy()
   const { calm } = useMotionLevel()

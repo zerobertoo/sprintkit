@@ -23,39 +23,31 @@ export type ExtremeKind = 'lowest' | 'highest' | null
 interface SeatProps {
   participant: ParticipantView
   index: number
-  // Seats on the left of the table hold the card on the right of the avatar, toward the table; all others on the left.
+  // Left-side seats hold the card right of the avatar, toward the table; all others left of it.
   side?: SeatSide
   compact?: boolean
-  // The phone's table: a narrow seat with a small card by the avatar and no written status.
   dense?: boolean
-  // Where there is room to spare, faces are drawn larger.
   roomy?: boolean
-  // True for a moment after the person joined or came back, so the avatar waves once.
   justArrived?: boolean
-  // Breathing and the vote hop; the table decides, so every seat stops together.
+  // Decided by the table, so every seat stops together.
   ambient?: boolean
   waiting?: boolean
-  // Set only in a room with groups: the label next to the name. A null color means no group.
+  // A null color means no group.
   groupBadge?: { name: string; color: string | null }
-  // False for those who are not in the turn; their vote state does not count at the table.
   inTurn?: boolean
   seatCount?: number
-  // The viewer's own pick, so swapping cards can be shown on the table even though the vote stays hidden.
+  // Lets a card swap show on the table while the vote stays hidden.
   ownVote?: string | null
   bubbles?: readonly Bubble[]
   onBubbleDone?: (id: string) => void
-  // Set only on someone else's seat while the viewer is aiming a throw.
   aim?: { label: string; onAim: () => void }
   isViewer: boolean
   isFacilitator: boolean
   vote: string | undefined
   revealed: boolean
   extreme: ExtremeKind
-  // Set only on the viewer's own seat.
   onRegenerateAvatar?: () => void
-  // Set only for the facilitator, on someone else who is connected.
   onMakeFacilitator?: () => void
-  // Set only for the facilitator, on anyone else, connected or not.
   onRemove?: () => void
   moveToGroup?: {
     groups: RoomGroup[]
@@ -66,7 +58,7 @@ interface SeatProps {
 
 const FACE_HIDDEN = { backfaceVisibility: 'hidden' } as const
 
-// True for a moment after the vote lands; a seat that already voted on arrival does not hop.
+// A seat that had already voted on arrival does not hop.
 function useHopOnVote(hasVoted: boolean, enabled: boolean): boolean {
   const previous = useRef(hasVoted)
   // Outside the effect's cleanup, so a re-render or a vote flipping back cannot cancel the reset and leave the seat hopping.
@@ -89,7 +81,7 @@ function useHopOnVote(hasVoted: boolean, enabled: boolean): boolean {
   return hopped
 }
 
-// Counts how many times the viewer swapped one card for another, so the table card can come in again.
+// Used as a key, to replay the card's entrance when the viewer swaps cards.
 function useVoteSwapCount(ownVote: string | null): number {
   const previous = useRef(ownVote)
   const [count, setCount] = useState(0)

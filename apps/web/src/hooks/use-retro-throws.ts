@@ -2,7 +2,7 @@ import type { RetroThrownEvent } from '@sprintkit/shared'
 import { useCallback, useEffect, useState } from 'react'
 import { socket } from '../lib/socket.ts'
 
-// Throws live only in this component's memory: nothing is kept after the animation, and nothing is replayed.
+// Throws live only in memory: nothing is kept after the animation or replayed.
 export function useRetroThrows(): { events: RetroThrownEvent[]; dismiss: (id: string) => void } {
   const [events, setEvents] = useState<RetroThrownEvent[]>([])
 

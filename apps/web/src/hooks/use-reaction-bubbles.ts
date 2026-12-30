@@ -5,7 +5,6 @@ import { socket } from '../lib/socket.ts'
 
 interface ReactionBubbles {
   live: Bubble[]
-  // The newest reaction, for the screen reader line.
   latest: ReactionSentEvent | null
   release: (id: string) => void
 }

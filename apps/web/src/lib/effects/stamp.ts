@@ -7,7 +7,7 @@ export type StampTarget =
 
 export interface StampSnapshot {
   finals: ReadonlyMap<string, string | null>
-  // Groups of the room, shown or not: the total closes only when every one of them has a final.
+  // Every group of the room, not only those with a result.
   groupCount: number
   hasTotal: boolean
 }
@@ -30,7 +30,7 @@ function everyGroupHasFinal(snapshot: StampSnapshot): boolean {
   )
 }
 
-// A final like "?" closes the group but leaves the total as a dash, so there is nothing to stamp.
+// A final like "?" leaves the total as a dash, so there is nothing to stamp.
 function everyFinalIsNumber(snapshot: StampSnapshot): boolean {
   return [...snapshot.finals.values()].every(
     (card) => card !== null && cardNumericValue(card) !== null,

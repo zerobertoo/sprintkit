@@ -6,16 +6,15 @@ import { preloadPovStage } from '../../lib/table-pov/load-pov-stage.ts'
 import { useTable3dStore } from '../../stores/table3d-store.ts'
 import { Button } from './button.tsx'
 
-// Phones never get the 3D table, so the control is not rendered there at all: a disabled button
-// would only take header width. Any other reason rides on title and a described-by text, never on
-// visible text, so the header does not shift when it appears.
+// Not rendered on phones: a disabled button would only take header width. Other reasons go in title
+// and sr-only text, so the header does not shift when they appear.
 export function Table3dToggle({ seatCount }: { seatCount: number }) {
   const copy = useCopy()
   const narrow = useNarrowScreen()
   const { available, reason } = useTable3d(seatCount)
   const enabled = useTable3dStore((state) => state.enabled)
   const setEnabled = useTable3dStore((state) => state.setEnabled)
-  // The gate reports the hardest limit first, so a phone can show another reason; the screen decides here.
+  // Not read from `reason`: a phone can report another, harder limit first.
   if (narrow) return null
   const reasonText = reason ? copy.table3d.unavailable[reason] : null
 

@@ -1,7 +1,7 @@
 import { TABLE_MOOD, type TableMood } from '../table-mood.ts'
 
 export interface DustMote {
-  // Position and size are fractions of the canvas, so a resize needs no recomputation.
+  // Position and speed are fractions of the canvas; size is in pixels.
   x: number
   y: number
   size: number
@@ -19,7 +19,7 @@ export const DUST_COUNT_BY_MOOD: Record<TableMood, number> = {
   [TABLE_MOOD.revealed]: 0,
 }
 
-// Longer gaps (a hidden tab) are treated as one short frame, so nothing leaps when the tab returns.
+// Caps long gaps (a hidden tab), so nothing leaps when the tab returns.
 const MAX_STEP_SECONDS = 0.1
 
 export function createDust(count: number, random: () => number): DustMote[] {
@@ -56,13 +56,11 @@ export function resizeDust(
 }
 
 export interface PuffMote extends DustMote {
-  // 1 when the puff starts, 0 when it is gone.
   life: number
 }
 
 const PUFF_SECONDS = 0.7
 
-/** A short burst from the middle of the felt, for the moment a final value is stamped. */
 export function createPuff(count: number, random: () => number): PuffMote[] {
   return Array.from({ length: count }, () => {
     const angle = random() * Math.PI * 2

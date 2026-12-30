@@ -52,7 +52,7 @@ export function useRoundConfetti(
   reducedMotion: boolean,
   seatCount: number,
 ): void {
-  // A late joiner or a vote change after the reveal must not fire the same round twice.
+  // A vote change after the reveal must not fire the same round twice.
   const lastFiredRound = useRef<number | null>(null)
   const running = useRef<Effect | null>(null)
 

@@ -29,7 +29,6 @@ const TROUSERS = '#3a4152'
 const SHOES = '#2a2118'
 const COLLAR = '#f1ede1'
 
-// rounded shoulders and hips
 const TORSO_PROFILE = new SplineCurve(
   (
     [
@@ -53,7 +52,6 @@ const FOREARM_HEIGHT = TABLE_HEIGHT + 0.125
 // Far enough in from the rail's bevel for the stand to rest on the felt, even where the oval bends most.
 export const CARD_STAND_DEPTH = 0.5
 
-/** Both arms, bent at the elbow with the forearms on the rail, each ending in a plain mitten. */
 function armParts(color: string, sides: readonly number[]): BufferGeometry[] {
   return sides.flatMap((side) => {
     const path = new CatmullRomCurve3(
@@ -100,7 +98,6 @@ function armParts(color: string, sides: readonly number[]): BufferGeometry[] {
   })
 }
 
-/** The wooden stand that holds the cards of someone still choosing. */
 function cardStandParts(): BufferGeometry[] {
   return [
     painted(
@@ -116,13 +113,11 @@ function cardStandParts(): BufferGeometry[] {
   ]
 }
 
-/** Chair, legs, torso and arms of one seated person, in the seat's own space. */
 export function bodyGeometry(
   bodyColor: string,
   thinking: boolean,
   dark: boolean,
   drink: DrinkKind,
-  // which hand's side the drink stands on
   drinkSide: -1 | 1,
   // while they throw, that arm is a part of its own
   throwing = false,
@@ -177,7 +172,7 @@ export function throwingArmGeometry(bodyColor: string): BufferGeometry {
   return merged(armParts(bodyColor, [-1])).translate(-x, -y, -z)
 }
 
-/** Head and accessory, centred on the neck pivot so it can turn on its own. */
+/** Centred on the neck pivot, so it can turn on its own. */
 export function headGeometry(bodyColor: string, accessory: AvatarAccessory): BufferGeometry {
   return merged([
     painted(new SphereGeometry(0.2, 32, 24), bodyColor, placed([0, 0, 0], [1, 1.06, 1])),
@@ -192,7 +187,7 @@ export function headGeometry(bodyColor: string, accessory: AvatarAccessory): Buf
   ])
 }
 
-// A patch of the head, just outside it, where the face is painted.
+// Just outside the head, so the painted face shows over it.
 export const faceGeometry = new SphereGeometry(
   0.2025,
   24,

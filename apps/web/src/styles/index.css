@@ -147,7 +147,6 @@
     background: var(--card-back);
   }
 
-  /* Felt lit from above, inside a padded wooden rail (the border-box layer). */
   .table-surface {
     position: relative;
     border: 9px solid transparent;
@@ -180,7 +179,6 @@
     pointer-events: none;
   }
 
-  /* A slow patch of light wandering over the felt; only while the table is allowed ambient motion. */
   .table-surface[data-ambient='true']::after {
     content: '';
     position: absolute;
@@ -218,7 +216,6 @@
     animation-delay: inherit;
   }
 
-  /* Opacity only, so the light never moves anything. */
   .table-surface[data-ambient='true']::after {
     transition: opacity 1.2s ease;
   }

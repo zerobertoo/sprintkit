@@ -1,6 +1,6 @@
 import type { RoomGroup } from '@sprintkit/shared'
 
-// Theme tokens (styles/tokens.css), so each color follows light and dark.
+// The length must match the --group-N tokens in styles/tokens.css.
 export const GROUP_PALETTE = Array.from({ length: 8 }, (_, index) => `var(--group-${index})`)
 
 export function groupColorOf(groups: readonly RoomGroup[], groupId: string | null): string | null {

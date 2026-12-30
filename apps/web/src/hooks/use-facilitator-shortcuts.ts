@@ -4,10 +4,6 @@ import { isTypingTarget } from './use-vote-shortcuts.ts'
 
 export type FacilitatorShortcut = 'reveal' | 'reset'
 
-/**
- * R reveals the cards while voting (once somebody voted) and N starts the next round after the reveal.
- * @returns the action for the key, or undefined when the key means nothing in this phase.
- */
 export function facilitatorShortcutFor(
   key: string,
   phase: Phase,

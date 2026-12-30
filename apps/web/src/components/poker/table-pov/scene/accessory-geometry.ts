@@ -41,7 +41,6 @@ function headphonesParts(): BufferGeometry[] {
 }
 
 function glassesParts(): BufferGeometry[] {
-  // each rim follows the curve of the head
   const rim = (side: number) =>
     new Matrix4()
       .makeRotationFromEuler(new Euler(-0.18, side * 0.46, 0, 'YXZ'))
@@ -49,7 +48,6 @@ function glassesParts(): BufferGeometry[] {
   return [
     ...[-1, 1].flatMap((side) => [
       painted(new TorusGeometry(0.052, 0.0065, 8, 32), FRAME, rim(side)),
-      // the arms of the frame rest on the head all the way back to the ear
       limb([side * 0.126, 0.05, 0.172], [side * 0.162, 0.05, 0.12], 0.006, FRAME),
       limb([side * 0.162, 0.05, 0.12], [side * 0.194, 0.044, 0.055], 0.006, FRAME),
       limb([side * 0.194, 0.044, 0.055], [side * 0.202, 0.022, -0.012], 0.006, FRAME),
@@ -58,7 +56,6 @@ function glassesParts(): BufferGeometry[] {
   ]
 }
 
-// A shell over the head whose lower edge follows a hairline: fringe in front, nape behind.
 function hairShell(): BufferGeometry {
   const around = 72
   const down = 24

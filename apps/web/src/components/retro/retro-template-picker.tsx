@@ -7,7 +7,7 @@ interface RetroTemplatePickerProps {
   onChange: (id: RetroTemplateId) => void
 }
 
-// Toggle buttons rather than a native select: same look and behavior on every system.
+// Not a native select, so it looks and behaves the same on every system.
 export function RetroTemplatePicker({ value, onChange }: RetroTemplatePickerProps) {
   const copy = useCopy()
   return (

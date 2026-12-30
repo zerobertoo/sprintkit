@@ -11,7 +11,7 @@ export function isAmbientActive({ calm, seatCount, tabVisible }: AmbientInput): 
   return !calm && seatCount <= MAX_AMBIENT_SEATS && tabVisible
 }
 
-/** Spreads the breathing phase evenly, so the seats never inhale together. */
+// Staggered so the seats never inhale together.
 export function breathingDelayFor(index: number, seatCount: number): number {
   if (seatCount <= 0) return 0
   return ((index % seatCount) / seatCount) * AMBIENT_CYCLE_SECONDS

@@ -373,10 +373,9 @@
 }
 
 /*
- * Set by the theme button unless motion is calm: the colours cross over on the same clock as the 3D
- * sky. Ink and accents turn over quickly halfway, or they would spend a while the same shade as what
- * is behind them.
- * The `!important` keeps the fade for someone who chose full motion where the system asks for less.
+ * Same clock as the 3D sky. Ink and accents turn over quickly halfway, or they would spend a while the
+ * same shade as what is behind them. `!important` keeps the fade for someone who chose full motion
+ * where the system asks for less.
  */
 :root[data-theme-fade] {
   transition:

@@ -64,9 +64,8 @@ export function RetroColumnView({
   const [anonymous, setAnonymous] = useState(true)
   const [composing, setComposing] = useState(false)
   const title = column.title
-  // Your own draft is the input above, so only other people's show as cards.
+  // Your own draft is already in the composer.
   const othersDrafts = drafts.filter((draft) => !draft.mine)
-  // Once the votes are in, the list leads with what the team cared about most.
   const rules = RETRO_STAGE_RULES[stage]
   const listedCards = rules.ranksByVotes ? rankRetroCards(cards) : cards
 
@@ -82,7 +81,7 @@ export function RetroColumnView({
   const hasUnsentText = useRef(false)
   hasUnsentText.current = text.trim().length > 0
 
-  // Leaving the screen must not leave a half-typed draft showing to everyone; the server drops it on a stage change.
+  // Unmounting must not leave a half-typed draft visible to everyone.
   useEffect(
     () => () => {
       syncDraft.cancel()
@@ -91,7 +90,7 @@ export function RetroColumnView({
     [syncDraft, onDraftClear, column.id],
   )
 
-  // The server drops drafts when authoring ends, so the local text must go too or it would come back on return.
+  // The server drops drafts when authoring ends; keeping the local text would bring it back.
   useEffect(() => {
     if (rules.canAuthorCards) return
     syncDraft.cancel()

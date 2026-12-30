@@ -59,7 +59,6 @@ export function useCardStep(view: PokerRoomView): CardStep {
   return cardStepOf(view, { picked, editingGroupId })
 }
 
-/** The one button that moves the card forward; its label says what the press does. */
 export function CardStepButton({
   view,
   actions,
@@ -74,7 +73,6 @@ export function CardStepButton({
   const running = useRef(false)
   const label = labelOf(step, copy)
   const disabled = step.kind === CARD_STEP.reveal && !step.ready
-  // Without a value there is nothing to send yet: the press takes the user to where one is picked.
   const choosing = step.kind === CARD_STEP.confirm && step.value === null
 
   // Only changes are read out; a button that just appeared says nothing.

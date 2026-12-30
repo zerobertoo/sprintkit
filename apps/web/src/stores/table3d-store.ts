@@ -12,7 +12,7 @@ function browserStorage(): Storage | null {
 
 interface Table3dStore {
   enabled: boolean
-  // Published by the room, which is the one that measures the header; the header toggle reads it.
+  // Published by the room, which measures the header, for the header toggle to read.
   stageHeight: number
   setEnabled: (enabled: boolean) => void
   setStageHeight: (stageHeight: number) => void

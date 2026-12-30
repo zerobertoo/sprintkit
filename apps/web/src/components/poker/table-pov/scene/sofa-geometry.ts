@@ -28,14 +28,6 @@ const framed =
     return fromEdge > 0.27 && fromEdge < 0.37 ? line : ground
   }
 
-/**
- * A square pillow: two sheets sewn at the rim, full in the middle and pulled out at the corners.
- *
- * @param size - width, height and thickness
- * @param print - colour across the front, from 0 to 1 on both sides
- * @param position - where its middle goes
- * @param rotation - lean, turn and tilt
- */
 function pillow(
   [width, height, depth]: Point,
   print: Print,
@@ -64,7 +56,6 @@ function pillow(
   )
 }
 
-/** A stuffed seat or back: a box whose middle swells past its seams. */
 function cushion(size: Point, position: Point, color: string, lean = 0): BufferGeometry {
   const shape = box(size, [0, 0, 0], color, 0.06)
   const vertices = shape.getAttribute('position')
@@ -88,10 +79,8 @@ function cushion(size: Point, position: Point, color: string, lean = 0): BufferG
   return stuffed.rotateX(lean).translate(...position)
 }
 
-/** A throw folded over the arm at `side`, hanging down the outside. */
 function blanket(side: number, ground: string, stripe: string): BufferGeometry {
   const radius = 0.138
-  // from the seat, over the top of the arm and down its outer face
   const across = (t: number): [number, number] => {
     if (t < 0.55) {
       const angle = Math.PI * (1 - t / 0.55)
@@ -119,7 +108,6 @@ export interface SofaStyle {
   wood: string
 }
 
-/** What is left lying on each sofa, so that no two look furnished by the same hand. */
 const DRESSINGS = {
   left: () => [
     ...pillow(
@@ -144,7 +132,6 @@ const DRESSINGS = {
       [0.55, 0.7, 0.04],
       [-0.3, -0.35, 0.22],
     ),
-    // one left flat on the seat
     ...pillow(
       [0.36, 0.35, 0.13],
       striped('#e9ddc0', '#8c3b3b'),
@@ -156,7 +143,6 @@ const DRESSINGS = {
 
 export type SofaDressing = keyof typeof DRESSINGS
 
-/** A two-seat sofa facing +z, with rolled arms and whatever was left on it. */
 export function sofaParts(
   { cloth, seat, wood }: SofaStyle,
   dressing: SofaDressing,

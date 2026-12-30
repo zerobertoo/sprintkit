@@ -19,7 +19,7 @@ interface VolumeStorage {
   setItem: (key: string, value: string) => void
 }
 
-/** The embed uses the no-cookie host and the player API, so the page can set volume and read the position. */
+// No-cookie host for privacy; the player API lets the page set volume and read the position.
 export function songEmbedUrl(videoId: string, pageOrigin: string): string {
   const url = new URL(`https://www.youtube-nocookie.com/embed/${videoId}`)
   url.searchParams.set('enablejsapi', '1')
@@ -37,10 +37,7 @@ export function playerListeningRequest(): string {
   return JSON.stringify({ event: 'listening', id: 'sprintkit', channel: 'widget' })
 }
 
-/**
- * Reads what the player reports about itself. The first delivery carries everything and later ones
- * only what changed, so the result is partial and the caller merges it into what it already knows.
- */
+// Only the player's first delivery carries everything, later ones just the changes: callers merge.
 export function parsePlayerMessage(raw: unknown): Partial<PlayerSnapshot> | null {
   if (typeof raw !== 'string') return null
   try {
@@ -59,7 +56,6 @@ export function parsePlayerMessage(raw: unknown): Partial<PlayerSnapshot> | null
   }
 }
 
-/** What the local player must do to match the room: play or pause, and jump when it drifted too far. */
 export function syncActionsFor(
   room: { playing: boolean; positionMs: number },
   player: PlayerSnapshot,

@@ -5,7 +5,6 @@ import { useMotionStore } from '../stores/motion-store.ts'
 interface MotionLevelState {
   level: MotionLevel
   calm: boolean
-  // True when calm comes only from the system setting, so the interface can say why.
   fromSystem: boolean
 }
 

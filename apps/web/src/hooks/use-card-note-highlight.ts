@@ -4,16 +4,13 @@ import { cardNoteChanged, cardNoteKeyOf } from '../lib/card-note.ts'
 
 const HIGHLIGHT_MS = 1200
 
-/**
- * Tells when the note really changed. `highlighted` is off in calm and for the first note the screen sees;
- * `changeCount` still moves in calm, so the text announcement is not lost.
- */
+// `changeCount` still moves in calm, where `highlighted` stays off, so the announcement is not lost.
 export function useCardNoteHighlight(
   note: CardNote | null,
   calm: boolean,
 ): { highlighted: boolean; changeCount: number } {
   const previous = useRef<CardNote | null | undefined>(undefined)
-  // The effect keys on the content: every room update brings a new note object, which must not end the flash early.
+  // Keyed on content: every room update brings a new note object, which must not end the flash early.
   const noteRef = useRef(note)
   noteRef.current = note
   const key = cardNoteKeyOf(note)

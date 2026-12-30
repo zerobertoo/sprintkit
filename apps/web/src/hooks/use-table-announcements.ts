@@ -9,7 +9,6 @@ import { useMoodAnnouncement } from './use-mood-announcement.ts'
 import { useReactionBubbles } from './use-reaction-bubbles.ts'
 import { useSound } from './use-sound.ts'
 
-/** What the table tells apart from the seats: who arrived (with its sound), reactions and the mood. */
 export function useTableAnnouncements(view: PokerRoomView) {
   const copy = useCopy()
   const arrivals = useArrivals(view.participants, view.viewerId)

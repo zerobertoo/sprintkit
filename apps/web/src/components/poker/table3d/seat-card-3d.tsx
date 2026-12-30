@@ -19,16 +19,15 @@ import {
 import { voteWasChanged } from '../../../lib/vote-change.ts'
 import type { CardTextures } from './use-card-textures.ts'
 
-// The back and the face lie this far either side of the outline, enough to keep them apart in depth.
+// Keeps back, outline and face apart in depth.
 const FACE_GAP = 0.002
 const CARD_CORNER_SHARE = 8 / CARD_UNITS.width
 const HIDDEN_OPACITY = 0.001
 
 export interface SeatCard3dProps {
-  // On the felt, in table units.
   position: { x: number; z: number }
   width: number
-  // The seat has a card on the table: voted, and in the turn.
+  // Voted, and in the turn.
   present: boolean
   vote: string | undefined
   revealed: boolean
@@ -62,10 +61,6 @@ function roundedRectangle(width: number, depth: number, radius: number): Shape {
 
 const secondsNow = () => performance.now() / 1000
 
-/**
- * A seat's vote card lying on the felt. It turns over on the reveal spring after its seat's stagger,
- * driven frame by frame only while it moves; the scene renders on demand otherwise.
- */
 export function SeatCard3d({
   position,
   width,

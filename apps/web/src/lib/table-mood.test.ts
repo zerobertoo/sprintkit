@@ -120,7 +120,6 @@ describe('tableMoodOf with groups', () => {
     expect(tableMoodOf({ ...view, round: 2 })).toBe(TABLE_MOOD.voting)
   })
 
-  // A full room with no turn open is not alone: nobody can vote, so it is never allVoted or waiting.
   it('is neither alone, allVoted nor waiting when no turn is open', () => {
     const view = groupRoom([dev('d1'), dev('d2', true), qa('q1')], null)
     expect(missingVoterCount(view)).toBe(0)

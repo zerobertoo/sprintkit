@@ -28,7 +28,7 @@ interface ThrowTrayProps {
   onThrow: (input: RetroThrowPayload) => Promise<ErrorCode | 'NETWORK' | null>
 }
 
-// The board the points are normalized to is the viewport, because the throw layer covers it.
+// Points are normalized to the viewport because the throw layer covers it.
 function viewportPoint(clientX: number, clientY: number): RetroThrowPoint {
   return toBoardPoint(
     { x: clientX, y: clientY },
@@ -109,11 +109,10 @@ export function ThrowTray({ throwsEnabled, muted, onToggleMuted, onThrow }: Thro
     }
     const next = throwFailureNotice(failure)
     setNotice(next)
-    // The server said to slow down, so the controls pause for a moment instead of inviting another refusal.
     if (throwFailureTraits(failure).startsCooldown) startCooldown()
   }
 
-  // Captured before the focused button sees the key, so Enter throws at the aim instead of toggling the button.
+  // Capture phase, so Enter throws at the aim before the focused button toggles.
   useEffect(() => {
     if (!armed) return
     const kind = armed
@@ -141,7 +140,6 @@ export function ThrowTray({ throwsEnabled, muted, onToggleMuted, onThrow }: Thro
   }
   const statusText = notice ? noticeTexts[notice] : null
 
-  // With throws off the button goes away instead of sitting there disabled.
   if (!throwsEnabled) return null
 
   return (

@@ -37,7 +37,6 @@ function pickFeltLanding(lookup: LandingLookup, random: () => number): PixelPoin
   return centerOf(tableBox)
 }
 
-/** Where a throw starts and lands: from the thrower's seat, or a screen edge when it is not on screen. */
 export function resolveLanding(
   aim: ThrowAim,
   lookup: LandingLookup,

@@ -53,13 +53,6 @@ export const ARRIVAL_PRESENCE_KINDS = ALL_PRESENCE_KINDS.filter(
   (kind) => PRESENCE_KIND_TRAITS[kind].isArrival,
 )
 
-/**
- * Compares two consecutive participant lists and says who arrived, came back, dropped or was removed.
- *
- * @param previous - the list from the last view, or null for the first one (nothing is announced then)
- * @param current - the list from the new view
- * @param viewerId - the person looking, who is never announced to themselves
- */
 export function presenceChanges(
   previous: readonly BaseParticipantView[] | null,
   current: readonly BaseParticipantView[],
@@ -85,7 +78,7 @@ export function presenceChanges(
   const stillListed = new Set(current.map((person) => person.id))
   for (const person of previous) {
     if (person.id === viewerId || stillListed.has(person.id)) continue
-    // A person already shown as disconnected was announced when the connection dropped; pruning them later is not news.
+    // Already announced as disconnected: pruning them later is not news.
     if (person.connected) changes.push({ id: person.id, name: person.name, kind: 'removed' })
   }
 
@@ -94,11 +87,7 @@ export function presenceChanges(
 
 export const BLIP_MS = 5000
 
-/**
- * Drops a "returned" that follows a short blip of the connection, so a flaky network does not announce "is back" over and over.
- *
- * @param droppedAt - when each person's connection last dropped; updated in place
- */
+// Drops "returned" after a short blip, so a flaky network does not repeat it. Mutates `droppedAt`.
 export function settleReturns(
   changes: readonly PresenceChange[],
   droppedAt: Map<string, number>,
@@ -115,7 +104,6 @@ export function settleReturns(
   })
 }
 
-/** The last change of a kind the screen wants to announce, or null. */
 export function announcementOf(
   changes: readonly PresenceChange[],
   announced: readonly PresenceKind[],

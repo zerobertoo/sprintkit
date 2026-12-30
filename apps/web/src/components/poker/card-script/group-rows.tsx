@@ -34,7 +34,6 @@ export function GroupRows({
   controls,
 }: {
   view: PokerRoomView
-  // Null for who only follows along.
   controls: RowControls | null
 }) {
   const copy = useCopy()

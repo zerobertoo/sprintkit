@@ -1,9 +1,6 @@
 import { RETRO_STICKER_KINDS, type RetroStickerView } from '@sprintkit/shared'
 
-/**
- * The reactions to draw on a note's face: the most used first, ties settled by the fixed order of
- * the kinds so the face never reshuffles. The viewer's own reaction always stays visible.
- */
+// Ties follow the kind order so the note never reshuffles; the viewer's own reaction always shows.
 export function topReactions(
   stickers: RetroStickerView[],
   limit: number,

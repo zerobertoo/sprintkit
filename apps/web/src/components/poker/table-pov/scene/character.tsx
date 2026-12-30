@@ -39,7 +39,6 @@ const RESEAT_DAMPING = 6
 const SETTLED = 0.005
 
 const present = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: DoubleSide })
-// Someone who dropped stays at the table, faded and drained of colour.
 const away = new MeshStandardMaterial({
   color: '#8d8d8d',
   vertexColors: true,
@@ -81,7 +80,6 @@ export function characterBodyOf(
   )
 }
 
-/** The head with its accessory and face, around the neck pivot. */
 export function CharacterHead({ seed, connected }: { seed: string; connected: boolean }) {
   const invalidate = useThree((state) => state.invalidate)
   const { bodyColor, inkColor, accessory } = avatarLookOf(seed)

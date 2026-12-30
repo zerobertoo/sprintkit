@@ -198,10 +198,9 @@ export default function PovStage({
   const idle = !calm && !reduced && count <= MAX_AMBIENT_SEATS
   const frameRate = frameRateFor({ idle, calm, tabVisible })
   const dragFrom = useRef<{ x: number; y: number } | null>(null)
-  // The attribute lets the browser test read the turn of the head without comparing pixels only.
+  // The browser test reads the turn of the head from this attribute.
   const [controls] = useState(() =>
     createPovControls((look) => {
-      // Adding 0 turns a -0 into 0.
       const yaw = Math.round(look.yaw * 100) / 100 + 0
       if (stage.current) stage.current.dataset.lookYaw = yaw.toFixed(2)
     }),
@@ -241,7 +240,7 @@ export default function PovStage({
   return (
     <>
       {/* Outside the stage: inside a size container, "fixed" would measure from it, not the screen. */}
-      {/* The flat layer plays for calm and muted viewers, and while the room is still loading. */}
+      {/* The flat layer covers calm viewers, and everyone while the room is still loading. */}
       <PokerThrowLayer view={view} accepting={!(throwsIn3d && shown)} />
       <section
         ref={stage}
@@ -277,7 +276,7 @@ export default function PovStage({
           <div aria-hidden="true" className="absolute inset-0">
             <Canvas
               shadows="percentage"
-              // the theme transition keeps the sky out of its dissolve with it
+              // the theme dissolve uses the stencil to leave the sky out
               gl={{ stencil: true }}
               dpr={reduced ? 1 : [1, 1.5]}
               frameloop={!compiled || frameRate === FRAME_RATE.paused ? 'never' : 'demand'}

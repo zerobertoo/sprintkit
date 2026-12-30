@@ -40,7 +40,7 @@ function centerOfElement(element: Element): PixelPoint {
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
 }
 
-// Read once at launch, never per frame, so a throw costs a few layout reads and no more.
+// Layout reads: call once per throw, never per frame.
 function readLandingLookup(): LandingLookup {
   // A hidden table measures as an empty box in the corner of the screen.
   const tableBox = document.querySelector(TABLE_SELECTOR)?.getBoundingClientRect()

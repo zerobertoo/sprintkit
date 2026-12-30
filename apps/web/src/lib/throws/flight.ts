@@ -12,7 +12,6 @@ export interface Viewport {
   height: number
 }
 
-/** One sampled moment of a flight. Positions are pixels from the layer's top-left corner. */
 export interface FlightFrame {
   offset: number
   x: number
@@ -24,21 +23,20 @@ export interface FlightFrame {
 }
 
 export const FLIGHT_FRAME_COUNT = 32
-// A throw never starts this close to where it lands, as a share of the screen diagonal.
 export const MIN_THROW_DISTANCE_RATIO = 0.1
 
-// How far a plane swerves off the straight line, as a share of the screen height.
+// Share of the screen height.
 const GLIDE_SWOOP = 0.07
 // A short flight swerves less, or the nose would whip round.
 const GLIDE_SWOOP_PER_LENGTH = 0.1
-// How high a lob rises above the straight line, as a share of the screen height.
+// Share of the screen height.
 const LOB_RISE = 0.22
 // The paper plane icon points up and to the right, so its nose is 45 degrees off the heading.
 const PAPER_PLANE_ICON_OFFSET_DEGREES = 45
 // Mirrored, the same nose points up and to the left.
 const MIRRORED_PLANE_ICON_OFFSET_DEGREES = 135
 const TABLE_LANDING_INSET = 0.12
-// Keeps a seat throw from starting in a corner, where it would cut across the whole screen.
+// Keeps a screen-edge origin out of the corners, where the throw would cut across the whole screen.
 const ORIGIN_EDGE_MARGIN = 0.15
 
 const flightProgress = Array.from(
@@ -46,7 +44,6 @@ const flightProgress = Array.from(
   (_, index) => index / (FLIGHT_FRAME_COUNT - 1),
 )
 
-// Linear interpolation through (time, value) stops; the stops decide where the speed changes.
 function between(progress: number, times: readonly number[], values: readonly number[]): number {
   for (let index = 1; index < times.length; index += 1) {
     const end = times[index] ?? 1
@@ -133,16 +130,11 @@ function lobFrames(
       [0, 0.3, 0.75, 1],
       splatsOnArrival ? [0.6, 1.2, 1.3, 1.9] : [0.6, 1.2, 1.3, 1.1],
     ),
-    // A tomato flattens as it hits, instead of just fading out.
     scaleY: splatsOnArrival ? between(progress, [0, 0.75, 0.9, 1], [1, 1, 1, 0.55]) : 1,
     opacity: between(progress, [0, 0.8, 0.9, 1], [1, 1, 1, 0]),
   }))
 }
 
-/**
- * A flight is a function of progress, so the plane has no corners: its nose follows the real path,
- * and the lob keeps one arc. The sprite plays the sampled frames once.
- */
 export function buildFlightFrames(
   kind: RetroThrowKind,
   from: PixelPoint,
@@ -154,7 +146,7 @@ export function buildFlightFrames(
     : lobFrames(kind, from, to, viewport)
 }
 
-/** Calm mode and reduced motion: the item appears at the target, holds for a moment and fades out. */
+/** For calm mode and reduced motion. */
 export function buildFadeFrames(target: PixelPoint): FlightFrame[] {
   const stops = [
     { offset: 0, opacity: 0 },
@@ -173,8 +165,8 @@ export function buildFadeFrames(target: PixelPoint): FlightFrame[] {
 }
 
 /**
- * A point on the screen edge farthest from the target, for a throw whose thrower is not on screen.
- * It never depends on who threw, which the retro's anonymous throws rely on.
+ * For a thrower who is not on screen. Must never depend on who threw: the retro's throws are
+ * anonymous.
  */
 export function pickSeatOrigin(
   target: PixelPoint,
@@ -203,7 +195,6 @@ export function pickSeatOrigin(
   }
 }
 
-/** A spot on the felt for a throw at the table, kept away from the table's border. */
 export function pickTableLanding(box: BoardRect, random: () => number): PixelPoint {
   const span = 1 - 2 * TABLE_LANDING_INSET
   return {

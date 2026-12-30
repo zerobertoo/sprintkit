@@ -4,7 +4,7 @@ import { useCopy } from '../../hooks/use-copy.ts'
 import { usePanelDisclosure } from '../../hooks/use-panel-disclosure.ts'
 import { Button } from '../ui/button.tsx'
 
-// The card panel where there is no room beside the table and below it nobody sees it.
+// A bottom sheet for when the panel does not fit beside the table: below it nobody would see it.
 export function CardSheet({ needsValue, children }: { needsValue: boolean; children: ReactNode }) {
   const copy = useCopy()
   const { id, trigger, expanded, toggle, close, closeOnEscape } = usePanelDisclosure(needsValue)

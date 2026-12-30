@@ -4,7 +4,6 @@ import { useCopy, useLanguage } from '../../../../hooks/use-copy.ts'
 import { useWallPictureStore } from '../../../../stores/wall-picture-store.ts'
 import { Button } from '../../../ui/button.tsx'
 
-/** The facilitator's way to change the pictures ahead of the week, asked twice. */
 export function ArtworksRefresh({ availableAt }: { availableAt: number }) {
   const copy = useCopy()
   const language = useLanguage()

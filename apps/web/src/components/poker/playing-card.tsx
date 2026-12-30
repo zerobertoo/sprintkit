@@ -18,7 +18,7 @@ const VALUE_CLASSES: Record<CardSize, string> = {
   mini: 'font-mono text-base font-medium leading-none',
 }
 
-// A custom card holds up to 8 characters: they wrap instead of being cut by the narrow card.
+// Custom cards go up to 8 characters: wrap them instead of cutting.
 const LONG_VALUE_CLASSES = 'px-0.5 text-center font-mono text-xs font-medium break-all'
 
 const ICON_CLASSES: Record<CardSize, string> = {

@@ -25,7 +25,6 @@ export interface SeatActions {
   }
 }
 
-/** What the viewer may do from someone's seat; an action that is not allowed is left out. */
 export function seatActionsOf(
   view: PokerRoomView,
   participant: ParticipantView,
@@ -54,7 +53,6 @@ export interface SeatAim {
   onAim: () => void
 }
 
-/** The throw target over someone's seat; none while nothing is picked, or on the viewer's own seat. */
 export function seatAimOf(
   {
     aiming,

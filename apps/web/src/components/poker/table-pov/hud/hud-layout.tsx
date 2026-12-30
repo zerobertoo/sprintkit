@@ -40,7 +40,7 @@ interface PovHudProps {
   actions: PovHudActions
 }
 
-/** The room's controls laid over the stage. Every block keeps its place, so no state moves the scene. */
+/** Every block keeps its place, so no state moves the scene. */
 export function PovHud({ view, revealed, countdown, consensus, actions }: PovHudProps) {
   const copy = useCopy()
   const { reactions, moodHint, moodAnnouncement } = useTableAnnouncements(view)

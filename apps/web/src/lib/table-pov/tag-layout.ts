@@ -1,6 +1,5 @@
 export interface TagAnchor {
   id: string
-  // Where the person's head lands on the stage, in pixels.
   x: number
   y: number
   behind: boolean
@@ -13,7 +12,6 @@ export interface PlacedTag {
   x: number
   y: number
   edge: TagEdge
-  // How far the tag had to move away from its head.
   shift: { x: number; y: number }
 }
 
@@ -97,8 +95,8 @@ function freeSpotNear(
 }
 
 /**
- * Places one name tag per person: above their head, never on top of another tag while the stage has
- * room. Whoever is out of the frame is pinned to their side, unseen, and takes no room there.
+ * Tags never overlap while the stage has room. Whoever is out of the frame is pinned to their side,
+ * unseen, and takes no room there.
  *
  * @param anchors - in a stable order, which decides who keeps the spot over a head
  * @param previous - the last result, so a tag that had to move stays put instead of hopping

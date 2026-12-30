@@ -1,6 +1,6 @@
 import type { OffscreenSides } from './tag-layout.ts'
 
-/** Who is out of the frame, told to React only when it changes, never once per frame. */
+/** Notifies React only on change, not on every frame. */
 export function createOffscreenChannel() {
   let sides: OffscreenSides = { left: [], right: [] }
   const listeners = new Set<() => void>()

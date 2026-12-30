@@ -1,4 +1,3 @@
-// Named by role, in seconds, so every animated piece of the room shares one vocabulary.
 export const MOTION = {
   duration: {
     fade: 0.2,

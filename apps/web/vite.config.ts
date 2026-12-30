@@ -6,7 +6,7 @@ const serverPort = process.env.PORT ?? '3000'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // Both the entry chunk (about 870 kB) and the on-demand three.js one are over the default 500 kB.
+  // The entry chunk and the on-demand three.js one both exceed the default 500 kB.
   build: { chunkSizeWarningLimit: 1100 },
   server: {
     port: 5173,

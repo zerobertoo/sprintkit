@@ -20,7 +20,7 @@ export function createGpuCache<T extends Disposable>() {
   }
 }
 
-// three uploads a disposed resource again if it is drawn again, so the caches keep what they built.
+// three re-uploads a disposed resource if it is drawn again, so the caches keep what they built.
 export function disposeGpuCaches(): void {
   for (const resources of caches) {
     for (const resource of resources.values()) resource.dispose()

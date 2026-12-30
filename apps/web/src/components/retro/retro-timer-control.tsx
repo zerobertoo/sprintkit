@@ -66,10 +66,7 @@ interface RetroTimerControlProps {
   onStop: () => void
 }
 
-/**
- * The facilitator's timer lives in one fixed-size button: idle it offers the presets, running it shows the
- * countdown and offers the actions. Nothing around it moves when the timer starts or ends.
- */
+// One fixed-size button for idle and running, so nothing around it moves when the timer starts or ends.
 export function RetroTimerControl({ timer, onStart, onExtend, onStop }: RetroTimerControlProps) {
   const copy = useCopy()
   const rootRef = useRef<HTMLDivElement>(null)

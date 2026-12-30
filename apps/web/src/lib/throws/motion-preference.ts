@@ -8,7 +8,7 @@ export function showsThrows(playback: ThrowPlayback): playback is VisibleThrowPl
   return playback !== THROW_PLAYBACK.none
 }
 
-// `calm` is the app's calm mode; the retro never passes it and keeps flying.
+// The retro never passes `calm`, so its throws keep flying in calm mode.
 export function decideThrowPlayback(input: {
   muted: boolean
   prefersReducedMotion: boolean
@@ -22,7 +22,7 @@ export function decideThrowPlayback(input: {
   return input.calm ? THROW_PLAYBACK.fade : THROW_PLAYBACK.full
 }
 
-// With no saved choice, throws start muted for people who asked their system for less motion.
+// With no saved choice, a system asking for less motion starts muted.
 export function readThrowMute(
   storage: Pick<Storage, 'getItem'> | null,
   prefersReducedMotion: boolean,

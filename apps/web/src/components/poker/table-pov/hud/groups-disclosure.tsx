@@ -14,7 +14,7 @@ export function GroupsDisclosure({
   needsValue: boolean
   // The controls stay mounted without groups, so they can move the focus when the first one appears.
   hasGroups: boolean
-  // Two columns, for a stage too short to stack them. So wide a panel stays closed until asked for.
+  // Two columns for a short stage; a panel that wide stays closed until asked for.
   split: boolean
   children: ReactNode
 }) {

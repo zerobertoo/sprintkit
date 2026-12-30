@@ -1,7 +1,6 @@
 import { COFFEE_CARD } from '@sprintkit/shared'
 
-// Cards are laid out in the units of the DESIGN.md playing card (63 x 91, 8px radius, 8px inner frame
-// on the back), then scaled up so the value stays sharp when the camera brings the card close.
+// Units of the DESIGN.md playing card, scaled up so the value stays sharp when the camera is close.
 export const CARD_UNITS = { width: 63, height: 91 } as const
 const TEXTURE_SCALE = 4
 export const CARD_TEXTURE_SIZE = {
@@ -12,8 +11,8 @@ export const CARD_TEXTURE_SIZE = {
 const CARD_RADIUS = 8
 const CARD_BORDER = 1
 const VALUE_FONT_WEIGHT = 500
-// Larger than the 24px DESIGN.md card value: the 3D card is seat-card size on screen (34px wide at the
-// least), and at that width a 38 of 63 unit value stands 0.7 * 38 * 34 / 63 = 14px tall.
+// Larger than the 24px DESIGN.md value: on screen the 3D card can be 34px wide, where 38 units make
+// digits 0.7 * 38 * 34 / 63 = 14px tall.
 const VALUE_MAX_FONT_SIZE = 38
 const VALUE_SIDE_PADDING = 4
 const FONT_FAMILY = '"DM Mono", ui-monospace, monospace'
@@ -28,9 +27,8 @@ const CLUB_SIZE = 12
 const CLUB_STROKE = 1.4
 const COFFEE_SIZE = 28
 const COFFEE_STROKE = 1.5
-// lucide draws its icons in a 24-unit box.
 const ICON_BOX = 24
-// Lucide's "club" and "coffee", as in the 2D card.
+// Lucide's "club" and "coffee", as on the 2D card.
 const CLUB_PATHS = [
   'M17.28 9.05a5.5 5.5 0 1 0-10.56 0A5.5 5.5 0 1 0 12 17.66a5.5 5.5 0 1 0 5.28-8.6Z',
   'M12 17.66V22',
@@ -48,9 +46,8 @@ export interface CardPalette {
   border: string
   back: string
   backInk: string
-  // The back's diamond lines: the foreground at 18%, as `--card-pattern` mixes it.
   pattern: string
-  // The ochre outline on an extreme card, darker in light so it shows against the felt.
+  // Extreme-card outline, darker in light so it shows against the felt.
   outline: string
 }
 
@@ -137,7 +134,7 @@ function strokeIcon(
   target.restore()
 }
 
-// Shrinks only values too wide for the card (long custom cards), so "5" and "13" share one size.
+// Shrinks only values too wide for the card, so "5" and "13" share one size.
 function valueFontSize(target: CardPaintTarget, value: string): number {
   target.font = `${VALUE_FONT_WEIGHT} ${VALUE_MAX_FONT_SIZE}px ${FONT_FAMILY}`
   const width = target.measureText(value).width
@@ -145,7 +142,6 @@ function valueFontSize(target: CardPaintTarget, value: string): number {
   return width <= available ? VALUE_MAX_FONT_SIZE : (VALUE_MAX_FONT_SIZE * available) / width
 }
 
-/** Paints the face of a card with its value on a 2D canvas context the size of `CARD_TEXTURE_SIZE`. */
 export function paintCardFace(
   target: CardPaintTarget,
   value: string,
@@ -179,7 +175,7 @@ export function paintCardFace(
     target.textAlign = 'center'
     target.textBaseline = 'alphabetic'
     target.fillStyle = palette.foreground
-    // Centred on the glyphs' own ink, not on the em box, so digits sit in the middle of the card.
+    // Centred on the glyphs' ink, not on the em box, so digits sit in the middle of the card.
     const metrics = target.measureText(value)
     const inkMiddle = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2
     target.fillText(value, CARD_UNITS.width / 2, CARD_UNITS.height / 2 + inkMiddle)
@@ -197,7 +193,6 @@ function strokeDiamondLines(
   const reach = width + height
   target.beginPath()
   for (let offset = -reach; offset <= reach; offset += PATTERN_SPACING) {
-    // Rising and falling diagonals across the frame, so they cross into diamonds.
     target.moveTo(left + offset, top + height)
     target.lineTo(left + offset + height, top)
     target.moveTo(left + offset, top)
@@ -206,7 +201,6 @@ function strokeDiamondLines(
   target.stroke()
 }
 
-/** Paints the back of a card: the card-back green, the diamond frame and the club medallion. */
 export function paintCardBack(
   target: CardPaintTarget,
   dark: boolean,

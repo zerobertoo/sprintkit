@@ -25,7 +25,6 @@ interface RetroActionItemsProps {
   onDelete: (id: string) => void
 }
 
-// The header and every row share these columns: done, problem, action, owner and one 44px control.
 const TABLE_COLUMNS =
   'min-[800px]:grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_12rem_2.75rem] min-[800px]:gap-x-3'
 
@@ -34,7 +33,7 @@ const ROW_CLASSES = `grid gap-3 p-3 min-[800px]:items-start ${TABLE_COLUMNS}`
 const FIELD_CLASSES =
   'field-sizing-content min-h-11 w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-[0.8125rem] pointer-coarse:text-base placeholder:text-muted-foreground'
 
-// The label shows only on a phone, where there is no header row above the fields; the field keeps its own accessible name.
+// The label is aria-hidden because each field already has its own accessible name.
 function Cell({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -130,7 +129,7 @@ interface TextCellProps {
   onCommit: (value: string) => void
 }
 
-// Commits on blur so a half-typed sentence never goes out, and only when it actually changed.
+// Commits on blur so a half-typed sentence never goes out.
 function TextCell({ value, label, placeholder, done, onCommit }: TextCellProps) {
   const [draft, setDraft] = useState(value)
   const [seen, setSeen] = useState(value)

@@ -44,7 +44,7 @@ export function turnHintOf(view: TurnView, copy: Copy): string | null {
   return TURN_HINT_BY_STATE[viewerTurnState(view)](turnName, copy, facilitates)
 }
 
-// The turn text comes first; a revealed round leaves the line to the verdict.
+// A revealed round leaves the line to the verdict.
 export function tableHintOf(
   view: TurnView & Parameters<typeof missingVoterCount>[0],
   mood: TableMood,

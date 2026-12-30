@@ -13,7 +13,6 @@ export function returnFocusToThrowTrigger() {
     ?.focus({ preventScroll: true })
 }
 
-/** Sends the picked item at a target; a refused throw keeps aiming so the person can try again. */
 export function useAimThrow(): (target: AimTarget) => Promise<void> {
   const copy = useCopy()
   const sendPokerThrow = useRoomStore((state) => state.sendPokerThrow)

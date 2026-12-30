@@ -4,7 +4,7 @@ interface StableLabelProps {
   align?: 'start' | 'center'
 }
 
-// Every label occupies the same cell, so the control is as wide as the longest one and never resizes when the text changes.
+// All labels share one grid cell, so the control never resizes when the text changes.
 export function StableLabel({ labels, current, align = 'center' }: StableLabelProps) {
   return (
     <span

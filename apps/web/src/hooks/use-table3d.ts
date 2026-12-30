@@ -7,11 +7,6 @@ import { useMotionStore } from '../stores/motion-store.ts'
 import { useTable3dStore } from '../stores/table3d-store.ts'
 import { useNarrowScreen } from './use-narrow-screen.ts'
 
-/**
- * Whether the 3D table is on, and why not when it cannot be.
- * @param measuredStageHeight given by the room, which measures the header itself; the header toggle
- *   reads the value the room publishes
- */
 export function useTable3d(seatCount: number, measuredStageHeight?: number) {
   const [webgl] = useState(hasWebglSupport)
   const [softwareRendering] = useState(isSoftwareRendering)

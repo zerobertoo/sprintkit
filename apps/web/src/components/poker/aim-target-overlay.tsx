@@ -5,7 +5,7 @@ interface AimTargetOverlayProps {
   shaped?: boolean
 }
 
-// Covers its (relatively positioned) parent while aiming, so the whole seat or table is the target.
+// The parent must be positioned: this covers all of it.
 export function AimTargetOverlay({ label, onAim, shaped = false }: AimTargetOverlayProps) {
   const look = shaped
     ? 'peer [clip-path:var(--felt-shape)] outline-none'

@@ -4,13 +4,7 @@ import { useEffect } from 'react'
 // a lost context never finishes compiling, and the room must not stay covered for it
 const COMPILE_LIMIT_MS = 5000
 
-/**
- * Compiles the shaders while nothing is being drawn, so the first frame does not freeze the page.
- *
- * @param compiled - whether that is done and frames may be drawn
- * @param onCompiled - the shaders are ready
- * @param onShown - the first frame is on screen
- */
+/** Compiles the shaders while nothing is being drawn, so the first frame does not freeze the page. */
 export function SceneWarmup({
   compiled,
   onCompiled,

@@ -15,7 +15,7 @@ const AVATAR_SIZES = {
 
 type AvatarSize = keyof typeof AVATAR_SIZES
 
-// Decorative: the name always sits next to it, so a screen reader gets nothing extra from the face.
+// Decorative (empty alt): the name always sits next to the face.
 export function Avatar({ seed, size = 'small', dimmed = false, className = '' }: AvatarProps) {
   const { pixels, className: sizeClassName } = AVATAR_SIZES[size]
 

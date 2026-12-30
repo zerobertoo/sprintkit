@@ -8,7 +8,7 @@ export function typicalFrameMs(gaps: readonly number[]): number {
 
 let displayFrame = SIXTY_HZ_FRAME_MS
 
-/** How far apart this browser draws frames when it has nothing to do: 33 ms in an energy saver. */
+/** The frame interval of an idle browser: 33 ms in an energy saver. */
 export const displayFrameMs = () => displayFrame
 
 export function measureDisplayFrameMs(): Promise<void> {

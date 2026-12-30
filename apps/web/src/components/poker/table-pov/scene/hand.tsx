@@ -25,20 +25,15 @@ export interface HandProps {
   layout: HandLayout
   textures: CardTextures
   selected: string | null
-  // The card under the pointer or holding the focus.
   raised: number | null
   enabled: boolean
-  // Voting is closed: the hand goes down, out of the way of the table.
   lowered: boolean
   calm: boolean
   motion: MotionFlag
   buttons: Map<string, HTMLElement>
 }
 
-/**
- * The viewer's own cards, fixed to the body rather than to the head: turning to look around
- * leaves them behind. It also keeps the HTML button of each card on top of its card.
- */
+/** Fixed to the body, not the head: turning to look around leaves the cards behind. */
 export function Hand({
   count,
   cards,

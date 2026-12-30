@@ -36,7 +36,6 @@ const VIEWER_HAND = new Vector3(0.22, -0.3, -0.6)
 const VIEWER_FACE = new Vector3(0, -0.03, -0.75)
 const FELT_SPREAD = 0.55
 const UP = new Vector3(0, 1, 0)
-// Just in front of the face, measured from the middle of the head.
 const FACE_DEPTH = 0.215
 const HEAD_BACK = -0.06
 // A splat on the viewer is close to the lens, so it is drawn smaller and runs down.
@@ -170,7 +169,6 @@ function ThrownItem({ flight, count, viewerId, seats, motion, onDone }: ThrownIt
         const at = new Vector3(...to)
         const towardsLens = camera.position.clone().sub(at).normalize()
         const stuckToSomeone = aim.type === THROW_AIM.seat
-        // What bounces off someone ends on the table in front of them.
         const beside = atViewer ? camera.position.toArray() : (target?.body ?? to)
         const [x, z] = restSpotNear(beside[0], beside[2], tableSizeFor(count))
         hit.current = {
@@ -193,7 +191,6 @@ function ThrownItem({ flight, count, viewerId, seats, motion, onDone }: ThrownIt
         node.position.set(...arcPoint(from, rest, dropped, 0.16))
         node.scale.setScalar(scale + (restScale - scale) * dropped)
         if (dropped < 1 && tumbles) shape.rotation.set(dropped * 5, dropped * 3, 0)
-        // A plane ends level, still pointing the way it flew.
         if (!tumbles) {
           node.lookAt(node.position.clone().add(heading))
           node.rotateZ(PLANE_LEAN * dropped)

@@ -5,7 +5,6 @@ export interface ExtremeCards {
   highest: string | null
 }
 
-// Only meaningful cards count: "?" and the coffee break say nothing about size.
 export function extremeKindOf(
   vote: string | undefined,
   extremes: ExtremeCards | null,

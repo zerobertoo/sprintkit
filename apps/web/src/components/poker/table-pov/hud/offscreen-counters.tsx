@@ -11,7 +11,6 @@ const SIDES = [
   { side: 'right', Icon: ChevronRight, position: 'right-2 flex-row-reverse' },
 ] as const
 
-/** One button per side of the stage, for the people out of the frame there. */
 export function OffscreenCounters({
   channel,
   colleagues,
