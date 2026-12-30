@@ -52,8 +52,12 @@ const browser = await chromium.launch({
   args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'],
 })
 
-async function openRoom({ width, height, language = 'en', theme = 'light', people = 1 }) {
-  const context = await browser.newContext({ locale: 'en-US', viewport: { width, height } })
+async function openPage({ width, height, language = 'en', theme = 'light', storageState }) {
+  const context = await browser.newContext({
+    locale: 'en-US',
+    viewport: { width, height },
+    storageState,
+  })
   await context.addInitScript(hideSoftwareRenderer)
   await context.addInitScript(
     ([lang, mode]) => {
@@ -65,9 +69,14 @@ async function openRoom({ width, height, language = 'en', theme = 'light', peopl
   )
   const page = await context.newPage()
   page.on('pageerror', (error) => failures.push(error.message))
+  return { page, context }
+}
+
+async function openRoom({ people = 1, ...view }) {
+  const { page, context } = await openPage(view)
   await page.goto(baseUrl)
-  await page.getByLabel(TEXT[language].name).fill('Ana')
-  await page.getByRole('button', { name: TEXT[language].create }).click()
+  await page.getByLabel(TEXT[view.language ?? 'en'].name).fill('Ana')
+  await page.getByRole('button', { name: TEXT[view.language ?? 'en'].create }).click()
   await page.waitForURL(/\/r\//)
   const roomId = page.url().split('/r/')[1]
   const sockets = []
@@ -172,7 +181,11 @@ const drawsOf = async (page) =>
 }
 
 for (const people of [2, 8, 18]) {
-  // More rooms here risk the server's limit of ten new rooms a minute.
+  // One room for all the sizes: the server limits how many rooms one address creates per minute.
+  const room = await openRoom({ width: 1872, height: 1000, people })
+  const url = room.page.url()
+  const storageState = await room.context.storageState()
+  await room.context.close()
   for (const [width, height, language, theme] of [
     [1024, 600, 'en', 'light'],
     [1872, 640, 'pt-BR', 'dark'],
@@ -180,7 +193,9 @@ for (const people of [2, 8, 18]) {
     [1872, 1000, 'en', 'light'],
   ]) {
     const label = `${people}p-${width}x${height}-${theme}`
-    const { page, context, sockets } = await openRoom({ width, height, language, theme, people })
+    const { page, context } = await openPage({ width, height, language, theme, storageState })
+    await page.goto(url)
+    await page.waitForTimeout(3000)
     await openMirror(page, language)
     check(`${label}: mirror drawn`, (await drawsOf(page)) >= 1)
     const clip = await mirrorClip(page, people)
@@ -203,9 +218,9 @@ for (const people of [2, 8, 18]) {
     check(`${label}: no tag or hud block over the mirror`, covering === 0)
     await page.screenshot({ path: `${outputDir}/${label}.png` })
     await page.screenshot({ clip, path: `${outputDir}/${label}-mirror.png` })
-    for (const socket of sockets) socket.disconnect()
     await context.close()
   }
+  for (const socket of room.sockets) socket.disconnect()
 }
 
 await browser.close()
