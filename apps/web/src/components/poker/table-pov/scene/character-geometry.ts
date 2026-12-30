@@ -17,6 +17,7 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { AvatarAccessory } from '../../../../lib/avatar.ts'
 import { TABLE_HEIGHT } from '../../../../lib/table-pov/camera.ts'
+import { THROW_SHOULDER } from '../../../../lib/table-pov/throw-motion.ts'
 import { accessoryParts } from './accessory-geometry.ts'
 import { chairParts } from './chair-geometry.ts'
 import { drinkParts } from './drink-geometry.ts'
@@ -53,8 +54,8 @@ const FOREARM_HEIGHT = TABLE_HEIGHT + 0.125
 export const CARD_STAND_DEPTH = 0.5
 
 /** Both arms, bent at the elbow with the forearms on the rail, each ending in a plain mitten. */
-function armParts(color: string): BufferGeometry[] {
-  return [-1, 1].flatMap((side) => {
+function armParts(color: string, sides: readonly number[]): BufferGeometry[] {
+  return sides.flatMap((side) => {
     const path = new CatmullRomCurve3(
       (
         [
@@ -123,6 +124,8 @@ export function bodyGeometry(
   drink: DrinkKind,
   // which hand's side the drink stands on
   drinkSide: -1 | 1,
+  // while they throw, that arm is a part of its own
+  throwing = false,
 ): BufferGeometry {
   const legs = [-1, 1].flatMap((side) => [
     limb([side * 0.11, 0.53, -0.05], [side * 0.13, 0.53, 0.3], 0.08, TROUSERS),
@@ -156,7 +159,7 @@ export function bodyGeometry(
       ),
     ),
     painted(new CylinderGeometry(0.06, 0.07, 0.1, 16), bodyColor, placed([0, 1.1, -0.08])),
-    ...armParts(bodyColor),
+    ...armParts(bodyColor, throwing ? [1] : [-1, 1]),
     ...legs,
     ...chairParts(dark),
     ...(thinking ? cardStandParts() : []),
@@ -166,6 +169,12 @@ export function bodyGeometry(
       dark ? '#c9c2b0' : '#f1ede1',
     ),
   ])
+}
+
+/** Centred on its shoulder, so it can swing. */
+export function throwingArmGeometry(bodyColor: string): BufferGeometry {
+  const [x, y, z] = THROW_SHOULDER
+  return merged(armParts(bodyColor, [-1])).translate(-x, -y, -z)
 }
 
 /** Head and accessory, centred on the neck pivot so it can turn on its own. */

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { MathUtils, type PerspectiveCamera } from 'three'
 import { povFov, povPose } from '../../../../lib/table-pov/camera.ts'
 import { MAX_ANIMATION_STEP_SECONDS } from '../../../../lib/table-pov/frame-policy.ts'
+import { flinchAt, isFlinching, latestElapsed } from '../../../../lib/table-pov/throw-motion.ts'
 import type { PovControls } from '../pov-controls.ts'
 import type { MotionFlag } from './frame-driver.tsx'
 
@@ -14,11 +15,13 @@ export function CameraRig({
   controls,
   calm,
   motion,
+  hitsAt,
 }: {
   count: number
   controls: PovControls
   calm: boolean
   motion: MotionFlag
+  hitsAt: readonly number[]
 }) {
   const invalidate = useThree((state) => state.invalidate)
   const current = useRef({ yaw: 0, pitch: 0 })
@@ -40,7 +43,11 @@ export function CameraRig({
     // The hand reads the turn from here to stay with the body while the head moves.
     camera.userData.look = now
     camera.position.set(...position)
-    camera.rotation.set(pitch + now.pitch, now.yaw, 0, 'YXZ')
+    const sinceHit = latestElapsed(hitsAt, performance.now())
+    const flinch = flinchAt(sinceHit)
+    camera.rotation.set(pitch + now.pitch + flinch * 0.02, now.yaw, flinch * 0.025, 'YXZ')
+    if (isFlinching(sinceHit)) moving = true
+    else if (hitsAt.length > 0) state.invalidate()
     const fov = povFov(count, state.size.width / state.size.height)
     if (camera.fov !== fov) {
       camera.fov = fov

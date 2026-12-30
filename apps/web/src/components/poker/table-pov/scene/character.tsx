@@ -15,12 +15,21 @@ import { MAX_ANIMATION_STEP_SECONDS } from '../../../../lib/table-pov/frame-poli
 import { createGpuCache } from '../../../../lib/table-pov/gpu-cache.ts'
 import type { PovSeat } from '../../../../lib/table-pov/seating.ts'
 import {
+  armAngleAt,
+  flinchAt,
+  isArmSwinging,
+  isFlinching,
+  latestElapsed,
+  THROW_SHOULDER,
+} from '../../../../lib/table-pov/throw-motion.ts'
+import {
   bodyGeometry,
   CARD_STAND_DEPTH,
   faceGeometry,
   HEAD_HEIGHT,
   headGeometry,
   heldCardsGeometry,
+  throwingArmGeometry,
 } from './character-geometry.ts'
 import type { MotionFlag } from './frame-driver.tsx'
 import { cardBackTexture, faceTexture } from './textures.ts'
@@ -40,14 +49,20 @@ const away = new MeshStandardMaterial({
   side: DoubleSide,
 })
 
+// What is thrown gets a copy of this one each, to fade on its own.
+const fading = present.clone()
+fading.transparent = true
+
 const geometries = createGpuCache<BufferGeometry>()
 geometries.get('face', () => faceGeometry)
 geometries.get('held-cards', () => heldCardsGeometry)
 const materials = createGpuCache<MeshStandardMaterial>()
 materials.get('present', () => present)
 materials.get('away', () => away)
+materials.get('fading', () => fading)
 
 export const characterMaterial = present
+export const fadingMaterial = fading
 
 export const characterName = (participantId: string) => `character:${participantId}`
 
@@ -57,10 +72,12 @@ export function characterBodyOf(
   dark: boolean,
   drink: DrinkKind,
   drinkSide: -1 | 1,
+  throwing = false,
 ): BufferGeometry {
   const { bodyColor } = avatarLookOf(seed)
-  return geometries.get(`body:${bodyColor}:${thinking}:${dark}:${drink}:${drinkSide}`, () =>
-    bodyGeometry(bodyColor, thinking, dark, drink, drinkSide),
+  const key = `body:${bodyColor}:${thinking}:${dark}:${drink}:${drinkSide}:${throwing}`
+  return geometries.get(key, () =>
+    bodyGeometry(bodyColor, thinking, dark, drink, drinkSide, throwing),
   )
 }
 
@@ -100,6 +117,9 @@ export interface CharacterProps {
   calm: boolean
   dark: boolean
   motion: MotionFlag
+  // performance.now() moments: when their throws started and when others hit them.
+  throwsAt?: readonly number[]
+  hitsAt?: readonly number[]
 }
 
 export function Character({
@@ -113,16 +133,22 @@ export function Character({
   calm,
   dark,
   motion,
+  throwsAt = [],
+  hitsAt = [],
 }: CharacterProps) {
   const invalidate = useThree((state) => state.invalidate)
   const root = useRef<Group>(null)
   const head = useRef<Group>(null)
+  const jolt = useRef<Group>(null)
+  const arm = useRef<Group>(null)
   const viewer = useRef(new Vector3())
   const phase = seat.angle * 3
   const material = connected ? present : away
   // Away from the camera, so a neighbour's glass never shows up without its owner.
   const drinkSide = Math.cos(seat.angle) > 0.01 ? -1 : 1
-  const body = characterBodyOf(seed, thinking, dark, drink, drinkSide)
+  const throwing = throwsAt.length > 0
+  const body = characterBodyOf(seed, thinking, dark, drink, drinkSide, throwing)
+  const { bodyColor } = avatarLookOf(seed)
 
   // Set once: later changes of seat are walked to, frame by frame.
   const [initialSeat] = useState(seat)
@@ -140,6 +166,16 @@ export function Character({
     // The short way round: facing wraps at ±π, right across the table.
     const offset = seat.facing - node.rotation.y
     node.rotation.y += Math.atan2(Math.sin(offset), Math.cos(offset)) * step
+
+    const now = performance.now()
+    const sinceThrow = latestElapsed(throwsAt, now)
+    const sinceHit = latestElapsed(hitsAt, now)
+    if (arm.current) arm.current.rotation.x = armAngleAt(sinceThrow)
+    const flinch = flinchAt(sinceHit)
+    node.rotation.z = flinch * 0.07
+    if (jolt.current) jolt.current.rotation.x = -flinch * 0.55
+    if (throwing || hitsAt.length > 0) invalidate()
+    if (isArmSwinging(sinceThrow) || isFlinching(sinceHit)) motion.moving = true
 
     const time = clock.elapsedTime
     const alive = idle && connected
@@ -174,8 +210,19 @@ export function Character({
     >
       <mesh geometry={body} material={material} castShadow />
       <group ref={head} position={[0, HEAD_HEIGHT, -0.06]}>
-        <CharacterHead seed={seed} connected={connected} />
+        <group ref={jolt}>
+          <CharacterHead seed={seed} connected={connected} />
+        </group>
       </group>
+      {throwing && (
+        <group ref={arm} position={THROW_SHOULDER}>
+          <mesh
+            geometry={geometries.get(`arm:${bodyColor}`, () => throwingArmGeometry(bodyColor))}
+            material={material}
+            castShadow
+          />
+        </group>
+      )}
       {thinking && (
         <mesh
           geometry={heldCardsGeometry}

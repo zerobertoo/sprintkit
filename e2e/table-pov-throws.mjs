@@ -1,5 +1,5 @@
-// Throws across the first-person table: two browsers, one aims by the tag and at the felt, the other
-// sees the flight end on the "you" chip. Also checks aiming ends with the throws switch.
+// Throws across the first-person table: two browsers, one aims by the tag and at the felt, both see it
+// play inside the room. Also checks aiming ends with the throws switch.
 // Usage: node e2e/table-pov-throws.mjs <baseUrl> <outputDir>
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -42,7 +42,14 @@ async function seat(theme, width = 1280) {
   return page
 }
 
-const flights = (page) => page.locator('.fixed.inset-0.z-40 > *')
+const inFlight = (page, count = 1) =>
+  page
+    .locator(`[data-pov-stage][data-throws="${count}"]`)
+    .waitFor({ timeout: 6000 })
+    .then(
+      () => true,
+      () => false,
+    )
 const openPopover = (page) => page.getByRole('button', { name: 'Reactions and signals' }).click()
 async function pick(page, name) {
   // The server refuses a second throw from the same person within its cooldown.
@@ -50,25 +57,6 @@ async function pick(page, name) {
   await openPopover(page)
   await page.getByRole('button', { name, exact: true }).click()
 }
-
-// Where the flying item was last seen before it left the screen.
-const lastFlightPoint = (page) =>
-  page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        let last = null
-        const read = () => {
-          const item = document.querySelector('.fixed.inset-0.z-40 > *')
-          if (item) {
-            const box = item.getBoundingClientRect()
-            last = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
-          } else if (last) return resolve(last)
-          requestAnimationFrame(read)
-        }
-        read()
-        setTimeout(() => resolve(last), 6000)
-      }),
-  )
 
 async function lookingAwayAndNarrow() {
   const ana = await seat('light', 800)
@@ -92,16 +80,11 @@ async function lookingAwayAndNarrow() {
     !(await biaStage.locator('[data-throw-table]').isVisible()),
   )
   await pick(ana, 'Paper ball')
-  const landing = lastFlightPoint(bia)
+  const seen = inFlight(bia)
   await ana
     .getByRole('button', { name: 'Throw at the table' })
     .click({ position: { x: 200, y: 150 } })
-  const end = await landing
-  check(
-    'a table throw seen looking away still lands mid-screen',
-    end !== null && end.x > 320 && end.x < 960 && end.y > 200 && end.y < 600,
-    JSON.stringify(end),
-  )
+  check('a table throw plays for someone looking away', await seen)
 
   await ana.locator('[data-pov-stage]').focus()
   for (let press = 0; press < 12; press += 1) await ana.keyboard.press('ArrowLeft')
@@ -225,59 +208,26 @@ try {
     )
     await ana.screenshot({ path: `${outputDir}/aiming-${theme}.png` })
 
-    const tagBefore = await biaTag.boundingBox()
-    // The wobble is on the avatar, which the tag holds still around.
-    const wobbled = biaTag.locator('[data-participant-id]').evaluate(
-      (avatar) =>
-        new Promise((resolve) => {
-          const start = performance.now()
-          const read = () => {
-            if (avatar.getAnimations().length > 0) resolve(true)
-            else if (performance.now() - start > 6000) resolve(false)
-            else requestAnimationFrame(read)
-          }
-          read()
-        }),
-    )
-    const landing = lastFlightPoint(bia)
+    const seenByBia = inFlight(bia)
     await tagTarget.click()
-    await flights(ana).first().waitFor({ timeout: 5000 })
-    check(`${theme}: the throw flies on the thrower's screen`, true)
-    const end = await landing
-    const chip = await bia
-      .locator('[data-pov-stage] [data-participant-id]')
-      .evaluateAll(
-        (elements) =>
-          elements
-            .filter((element) => !element.closest('[data-seat-tag]'))
-            .map((element) => element.parentElement.getBoundingClientRect().toJSON())[0],
-      )
+    check(`${theme}: the throw plays on the thrower's screen`, await inFlight(ana))
+    check(`${theme}: the throw plays on the target's screen`, await seenByBia)
     check(
-      `${theme}: the flight ends on the "you" chip`,
-      end !== null &&
-        end.x >= chip.left - 24 &&
-        end.x <= chip.right + 24 &&
-        end.y >= chip.top - 24 &&
-        end.y <= chip.bottom + 24,
-      `${JSON.stringify(end)} vs ${JSON.stringify(chip)}`,
+      `${theme}: no flat item covers the 3D room`,
+      (await bia.locator('.fixed.inset-0.z-40 > *').count()) === 0,
     )
-    check(`${theme}: the avatar wobbles when hit`, await wobbled)
-    const tagAfter = await biaTag.boundingBox()
-    check(
-      `${theme}: the wobble leaves the tag where it was`,
-      Math.abs(tagAfter.x - tagBefore.x) < 2 && Math.abs(tagAfter.y - tagBefore.y) < 2,
-    )
+    await ana.screenshot({ path: `${outputDir}/throw-${theme}.png` })
+    check(`${theme}: the throw leaves nothing behind`, await inFlight(bia, 0))
 
     await pick(ana, 'Confetti')
     // The corners of the box are outside the oval, and the plaque covers the far side.
     await feltTarget.click({ position: { x: felt.width * 0.3, y: felt.height * 0.55 } })
-    await flights(bia).first().waitFor({ timeout: 5000 })
-    check(`${theme}: a throw at the felt flies on the other screen`, true)
+    check(`${theme}: a throw at the felt plays on the other screen`, await inFlight(bia))
 
     await pick(ana, 'Tomato')
     check(
-      `${theme}: a tomato is refused at the tag`,
-      await biaTag.getByRole('button', { name: /tomatoes only fly at the table/ }).isDisabled(),
+      `${theme}: a tomato can be aimed at the tag`,
+      await biaTag.getByRole('button', { name: 'Throw at Bia' }).isEnabled(),
     )
     await ana.keyboard.press('Escape')
     check(`${theme}: Escape stops aiming`, (await feltTarget.count()) === 0)

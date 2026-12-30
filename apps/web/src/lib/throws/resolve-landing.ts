@@ -37,19 +37,17 @@ function pickFeltLanding(lookup: LandingLookup, random: () => number): PixelPoin
   return centerOf(tableBox)
 }
 
-/**
- * Where a throw starts and lands. The start is a screen edge chosen here, by the receiving client:
- * the event carries no origin, so an anonymous throw cannot point back at the thrower.
- */
+/** Where a throw starts and lands: from the thrower's seat, or a screen edge when it is not on screen. */
 export function resolveLanding(
   aim: ThrowAim,
   lookup: LandingLookup,
   random: () => number,
+  throwerId: string,
 ): { from: PixelPoint; to: PixelPoint } {
   const to =
     aim.type === THROW_AIM.seat
       ? (lookup.seatCenter(aim.participantId) ??
         (lookup.tableBox ? centerOf(lookup.tableBox) : viewportCenter(lookup.viewport)))
       : pickFeltLanding(lookup, random)
-  return { from: pickSeatOrigin(to, lookup.viewport, random), to }
+  return { from: lookup.seatCenter(throwerId) ?? pickSeatOrigin(to, lookup.viewport, random), to }
 }

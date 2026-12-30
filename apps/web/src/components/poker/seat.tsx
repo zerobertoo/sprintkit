@@ -45,7 +45,7 @@ interface SeatProps {
   bubbles?: readonly Bubble[]
   onBubbleDone?: (id: string) => void
   // Set only on someone else's seat while the viewer is aiming a throw.
-  aim?: { label: string; disabled: boolean; onAim: () => void }
+  aim?: { label: string; onAim: () => void }
   isViewer: boolean
   isFacilitator: boolean
   vote: string | undefined

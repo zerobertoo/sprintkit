@@ -4,8 +4,9 @@ export const MAX_CONCURRENT_THROW_ANIMATIONS = 6
 export function admitThrow(
   active: readonly string[],
   eventId: string,
+  limit = MAX_CONCURRENT_THROW_ANIMATIONS,
 ): { active: string[]; admitted: boolean } {
-  if (active.includes(eventId) || active.length >= MAX_CONCURRENT_THROW_ANIMATIONS) {
+  if (active.includes(eventId) || active.length >= limit) {
     return { active: [...active], admitted: false }
   }
   return { active: [...active, eventId], admitted: true }

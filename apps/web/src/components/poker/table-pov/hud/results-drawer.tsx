@@ -5,7 +5,16 @@ import { useCopy } from '../../../../hooks/use-copy.ts'
 import { Button } from '../../../ui/button.tsx'
 import { ResultDistribution } from '../../results-panel.tsx'
 
-export function ResultsDrawer({ view, revealed }: { view: PokerRoomView; revealed: boolean }) {
+export function ResultsDrawer({
+  view,
+  revealed,
+  compact,
+}: {
+  view: PokerRoomView
+  revealed: boolean
+  // Beside the average and the median there is only room for a short label.
+  compact: boolean
+}) {
   const copy = useCopy()
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -26,19 +35,20 @@ export function ResultsDrawer({ view, revealed }: { view: PokerRoomView; reveale
       <Button
         ref={trigger}
         variant="outline"
-        className="bg-surface"
+        className={`h-11 rounded-2xl bg-surface ${compact ? '' : 'w-full'}`}
+        aria-label={copy.results.distribution}
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
       >
         <ChartBar className="size-4" aria-hidden="true" />
-        {copy.results.distribution}
+        {compact ? copy.results.distributionShort : copy.results.distribution}
       </Button>
       {open && (
         <div
           id={id}
           data-results-drawer
-          className="absolute top-full right-0 z-[45] mt-1 flex max-h-[calc(var(--stage-height)-14rem)] overflow-y-auto w-72 max-w-[calc(100vw-2rem)] cursor-default flex-col gap-3 rounded-md border border-border bg-surface p-3 text-left text-foreground shadow-small-card"
+          className="absolute top-full right-0 z-[45] mt-1 flex max-h-[calc(var(--stage-height)-14rem)] overflow-y-auto w-[20rem] max-w-[calc(100vw-2rem)] cursor-default flex-col gap-3 rounded-2xl border border-border bg-surface p-3 text-left text-foreground shadow-small-card"
         >
           <ResultDistribution view={shown} />
         </div>

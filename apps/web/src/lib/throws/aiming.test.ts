@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type AimingState, aimTargets, availableKinds, nextAimingState } from './aiming.ts'
+import { type AimingState, aimTargets, nextAimingState } from './aiming.ts'
 
 const idle: AimingState = { phase: 'idle' }
 
@@ -42,17 +42,5 @@ describe('aimTargets', () => {
 
   it('has only the table when the viewer sits alone', () => {
     expect(aimTargets(['me'], 'me')).toEqual([{ type: 'table' }])
-  })
-})
-
-describe('availableKinds', () => {
-  it('offers all four items at the table', () => {
-    expect(availableKinds({ type: 'table' })).toHaveLength(4)
-  })
-
-  it('leaves the tomato out for a seat', () => {
-    const kinds = availableKinds({ type: 'seat', participantId: 'ana' })
-    expect(kinds).toHaveLength(3)
-    expect(kinds).not.toContain('tomato')
   })
 })

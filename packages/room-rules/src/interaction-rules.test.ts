@@ -1,4 +1,4 @@
-import type { RetroColumnDef, ThrowKind } from '@sprintkit/shared'
+import { type RetroColumnDef, THROW_KINDS, type ThrowKind } from '@sprintkit/shared'
 import { describe, expect, it } from 'vitest'
 import {
   resolveReaction,
@@ -168,18 +168,10 @@ describe('resolveThrow', () => {
     expect(resolveThrow(buildTable(), 'p2', tableThrow)).toEqual({ ok: true, value: null })
   })
 
-  it('lets a participant throw the friendly items at another seat', () => {
-    for (const kind of ['confetti', 'paper-plane', 'paper-ball'] as const) {
+  it('lets a participant throw any item at another seat', () => {
+    for (const kind of THROW_KINDS) {
       expect(resolveThrow(buildTable(), 'p2', seatThrow(kind, 'p3')).ok).toBe(true)
     }
-  })
-
-  it('refuses a tomato at a seat but not at the table', () => {
-    expect(resolveThrow(buildTable(), 'p2', seatThrow('tomato', 'p3'))).toEqual({
-      ok: false,
-      error: 'INVALID_PAYLOAD',
-    })
-    expect(resolveThrow(buildTable(), 'p2', tableThrow).ok).toBe(true)
   })
 
   it('refuses a throw at yourself', () => {

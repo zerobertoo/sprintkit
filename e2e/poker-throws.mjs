@@ -1,5 +1,5 @@
 // Two real browsers in a poker room: one throws at the table and at a seat, the other sees it fly.
-// Also checks the tomato refusal at a seat and the facilitator switch.
+// Also checks the facilitator switch.
 // Usage: node e2e/poker-throws.mjs <baseUrl> [screenshotDir]
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
@@ -58,7 +58,7 @@ try {
   await flying.first().waitFor({ timeout: 5000 })
   check('a throw at a seat flies on the other screen', (await flying.count()) > 0)
   check(
-    'an anonymous throw at a seat tells its target',
+    'a throw at a seat tells its target',
     (await guest.getByText(/threw this at you/i).count()) > 0,
   )
   await guest.waitForTimeout(2500)
@@ -66,8 +66,8 @@ try {
   await host.waitForTimeout(2200)
   await pick(host, 'Tomato')
   check(
-    'a tomato cannot be aimed at a seat',
-    await host.getByRole('button', { name: /Bia: tomatoes only fly at the table/ }).isDisabled(),
+    'a tomato can be aimed at a seat',
+    await host.getByRole('button', { name: 'Throw at Bia' }).isEnabled(),
   )
   await host.keyboard.press('Escape')
   check(

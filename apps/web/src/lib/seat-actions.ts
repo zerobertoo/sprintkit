@@ -5,7 +5,7 @@ import {
   THROW_AIM,
 } from '@sprintkit/shared'
 import type { Copy } from './i18n/en.ts'
-import { type AimingState, type AimTarget, canLandAt, isAiming } from './throws/aiming.ts'
+import { type AimingState, type AimTarget, isAiming } from './throws/aiming.ts'
 
 export interface SeatActionHandlers {
   onRegenerateAvatar: () => void
@@ -51,7 +51,6 @@ export function seatActionsOf(
 
 export interface SeatAim {
   label: string
-  disabled: boolean
   onAim: () => void
 }
 
@@ -72,10 +71,8 @@ export function seatAimOf(
 ): SeatAim | undefined {
   if (!isAiming(aiming) || participant.id === viewerId) return undefined
   const target = { type: THROW_AIM.seat, participantId: participant.id } as const
-  const allowed = canLandAt(aiming, target)
   return {
-    label: allowed ? copy.atSeat(participant.name) : copy.noTomatoAtSeat(participant.name),
-    disabled: !allowed,
+    label: copy.atSeat(participant.name),
     onAim: () => void onThrow(target),
   }
 }

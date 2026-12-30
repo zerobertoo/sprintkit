@@ -296,7 +296,7 @@ export function RoomTable({
 
   const reactionStatus = (
     <>
-      <PokerThrowLayer viewerId={view.viewerId} />
+      <PokerThrowLayer view={view} />
       <TableAnnouncements
         participants={view.participants}
         reactions={reactions}

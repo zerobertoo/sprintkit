@@ -173,8 +173,8 @@ export function buildFadeFrames(target: PixelPoint): FlightFrame[] {
 }
 
 /**
- * Where a seat throw comes from: a point on the screen edge farthest from the target.
- * It never depends on who threw, so an anonymous throw cannot point back at the thrower.
+ * A point on the screen edge farthest from the target, for a throw whose thrower is not on screen.
+ * It never depends on who threw, which the retro's anonymous throws rely on.
  */
 export function pickSeatOrigin(
   target: PixelPoint,

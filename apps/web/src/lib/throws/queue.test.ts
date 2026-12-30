@@ -34,3 +34,10 @@ describe('concurrent throw animations', () => {
     expect(MAX_CONCURRENT_THROW_ANIMATIONS).toBe(6)
   })
 })
+
+describe('admitThrow with a larger limit', () => {
+  it('admits more while things still lie on the 3D table', () => {
+    const full = Array.from({ length: MAX_CONCURRENT_THROW_ANIMATIONS }, (_unused, i) => `t${i}`)
+    expect(admitThrow(full, 'extra', MAX_CONCURRENT_THROW_ANIMATIONS + 1).admitted).toBe(true)
+  })
+})

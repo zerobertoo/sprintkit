@@ -7,10 +7,12 @@ interface PokerThrows {
   release: (eventId: string) => void
 }
 
-export function usePokerThrows(): PokerThrows {
+/** When it stops accepting, what is already in the air still plays out. */
+export function usePokerThrows(accepting: boolean): PokerThrows {
   const [live, setLive] = useState<ThrowThrownEvent[]>([])
 
   useEffect(() => {
+    if (!accepting) return
     function onThrown(event: ThrowThrownEvent) {
       setLive((current) => [...current, event])
     }
@@ -18,7 +20,7 @@ export function usePokerThrows(): PokerThrows {
     return () => {
       socket.off('throw:thrown', onThrown)
     }
-  }, [])
+  }, [accepting])
 
   const release = useCallback(
     (eventId: string) => setLive((current) => current.filter((event) => event.id !== eventId)),

@@ -1,5 +1,5 @@
-import type { CardNote, SignalKind, ThrowAim, ThrowKind } from '@sprintkit/shared'
-import { ERROR_CODE, isSeatThrowKind, THROW_AIM } from '@sprintkit/shared'
+import type { CardNote, SignalKind, ThrowAim } from '@sprintkit/shared'
+import { ERROR_CODE, THROW_AIM } from '@sprintkit/shared'
 import { isPokerRoom, type Room, type RuleResult } from './types.ts'
 
 export function setParticipantSignal<Kind extends Room>(
@@ -70,13 +70,13 @@ export function setThrowsEnabled<Kind extends Room>(
 export function resolveThrow(
   room: Room,
   participantId: string,
-  request: { kind: ThrowKind; aim: ThrowAim },
+  request: { aim: ThrowAim },
 ): RuleResult<null> {
   if (!isPokerRoom(room)) return { ok: false, error: ERROR_CODE.wrongMode }
   const thrower = room.participants[participantId]
   if (!thrower || !room.throwsEnabled) return { ok: false, error: ERROR_CODE.forbidden }
 
-  const { aim, kind } = request
+  const { aim } = request
   if (aim.type === THROW_AIM.seat) {
     // A disconnected person still has a seat on the table, so they can be targeted; a removed one cannot.
     if (
@@ -85,7 +85,6 @@ export function resolveThrow(
     ) {
       return { ok: false, error: ERROR_CODE.forbidden }
     }
-    if (!isSeatThrowKind(kind)) return { ok: false, error: ERROR_CODE.invalidPayload }
   }
   return { ok: true, value: null }
 }
