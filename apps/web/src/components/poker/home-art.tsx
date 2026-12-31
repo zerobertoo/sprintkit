@@ -26,7 +26,7 @@ const TEAMMATES = [
   { seed: 'elisa', position: 'top-[82%] left-[89%] max-[799px]:hidden' },
 ]
 
-export function HomeArt() {
+export function HomeArt({ covered }: { covered: boolean }) {
   const copy = useCopy()
   const reduced = useReducedMotion()
   const targetX = useMotionValue(0)
@@ -36,7 +36,7 @@ export function HomeArt() {
 
   return (
     <div
-      className="relative mx-auto h-[27rem] w-full max-w-[32rem] min-[800px]:h-[34rem]"
+      className={`relative mx-auto h-[27rem] w-full max-w-[32rem] min-[800px]:h-[34rem] ${covered ? 'min-[800px]:invisible' : ''}`}
       onPointerMove={(event) => {
         if (reduced || event.pointerType === 'touch') return
         const rect = event.currentTarget.getBoundingClientRect()

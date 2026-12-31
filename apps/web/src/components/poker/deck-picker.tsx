@@ -21,7 +21,7 @@ export function DeckPicker({ value, onChange }: DeckPickerProps) {
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(deck)}
-              className={`flex min-h-14 cursor-pointer items-center justify-between gap-2 rounded-md border px-3.5 py-2 text-left text-[0.8125rem] ${
+              className={`relative flex min-h-14 cursor-pointer items-center gap-2 rounded-md border px-3.5 py-2 text-left text-[0.8125rem] ${
                 selected
                   ? 'border-primary bg-accent text-primary'
                   : 'border-border-strong bg-surface text-foreground hover:bg-accent'
@@ -40,7 +40,7 @@ export function DeckPicker({ value, onChange }: DeckPickerProps) {
                   </span>
                 </span>
               </span>
-              {selected && <Check className="size-4 shrink-0" aria-hidden="true" />}
+              {selected && <Check className="absolute top-2 right-2 size-4" aria-hidden="true" />}
             </button>
           )
         })}
