@@ -56,6 +56,8 @@ export function HomeRoute() {
   const [accessCode, setAccessCode] = useState('')
   const [accessCodeError, setAccessCodeError] = useState<string | null>(null)
 
+  const editingCards = kind === ROOM_KIND.poker && deck === CUSTOM_DECK
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!name.trim()) {
@@ -136,27 +138,34 @@ export function HomeRoute() {
               />
             )}
             <ModePicker value={kind} onChange={setKind} previewModes={previewModes} />
-            {kind === ROOM_KIND.poker && <DeckPicker value={deck} onChange={setDeck} />}
+            {kind === ROOM_KIND.poker && (
+              // Beside the deck and out of the flow, the editor adds no height to the page.
+              <div className="relative flex flex-col gap-3.5">
+                <DeckPicker value={deck} onChange={setDeck} />
+                {editingCards && (
+                  <div className="min-[800px]:absolute min-[800px]:top-0 min-[800px]:left-[calc(100%+1.5rem)] min-[800px]:w-full">
+                    <CardListField
+                      label={copy.home.customCardsLabel}
+                      cards={customCards}
+                      onChange={(next) => {
+                        setCustomCards(next)
+                        setCustomCardsError(null)
+                      }}
+                      maxCards={CUSTOM_CARD_RULES.maxCards}
+                      maxLength={CUSTOM_CARD_RULES.maxLength}
+                      error={customCardsError}
+                      hint={copy.home.customCardsHint(
+                        MIN_CUSTOM_CARDS,
+                        CUSTOM_CARD_RULES.maxCards,
+                        CUSTOM_CARD_RULES.maxLength,
+                      )}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
             {kind === ROOM_KIND.retro && (
               <RetroTemplatePicker value={templateId} onChange={setTemplateId} />
-            )}
-            {kind === ROOM_KIND.poker && deck === CUSTOM_DECK && (
-              <CardListField
-                label={copy.home.customCardsLabel}
-                cards={customCards}
-                onChange={(next) => {
-                  setCustomCards(next)
-                  setCustomCardsError(null)
-                }}
-                maxCards={CUSTOM_CARD_RULES.maxCards}
-                maxLength={CUSTOM_CARD_RULES.maxLength}
-                error={customCardsError}
-                hint={copy.home.customCardsHint(
-                  MIN_CUSTOM_CARDS,
-                  CUSTOM_CARD_RULES.maxCards,
-                  CUSTOM_CARD_RULES.maxLength,
-                )}
-              />
             )}
             <Button
               type="submit"
@@ -182,7 +191,7 @@ export function HomeRoute() {
             </p>
           </form>
         </motion.div>
-        <HomeArt />
+        <HomeArt covered={editingCards} />
       </main>
       <PageFooter compact hideWhenShort />
     </div>
