@@ -180,7 +180,7 @@ const drawsOf = async (page) =>
   await context.close()
 }
 
-for (const people of [2, 8, 18]) {
+for (const people of [2, 4, 8, 18]) {
   // One room for all the sizes: the server limits how many rooms one address creates per minute.
   const room = await openRoom({ width: 1872, height: 1000, people })
   const url = room.page.url()

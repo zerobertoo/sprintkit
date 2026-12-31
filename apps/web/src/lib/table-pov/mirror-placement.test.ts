@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { povFov, povPose, TABLE_HEIGHT } from './camera.ts'
 import { HAND_CARD_ASPECT, handLayout } from './hand-layout.ts'
 import { MIRROR_SIZE, mirrorPlacement } from './mirror-placement.ts'
-import { povSeats, tableSizeFor } from './seating.ts'
+import { povSeats, RAIL_BEVEL, RAIL_CUSHION, tableSizeFor } from './seating.ts'
 import { layoutTags, TAG_SIZE } from './tag-layout.ts'
 import { viewerDrinkSpot } from './viewer-drink-spot.ts'
 
@@ -143,7 +143,16 @@ describe.each(STAGES)('the mirror on a %ix%i stage', (width, height) => {
     }
     const [x, , z] = position
     const { rx, rz } = tableSizeFor(count)
-    expect((x / rx) ** 2 + (z / rz) ** 2, 'stands on the felt').toBeLessThan(1)
+    const eye = povPose(count).position
+    const towardsEye = (RAIL_CUSHION.lift + RAIL_CUSHION.radius) / (eye[1] - TABLE_HEIGHT)
+    for (const side of [-1, 1]) {
+      const corner = x + (side * MIRROR_SIZE.width * scale) / 2
+      const felt = (corner / (rx - RAIL_BEVEL)) ** 2 + (z / (rz - RAIL_BEVEL)) ** 2
+      expect(felt, 'stands on the felt').toBeLessThan(1)
+      const seenX = corner + (eye[0] - corner) * towardsEye
+      const seenZ = z + (eye[2] - z) * towardsEye
+      expect((seenX / rx) ** 2 + (seenZ / rz) ** 2, 'foot clear of the rail').toBeLessThan(1)
+    }
     const ownCard = screenBox(
       povSeats(count)[0]?.card ?? [0, 0, 0],
       0.1,

@@ -7,6 +7,9 @@ const BODY_OFFSET = 0.32
 // Far enough in for the viewer's card to show above the hand of cards.
 const CARD_INSET = 0.55
 export const TABLE_CARD_WIDTH = 0.2
+// The bevel reaches this far in over the felt; the cushion on top is what stands highest.
+export const RAIL_BEVEL = 0.045
+export const RAIL_CUSHION = { lift: 0.05, radius: 0.032 } as const
 
 type Vector = [number, number, number]
 
