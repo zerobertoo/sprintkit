@@ -2,7 +2,7 @@ import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { Curve, DoubleSide, Shape, TubeGeometry, Vector2, Vector3 } from 'three'
 import { TABLE_HEIGHT } from '../../../../lib/table-pov/camera.ts'
-import { tableSizeFor } from '../../../../lib/table-pov/seating.ts'
+import { RAIL_BEVEL, RAIL_CUSHION, tableSizeFor } from '../../../../lib/table-pov/seating.ts'
 import { TABLE3D_THEME, table3dColorsFor } from '../../../../lib/table3d/theme-colors.ts'
 import { feltTexture, woodTexture } from './textures.ts'
 
@@ -11,7 +11,7 @@ const RAIL_WIDTH = 0.17
 const RAIL_EXTRUSION = {
   depth: 0.15,
   bevelEnabled: true,
-  bevelSize: 0.045,
+  bevelSize: RAIL_BEVEL,
   bevelThickness: 0.045,
   bevelSegments: 4,
   curveSegments: 96,
@@ -81,7 +81,8 @@ export function PovTable({
   }, [rx, rz])
   const wood = woodTexture(colors.rail, 0.7)
   const cushion = useMemo(
-    () => new TubeGeometry(new OvalCurve(rx + 0.034, rz + 0.034), 160, 0.032, 10, true),
+    () =>
+      new TubeGeometry(new OvalCurve(rx + 0.034, rz + 0.034), 160, RAIL_CUSHION.radius, 10, true),
     [rx, rz],
   )
   const outerTrim = useMemo(
@@ -126,7 +127,7 @@ export function PovTable({
           <ringGeometry args={[0.985, 1, 128]} />
           <meshStandardMaterial color="#c49a3f" metalness={0.35} roughness={0.4} />
         </mesh>
-        <mesh geometry={cushion} position={[0, 0, 0.05]} receiveShadow>
+        <mesh geometry={cushion} position={[0, 0, RAIL_CUSHION.lift]} receiveShadow>
           <meshStandardMaterial color={dark ? '#2e1d18' : '#4a2c22'} roughness={0.45} />
         </mesh>
         <mesh geometry={outerTrim} position={[0, 0, -0.045]}>

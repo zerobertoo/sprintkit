@@ -1,6 +1,6 @@
 import { povFov, povPose, TABLE_HEIGHT } from './camera.ts'
 import { HAND_CARD_ASPECT, handLayout } from './hand-layout.ts'
-import { povSeats, TABLE_CARD_WIDTH, tableSizeFor } from './seating.ts'
+import { povSeats, RAIL_BEVEL, RAIL_CUSHION, TABLE_CARD_WIDTH, tableSizeFor } from './seating.ts'
 import { layoutTags, TAG_SIZE } from './tag-layout.ts'
 import { povSeatsOnStage } from './viewer-card.ts'
 import { viewerDrinkSpot } from './viewer-drink-spot.ts'
@@ -18,6 +18,7 @@ const EDGE_PX = 8
 const CHIP = { right: 248, height: 48 } as const
 // The facilitator's panel is kept clear even for those who do not see it.
 const PANEL = { fromRight: 248, height: 180 } as const
+const RAIL_HEIGHT = RAIL_CUSHION.lift + RAIL_CUSHION.radius
 const DRINK = { halfWidth: 0.09, height: 0.25 } as const
 const LIFTED_CARD_PX = 28
 const HEAD = { halfWidth: 0.2, bottom: 1.05, top: 1.5 } as const
@@ -112,6 +113,14 @@ export function mirrorPlacement(
     TABLE_HEIGHT + DRINK.height,
   )
   const { rx, rz } = tableSizeFor(count)
+  const eye = povPose(count).position
+  const towardsEye = RAIL_HEIGHT / (eye[1] - TABLE_HEIGHT)
+  const isOnFelt = (x: number, z: number) =>
+    (x / (rx - RAIL_BEVEL)) ** 2 + (z / (rz - RAIL_BEVEL)) ** 2 < 1
+  // The rail also hides what stands on the felt behind it, as seen from the eye.
+  const isFootClear = (x: number, z: number) =>
+    isOnFelt(x, z) &&
+    ((x + (eye[0] - x) * towardsEye) / rx) ** 2 + ((z + (eye[2] - z) * towardsEye) / rz) ** 2 < 1
   const taken = povSeatsOnStage(count, stage, deckSize).flatMap((seat, index) => {
     const card = camera.boxOf(seat.card, TABLE_CARD_WIDTH / 2, TABLE_HEIGHT, TABLE_HEIGHT + 0.02)
     if (index === 0) return [card]
@@ -142,10 +151,11 @@ export function mirrorPlacement(
 
   const isClear = ({ position, scale }: { position: Point; scale: number }, tagged: Box[]) => {
     const [x, , z] = position
-    if (scale <= 0 || (x / rx) ** 2 + (z / rz) ** 2 >= 1) return false
+    const half = (MIRROR_SIZE.width * scale) / 2
+    if (scale <= 0 || !isFootClear(x - half, z) || !isFootClear(x + half, z)) return false
     const mirror = camera.boxOf(
       position,
-      (MIRROR_SIZE.width * scale) / 2,
+      half,
       TABLE_HEIGHT,
       TABLE_HEIGHT + MIRROR_SIZE.height * scale,
     )
